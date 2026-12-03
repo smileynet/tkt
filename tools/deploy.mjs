@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// deploy.mjs 1.13.1 (grey-matter) — deploy a skill pack to every agent harness on this machine.
+// deploy.mjs 1.13.2 (grey-matter) — deploy a skill pack to every agent harness on this machine.
 //
 // One deployer for every project that ships skills (proposal 08). The project declares WHAT
 // it ships in .claude-plugin/plugin.json (name, version, `skills` dirs; deploy-only settings
@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.13.1";
+const DEPLOY_VERSION = "1.13.2";
 export class PackError extends Error {}
 const HOME = homedir();
 const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
@@ -886,6 +886,53 @@ export function kirocrewAppManifest(pack) {
 
 const KIROCREW_HOME = () => process.env.KIROCREW_HOME || join(HOME, ".kiro", "crew");
 
+export function resolveKirocrewBin(env = process.env, plat = platform()) {
+  const override = env.KIROCREW_BIN?.trim().replace(/^"(.*)"$/, "$1");
+  if (override) return override;
+  if (plat !== "win32") return "kirocrew";
+  const entries = (env.PATH || env.Path || "")
+    .split(";")
+    .map((entry) => entry.trim().replace(/^"(.*)"$/, "$1"))
+    .filter(Boolean);
+  for (const dir of entries) {
+    for (const name of ["kirocrew.cmd", "kirocrew.bat", "kirocrew.exe"]) {
+      const candidate = join(dir, name);
+      if (isFile(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+export function runKirocrew(bin, appArgs, { plat = platform(), env = process.env } = {}) {
+  const argv = ["app", ...appArgs];
+  if (plat !== "win32" || !/\.(cmd|bat)$/i.test(bin)) {
+    return spawnSync(bin, argv, { encoding: "utf8", windowsHide: true, env });
+  }
+  if (!isFile(bin)) {
+    const err = new Error(`spawn ${bin} ENOENT`);
+    err.code = "ENOENT";
+    return { status: null, stdout: "", stderr: "", error: err };
+  }
+  for (const part of [bin, ...argv]) {
+    if (typeof part !== "string" || /[\r\n\0"%]/.test(part)) {
+      return {
+        status: 1,
+        stdout: "",
+        stderr: "error: unsafe character in kirocrew argument",
+        error: new Error("unsafe character in kirocrew argument"),
+      };
+    }
+  }
+  const comspec = env.ComSpec || env.COMSPEC || "cmd.exe";
+  const quoted = [bin, ...argv].map((v) => `"${v}"`).join(" ");
+  return spawnSync(comspec, ["/d", "/v:off", "/s", "/c", `"${quoted}"`], {
+    encoding: "utf8",
+    windowsHide: true,
+    windowsVerbatimArguments: true,
+    env,
+  });
+}
+
 function kirocrewDeploy(pack, args) {
   const out = args.out ?? join(pack.dir, "dist", "kirocrew-app");
   const errors = lint(pack);
@@ -903,7 +950,9 @@ function kirocrewDeploy(pack, args) {
   if (isFile(curated)) cpSync(curated, join(out, "app.json"));
   else writeFileSync(join(out, "app.json"), JSON.stringify(kirocrewAppManifest(pack), null, 2) + "\n");
   if (args.cmd !== "install") return;
-  const kc = (...a) => spawnSync("kirocrew", ["app", ...a], { encoding: "utf8", windowsHide: true });
+  const bin = resolveKirocrewBin();
+  if (!bin) { console.log("  kirocrew not on PATH; built only. Install: kirocrew app install " + out); return; }
+  const kc = (...a) => runKirocrew(bin, a);
   const probe = kc("list");
   if (probe.error?.code === "ENOENT") { console.log("  kirocrew not on PATH; built only. Install: kirocrew app install " + out); return; }
   const info = kc("info", pack.name);
@@ -948,7 +997,7 @@ function kirocrewRefusal(pack, step, output, remaining) {
   const why = lines.filter((l) => /refused|error|failed|blocked|❌/i.test(l)).join(" ").replace(/\s+/g, " ").trim();
   const cmd = remaining.map((s) => `kirocrew app ${s.join(" ")}`).join(" && ");
   console.log(`  warning: kirocrew app ${step[0]} did not finish${why ? ` (${why})` : ""}`);
-  if (/execution policy|third-party app/i.test(why)) {
+  if (/execution policy|third-party app|apps_trusted/i.test(why)) {
     console.log(`  trust ${pack.name} first: Settings -> Security -> Third-party apps, add "${pack.name}" (leave "Trust every third-party app" off)`);
   }
   console.log(`  then run it yourself from a terminal on this machine:\n    ${cmd}`);
