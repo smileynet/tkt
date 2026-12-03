@@ -520,7 +520,7 @@ function installRoot(pack, root, args) {
   // Cross-skill links from installed skills into refused foreign dirs project into .resources-<pack>.
   const refusedLinked = new Set();
   if (refusedSet.size) {
-    const queue = [...installedFiles];
+    const queue = [...installedFiles, ...sharedFiles];
     const visited = new Set();
     const collect = (at) => {
       if (isDir(at)) { for (const f of resources) if (f.startsWith(at + sep)) collect(f); return; }
@@ -534,10 +534,10 @@ function installRoot(pack, root, args) {
       markdownResources(readFileSync(file, "utf8"), (target) => { collect(resolve(dirname(file), target)); });
     }
   }
-  const sharedAndRefused = [...sharedFiles, ...refusedLinked];
+  const sharedAndRefused = installedFiles.length ? [...sharedFiles, ...refusedLinked] : [];
   const projectedFiles = [...installedFiles, ...sharedAndRefused];
   let hasShared = sharedAndRefused.length > 0;
-  for (const file of projectedFiles.filter((f) => f.endsWith(".md"))) markdownResources(readFileSync(file, "utf8"), (target) => {
+  if (installedFiles.length) for (const file of projectedFiles.filter((f) => f.endsWith(".md"))) markdownResources(readFileSync(file, "utf8"), (target) => {
     const source = resolve(dirname(file), target);
     const rel = relative(pack.dir, source);
     if (rel && rel !== ".." && !rel.startsWith(".." + sep) && isExcludedPackagePath(rel)) return;
@@ -1339,7 +1339,7 @@ function doAudit(pack, args) {
   const roots = uniqReal([
     ...knownRoots({ roots: [] }),
     agyCliSkills,
-    ...[".agents", ".claude", ".codex", ".opencode", ".kiro", ".zcode", ".kimi-code", ".dsh", ".qwen"].map((d) => resolve(d, "skills")),
+    ...[".agents", ".claude", ".codex", ".opencode", ".kiro", ".zcode", ".kimi-code", ".dsh", ".qwen", ".gemini"].map((d) => resolve(d, "skills")),
   ].filter(isDir));
   const portfolio = inspectPortfolio(pack, args);
   const findings = [...portfolio.findings];
