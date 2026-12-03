@@ -511,30 +511,59 @@ function release(pack, root, why, dryRun) {
 
 function installRoot(pack, root, args) {
   const resources = agyResources(pack);
-  const shared = resources.filter((file) => !pack.skills.some((skill) => file.startsWith(skill.src + sep)));
-  let hasShared = shared.length > 0;
-  for (const file of resources.filter((file) => file.endsWith(".md"))) markdownResources(readFileSync(file, "utf8"), (target) => {
+  const owned = new Set(readOwned(pack, root));
+  const refusedSet = new Set(pack.skills.filter((s) => exists(join(root, s.name)) && !owned.has(s.name) && !args.force).map((s) => s.name));
+  const installedSkills = pack.skills.filter((s) => !refusedSet.has(s.name));
+  const ownerOf = (file) => pack.skills.find((s) => file === s.src || file.startsWith(s.src + sep));
+  const installedFiles = resources.filter((file) => { const sk = ownerOf(file); return Boolean(sk && !refusedSet.has(sk.name)); });
+  const sharedFiles = resources.filter((file) => !ownerOf(file));
+  // Cross-skill links from installed skills into refused foreign dirs project into .resources-<pack>.
+  const refusedLinked = new Set();
+  if (refusedSet.size) {
+    const queue = [...installedFiles];
+    const visited = new Set();
+    const collect = (at) => {
+      if (isDir(at)) { for (const f of resources) if (f.startsWith(at + sep)) collect(f); return; }
+      const sk = ownerOf(at);
+      if (sk && refusedSet.has(sk.name) && !refusedLinked.has(at)) { refusedLinked.add(at); queue.push(at); }
+    };
+    while (queue.length) {
+      const file = queue.pop();
+      if (visited.has(file) || !file.endsWith(".md")) continue;
+      visited.add(file);
+      markdownResources(readFileSync(file, "utf8"), (target) => { collect(resolve(dirname(file), target)); });
+    }
+  }
+  const sharedAndRefused = [...sharedFiles, ...refusedLinked];
+  const projectedFiles = [...installedFiles, ...sharedAndRefused];
+  let hasShared = sharedAndRefused.length > 0;
+  for (const file of projectedFiles.filter((f) => f.endsWith(".md"))) markdownResources(readFileSync(file, "utf8"), (target) => {
     const source = resolve(dirname(file), target);
     const rel = relative(pack.dir, source);
     if (rel && rel !== ".." && !rel.startsWith(".." + sep) && isExcludedPackagePath(rel)) return;
-    if (isDir(source) && !pack.skills.some((skill) => source === skill.src || source.startsWith(skill.src + sep))) hasShared = true;
+    if (isDir(source)) {
+      const sk = ownerOf(source);
+      if (!sk || refusedSet.has(sk.name)) hasShared = true;
+    }
   });
   const sharedRoot = join(root, resourceName(pack));
   const ownsShared = readJson(join(root, manifestName(pack)))?.resources === resourceName(pack);
   if (hasShared && exists(sharedRoot) && !ownsShared) throw new PackError(`refusing foreign resource directory: ${sharedRoot}`);
-  const project = (file) => projectResource(pack, file, root, sharedRoot);
+  const project = (file) => {
+    const sk = ownerOf(file);
+    return sk && !refusedSet.has(sk.name) ? join(root, sk.name, relative(sk.src, file)) : join(sharedRoot, relative(pack.dir, file));
+  };
   const manifest = readJson(join(root, manifestName(pack)));
-  const targets = [...pack.skills.map((s) => join(root, s.name)), ...(hasShared ? [sharedRoot] : [])];
+  const targets = [...installedSkills.map((s) => join(root, s.name)), ...(hasShared ? [sharedRoot] : [])];
   if (!args.link && manifest?.mode === "copy" && manifest.resources === (hasShared ? resourceName(pack) : undefined) &&
-      JSON.stringify(readOwned(pack, root).slice().sort()) === JSON.stringify(pack.skills.map((s) => s.name).sort()) &&
-      projectionMatches(resources, project, targets, [], pack)) {
+      JSON.stringify(readOwned(pack, root).slice().sort()) === JSON.stringify(installedSkills.map((s) => s.name).sort()) &&
+      projectionMatches(projectedFiles, project, targets, [], pack)) {
     console.log(`\nroot: ${root}  (up to date)`);
     return;
   }
   let copied = false;
   const directories = new Set();
   if (!args.dryRun) mkdirSync(root, { recursive: true });
-  const owned = new Set(readOwned(pack, root));
   const desired = new Set(pack.skills.map((s) => s.name));
   console.log(`\nroot: ${root}  (${args.dryRun ? "dry-run" : args.link ? "link" : "copy"})`);
   for (const n of owned) if (!desired.has(n)) console.log(`  prune   ${n}${args.dryRun ? "" : rmIfExists(join(root, n))}`);
@@ -544,7 +573,7 @@ function installRoot(pack, root, args) {
   let refused = 0;
   for (const s of pack.skills) {
     const dest = join(root, s.name);
-    if (exists(dest) && !owned.has(s.name) && !args.force) {
+    if (refusedSet.has(s.name)) {
       console.log(`  refused ${s.name} (exists, not installed by ${pack.name}; --force to override)`);
       refused++;
       continue;
@@ -561,10 +590,10 @@ function installRoot(pack, root, args) {
     if (!linked) {
       if (!copied && hasShared) {
         rmIfExists(sharedRoot);
-        copyResources(shared, project, directories, pack);
+        copyResources(sharedAndRefused, project, directories, pack);
       }
       copied = true;
-      copyResources(resources.filter((file) => file.startsWith(s.src + sep)), project, directories, pack);
+      copyResources(installedFiles.filter((file) => file.startsWith(s.src + sep)), project, directories, pack);
     }
     console.log(`  ${action} ${s.name}`);
   }
@@ -1306,7 +1335,12 @@ function installedResourceFindings(root, manifest) {
 
 function doAudit(pack, args) {
   const harnesses = HARNESSES();
-  const roots = uniqReal([...knownRoots({ roots: [] }), ...[".agents", ".claude", ".codex", ".opencode", ".kiro", ".zcode", ".kimi-code", ".dsh", ".qwen"].map((d) => resolve(d, "skills"))].filter(isDir));
+  const agyCliSkills = join(HOME, ".gemini", "antigravity-cli", "skills");
+  const roots = uniqReal([
+    ...knownRoots({ roots: [] }),
+    agyCliSkills,
+    ...[".agents", ".claude", ".codex", ".opencode", ".kiro", ".zcode", ".kimi-code", ".dsh", ".qwen"].map((d) => resolve(d, "skills")),
+  ].filter(isDir));
   const portfolio = inspectPortfolio(pack, args);
   const findings = [...portfolio.findings];
   const notices = [...portfolio.notices];
@@ -1331,7 +1365,7 @@ function doAudit(pack, args) {
     if (unowned.length) findings.push(`${tilde(root)}: ${unowned.length} unowned: ${unowned.join(" ")}`);
     for (const [n, ps] of owners) if (ps.length > 1) findings.push(`${tilde(root)}: "${n}" claimed by ${ps.join(", ")}`);
   }
-  const pluginSkills = { claude: new Map(), codex: new Map(), zcode: new Map(), dsh: new Map(), qwen: new Map() };
+  const pluginSkills = { claude: new Map(), codex: new Map(), zcode: new Map(), dsh: new Map(), qwen: new Map(), antigravity: new Map() };
   const addPlugin = (harness, id, at, manifest) => {
     if (!manifest) { findings.push(`${harness} plugin ${id}: installed manifest missing at ${at}`); return; }
     const names = discoverPluginSkills(at, manifest);
@@ -1421,7 +1455,22 @@ function doAudit(pack, args) {
       }
     }
   }
-  for (const h of harnesses.filter((h) => isDir(h.home))) {
+  // Antigravity: installed CLI client discovers both ~/.gemini/config/plugins/* and ~/.gemini/antigravity-cli/skills.
+  {
+    const agyPluginsDir = join(HOME, ".gemini", "config", "plugins");
+    if (isDir(agyPluginsDir)) {
+      for (const name of readdirSync(agyPluginsDir).filter((n) => !n.startsWith(".") && isDir(join(agyPluginsDir, n))).sort()) {
+        const at = join(agyPluginsDir, name);
+        const manifest = readJson(join(at, "plugin.json"));
+        if (manifest) addPlugin("antigravity", name, real(at), manifest);
+      }
+    }
+  }
+  const auditHarnesses = [
+    ...harnesses,
+    { id: "antigravity", home: join(HOME, ".gemini"), reads: [{ root: agyCliSkills }], project: [".gemini"] },
+  ];
+  for (const h of auditHarnesses.filter((h) => isDir(h.home))) {
     const seen = new Map(pluginSkills[h.id] ?? []);
     const rootsRead = uniqReal([...h.reads.map((x) => x.root), ...roots.filter((r) => readersOf(r, [h]).length)].filter(isDir));
     for (const r of rootsRead) for (const n of contents.get(r)?.keys() ?? []) seen.set(n, [...(seen.get(n) ?? []), tilde(r)]);
