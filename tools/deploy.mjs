@@ -515,6 +515,8 @@ function installRoot(pack, root, args) {
   let hasShared = shared.length > 0;
   for (const file of resources.filter((file) => file.endsWith(".md"))) markdownResources(readFileSync(file, "utf8"), (target) => {
     const source = resolve(dirname(file), target);
+    const rel = relative(pack.dir, source);
+    if (rel && rel !== ".." && !rel.startsWith(".." + sep) && isExcludedPackagePath(rel)) return;
     if (isDir(source) && !pack.skills.some((skill) => source === skill.src || source.startsWith(skill.src + sep))) hasShared = true;
   });
   const sharedRoot = join(root, resourceName(pack));
@@ -525,7 +527,7 @@ function installRoot(pack, root, args) {
   const targets = [...pack.skills.map((s) => join(root, s.name)), ...(hasShared ? [sharedRoot] : [])];
   if (!args.link && manifest?.mode === "copy" && manifest.resources === (hasShared ? resourceName(pack) : undefined) &&
       JSON.stringify(readOwned(pack, root).slice().sort()) === JSON.stringify(pack.skills.map((s) => s.name).sort()) &&
-      projectionMatches(resources, project, targets)) {
+      projectionMatches(resources, project, targets, [], pack)) {
     console.log(`\nroot: ${root}  (up to date)`);
     return;
   }
@@ -559,10 +561,10 @@ function installRoot(pack, root, args) {
     if (!linked) {
       if (!copied && hasShared) {
         rmIfExists(sharedRoot);
-        copyResources(shared, project, directories);
+        copyResources(shared, project, directories, pack);
       }
       copied = true;
-      copyResources(resources.filter((file) => file.startsWith(s.src + sep)), project, directories);
+      copyResources(resources.filter((file) => file.startsWith(s.src + sep)), project, directories, pack);
     }
     console.log(`  ${action} ${s.name}`);
   }
@@ -671,12 +673,36 @@ function markdownResources(text, visit) {
   });
 }
 
+const EXCLUDED_PACKAGE_RE = /^(?:\.tickets(?:\/|$)|docs\/plan\.md$|docs\/[^/]+\.html$|docs\/agents\/(?:research|handoffs)(?:\/|$))/;
+
+export function isExcludedPackagePath(rel) {
+  const norm = String(rel).split(sep).join("/").replace(/^\.\//, "");
+  return EXCLUDED_PACKAGE_RE.test(norm);
+}
+
+function repositoryBaseUrl(pack) {
+  const raw = typeof pack?.manifest?.repository === "string"
+    ? pack.manifest.repository
+    : pack?.manifest?.repository?.url;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  return raw.trim().replace(/^git\+/, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+}
+
+export function externalResourceUrl(pack, rel, isDirectory = false) {
+  const base = repositoryBaseUrl(pack);
+  if (!base) return undefined;
+  const ref = /^\d+\.\d+\.\d+/.test(String(pack?.version ?? "")) ? `v${pack.version}` : "main";
+  const norm = String(rel).split(sep).join("/").replace(/^\/+|\/+$/g, "");
+  return `${base}/${isDirectory ? "tree" : "blob"}/${ref}/${norm}`;
+}
+
 export function agyResources(pack) {
   const files = new Set();
   const directories = new Set();
   const include = (at) => {
     const rel = relative(pack.dir, at);
     if (rel === ".." || rel.startsWith(".." + sep)) throw new PackError(`package resource escapes pack: ${at}`);
+    if (isExcludedPackagePath(rel)) return;
     if (!exists(at)) throw new PackError(`package resource missing: ${rel}`);
     if (!real(at).startsWith(real(pack.dir) + sep)) throw new PackError(`package resource escapes pack: ${at}`);
     if (isDir(at)) {
@@ -702,31 +728,41 @@ function projectResource(pack, file, skillRoot, sharedRoot) {
   return skill ? join(skillRoot, skill.name, relative(skill.src, file)) : join(sharedRoot, relative(pack.dir, file));
 }
 
-function copyResources(files, project, directories = new Set()) {
+export function rewriteMarkdownResources(pack, file, dest, project, directories = null, onMissingDir = null) {
+  return markdownResources(readFileSync(file, "utf8"), (target) => {
+    const source = resolve(dirname(file), target);
+    const rel = pack ? relative(pack.dir, source) : "";
+    if (pack && rel && !rel.startsWith(".." + sep) && rel !== ".." && isExcludedPackagePath(rel)) {
+      return externalResourceUrl(pack, rel, isDir(source));
+    }
+    const relocated = project(source);
+    if (isDir(source)) {
+      if (directories) directories.add(relocated);
+      if (onMissingDir && !isDir(relocated)) onMissingDir(relocated);
+    }
+    return relative(dirname(dest), relocated).split(sep).join("/") || ".";
+  });
+}
+
+function copyResources(files, project, directories = new Set(), pack = null) {
   for (const file of files) {
     const dest = project(file);
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(file, dest, { dereference: true });
-    if (file.endsWith(".md")) writeFileSync(dest, markdownResources(readFileSync(file, "utf8"), (target) => {
-      const source = resolve(dirname(file), target);
-      const relocated = project(source);
-      if (isDir(source)) directories.add(relocated);
-      return relative(dirname(dest), relocated).split(sep).join("/") || ".";
-    }));
+    if (file.endsWith(".md")) writeFileSync(dest, rewriteMarkdownResources(pack, file, dest, project, directories));
   }
   return directories;
 }
 
-function projectionMatches(files, project, roots, extra = []) {
+function projectionMatches(files, project, roots, extra = [], pack = null) {
   const expected = new Map(extra);
   let directoriesExist = true;
   for (const file of files) {
-    const bytes = file.endsWith(".md") ? Buffer.from(markdownResources(readFileSync(file, "utf8"), (target) => {
-      const source = resolve(dirname(file), target);
-      if (isDir(source) && !isDir(project(source))) directoriesExist = false;
-      return relative(dirname(project(file)), project(source)).split(sep).join("/") || ".";
-    })) : readFileSync(file);
-    expected.set(project(file), bytes);
+    const dest = project(file);
+    const bytes = file.endsWith(".md")
+      ? Buffer.from(rewriteMarkdownResources(pack, file, dest, project, null, () => { directoriesExist = false; }))
+      : readFileSync(file);
+    expected.set(dest, bytes);
   }
   if (!directoriesExist || roots.some((root) => !isDir(root) || lstatSync(root).isSymbolicLink())) return false;
   const actual = roots.flatMap((root) => readdirSync(root, { recursive: true, withFileTypes: true })
@@ -774,10 +810,10 @@ function agyDeploy(pack, args) {
   if (args.dryRun) return;
   const manifestPath = join(out, "plugin.json"), manifestBytes = JSON.stringify(agyManifest, null, 2) + "\n";
   const allExtra = [[manifestPath, Buffer.from(manifestBytes)], ...extraFiles];
-  if (!projectionMatches(resources, project, [out], allExtra)) {
+  if (!projectionMatches(resources, project, [out], allExtra, pack)) {
     rmSync(out, { recursive: true, force: true });
     mkdirSync(join(out, "skills"), { recursive: true });
-    for (const target of copyResources(resources, project)) mkdirSync(target, { recursive: true });
+    for (const target of copyResources(resources, project, new Set(), pack)) mkdirSync(target, { recursive: true });
     for (const [dest, bytes] of allExtra) {
       mkdirSync(dirname(dest), { recursive: true });
       writeFileSync(dest, bytes);
@@ -831,7 +867,7 @@ function kirocrewDeploy(pack, args) {
   if (args.dryRun) return;
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, "skills"), { recursive: true });
-  for (const target of copyResources(resources, project)) mkdirSync(target, { recursive: true });
+  for (const target of copyResources(resources, project, new Set(), pack)) mkdirSync(target, { recursive: true });
   // A curated .kiro-crew/app.json (permissions, dependencies, startWith) ships verbatim; its
   // skills must match the staged folders, which scripts/check-crew-app.mjs verifies.
   const curated = join(pack.dir, ".kiro-crew", "app.json");
@@ -1050,10 +1086,10 @@ function dshDeploy(pack, args) {
     ...(hasHook ? [[join(out, "hook.mjs"), readFileSync(hookSrc)]] : []),
   ];
   if (args.dryRun) return;
-  if (!projectionMatches(resources, project, [out], extra)) {
+  if (!projectionMatches(resources, project, [out], extra, pack)) {
     rmSync(out, { recursive: true, force: true });
     mkdirSync(join(out, "skills"), { recursive: true });
-    for (const target of copyResources(resources, project)) mkdirSync(target, { recursive: true });
+    for (const target of copyResources(resources, project, new Set(), pack)) mkdirSync(target, { recursive: true });
     for (const [file, bytes] of extra) writeFileSync(file, bytes);
   } else {
     console.log(`  dsh bundle ${pkgName} build is up to date`);
@@ -1127,10 +1163,10 @@ function qwenDeploy(pack, args) {
       }
     }
     if (!args.dryRun) {
-      if (!projectionMatches(resources, project, [out], extra)) {
+      if (!projectionMatches(resources, project, [out], extra, pack)) {
         rmSync(out, { recursive: true, force: true });
         mkdirSync(join(out, "skills"), { recursive: true });
-        for (const dir of copyResources(resources, project)) mkdirSync(dir, { recursive: true });
+        for (const dir of copyResources(resources, project, new Set(), pack)) mkdirSync(dir, { recursive: true });
         for (const [file, bytes] of extra) {
           mkdirSync(dirname(file), { recursive: true });
           writeFileSync(file, bytes);
@@ -1220,6 +1256,21 @@ function doCheck(pack, args) {
     const r = spawnSync("claude", ["plugin", "validate", t, "--strict", ...(args.profile && t === pack.manifestPath ? ["--profile", args.profile] : [])], { cwd: pack.dir, encoding: "utf8" });
     if (r.error?.code === "ENOENT") { console.log("(claude not on PATH: skipped `claude plugin validate`)"); break; }
     if (r.status !== 0) problems.push(`claude plugin validate ${relative(pack.dir, t)} failed:\n${r.stdout}${r.stderr}`);
+  }
+  try {
+    const resources = agyResources(pack);
+    const totalBytes = resources.reduce((sum, file) => sum + statSync(file).size, 0);
+    const budget = Number(pack.deploy.maxPackageBytes) > 0 ? Number(pack.deploy.maxPackageBytes) : 5 * 1024 * 1024;
+    console.log(`package resources: ${resources.length} files, ${(totalBytes / (1024 * 1024)).toFixed(2)} MB (budget ${(budget / (1024 * 1024)).toFixed(2)} MB)`);
+    if (totalBytes > budget) {
+      problems.push(`package resources total ${(totalBytes / (1024 * 1024)).toFixed(2)} MB, over ${(budget / (1024 * 1024)).toFixed(2)} MB budget`);
+    }
+  } catch (err) {
+    if (err instanceof PackError) {
+      if (!problems.length) problems.push(err.message);
+    } else {
+      throw err;
+    }
   }
   if (problems.length) {
     console.error(`plugin-manifest check FAILED (${problems.length}):`);

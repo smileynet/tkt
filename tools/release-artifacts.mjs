@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import * as tar from "tar";
 import { ReleaseError as ArtifactError, inspectVersions } from "./release-version.mjs";
 export { ArtifactError };
-import { loadPack, lint, agyResources, PackError } from "./deploy.mjs";
+import { loadPack, lint, agyResources, rewriteMarkdownResources, PackError } from "./deploy.mjs";
 import { checkPack } from "./check-skill-syntax.mjs";
 
 const hosts = ["codex", "claude", "agy", "kimi"];
@@ -181,10 +181,16 @@ export function buildArtifacts({ repo, ref, out, compatibility = { status: "not-
         for (const root of [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json"]) if (existsSync(join(source, root))) files.add(root);
         for (const path of [...files].sort()) {
           distributable(path);
+          const src = join(source, path);
           const dest = join(tree, path);
           mkdirSync(dirname(dest), { recursive: true });
-          cpSync(join(source, path), dest);
-          chmodSync(dest, lstatSync(join(source, path)).mode & 0o777);
+          const mode = lstatSync(src).mode & 0o777;
+          if (path.endsWith(".md")) {
+            writeFileSync(dest, rewriteMarkdownResources(pack, src, dest, (file) => join(tree, relative(source, file))));
+          } else {
+            cpSync(src, dest);
+          }
+          chmodSync(dest, mode);
         }
         if (host === "codex") {
           const manifest = json(join(tree, ".claude-plugin/plugin.json"));
