@@ -1,7 +1,7 @@
 ---
 id: "306"
 title: "Tracked branches can push duplicate ticket numbers already on main"
-status: open
+status: in_progress
 blocked_by: []
 priority: high
 validation_criteria:
