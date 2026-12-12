@@ -23,6 +23,8 @@ const PROJECT_KEYS: &[(&str, &str)] = &[
     ("ready.default_env", ""),
     ("priority.warn_unknown", "true"),
     ("new.default_priority", ""),
+    ("allocation.remote", ""),
+    ("allocation.branch", ""),
     ("push.enabled", "true"),
     ("commit.hooks", "skip"),
     ("hooks.on_new", "[]"),
@@ -58,6 +60,8 @@ pub struct ProjectConfig {
     pub ready_default_env: Option<crate::core::Env>,
     pub priority_warn_unknown: bool,
     pub new_default_priority: Option<crate::core::Priority>,
+    pub allocation_remote: String,
+    pub allocation_branch: String,
     pub push_enabled: bool,
     pub commit_hooks: CommitHookPolicy,
     pub lifecycle_hooks: [Vec<String>; 3],
@@ -89,6 +93,8 @@ impl Default for ProjectConfig {
             ready_default_env: None,
             priority_warn_unknown: true,
             new_default_priority: None,
+            allocation_remote: String::new(),
+            allocation_branch: String::new(),
             push_enabled: true,
             commit_hooks: CommitHookPolicy::Skip,
             lifecycle_hooks: Default::default(),
@@ -248,6 +254,8 @@ impl ProjectConfig {
                     .map(|value| value.as_str().to_string())
                     .unwrap_or_default(),
             ),
+            ("allocation.remote", self.allocation_remote.clone()),
+            ("allocation.branch", self.allocation_branch.clone()),
             ("push.enabled", self.push_enabled.to_string()),
             ("commit.hooks", self.commit_hooks.as_str().to_string()),
             (
@@ -438,6 +446,8 @@ fn apply_value(cfg: &mut ProjectConfig, key: &str, value: &str) -> Result<bool, 
                 )
             }
         }
+        "allocation.remote" => cfg.allocation_remote = value.to_owned(),
+        "allocation.branch" => cfg.allocation_branch = value.to_owned(),
         "push.enabled" => cfg.push_enabled = boolean()?,
         "commit.hooks" => {
             cfg.commit_hooks = match value {

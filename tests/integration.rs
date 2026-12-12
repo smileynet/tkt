@@ -4088,3 +4088,62 @@ fn frontier_readiness_is_bounded_advisory_and_preserves_queue() {
         .unwrap()
         .contains("acceptance criterion"));
 }
+
+#[test]
+fn tracked_branch_observes_integration_without_merging() {
+    let (_tmp, repo) = setup_repo();
+    git(&repo, &["branch", "topic"]);
+    let (code, msg) = run_tkt(&repo, &["new", "main-next"]);
+    assert_eq!(code, 0, "{msg}");
+    let main = git(&repo, &["rev-parse", "HEAD"]);
+    git(&repo, &["switch", "topic"]);
+    git(&repo, &["push", "-u", "origin", "topic"]);
+    git(
+        &repo,
+        &[
+            "config",
+            "remote.origin.fetch",
+            "+refs/heads/topic:refs/remotes/origin/topic",
+        ],
+    );
+    git(&repo, &["update-ref", "-d", "refs/remotes/origin/main"]);
+    let (code, msg) = run_tkt(&repo, &["new", "branch-item"]);
+    assert_eq!(code, 0, "{msg}");
+    assert!(repo.join(".tickets/03-branch-item.md").exists(), "{msg}");
+    assert!(!repo.join(".tickets/02-main-next.md").exists());
+    assert_eq!(main, git(&repo, &["rev-parse", "main"]));
+    assert_eq!(
+        git(&repo, &["rev-parse", "HEAD"]),
+        git(&repo, &["rev-parse", "origin/topic"])
+    );
+}
+
+#[test]
+fn allocation_authority_is_independent_of_publication() {
+    let (_tmp, repo) = setup_repo();
+    git(&repo, &["branch", "topic"]);
+    git(&repo, &["switch", "-c", "trunk"]);
+    git(&repo, &["push", "-u", "origin", "trunk"]);
+    let (code, msg) = run_tkt(&repo, &["new", "trunk-work"]);
+    assert_eq!(code, 0, "{msg}");
+    git(&repo, &["switch", "topic"]);
+    git(&repo, &["remote", "add", "fork", "../remote.git"]);
+    git(&repo, &["push", "-u", "fork", "topic"]);
+    assert_ne!(run_tkt(&repo, &["new", "ambiguous"]).0, 0);
+    std::fs::write(
+        repo.join(".tickets/config.toml"),
+        "[allocation]\nremote = \"origin\"\nbranch = \"trunk\"\n",
+    )
+    .unwrap();
+    let (code, msg) = run_tkt(&repo, &["batch", "one:One", "two:Two", "--no-push"]);
+    assert_eq!(code, 0, "{msg}");
+    assert!(repo.join(".tickets/03-one.md").exists(), "{msg}");
+    assert!(repo.join(".tickets/04-two.md").exists());
+    assert_ne!(
+        git(&repo, &["rev-parse", "HEAD"]),
+        git(&repo, &["rev-parse", "fork/topic"])
+    );
+    let before = git(&repo, &["show-ref"]);
+    assert_eq!(run_tkt(&repo, &["new", "preview", "--dry-run"]).0, 0);
+    assert_eq!(git(&repo, &["show-ref"]), before);
+}

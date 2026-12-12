@@ -32,7 +32,7 @@ staging and the final audit must pass first. The release excludes #90, #147,
 
 | ID | Work | Status |
 |---:|---|---|
-| 306 | [Prevent branch allocations from reusing numbers on main](agents/ticket-number-allocation.md) | in_progress |
+| 306 | [Prevent branch allocations from reusing numbers on main](agents/ticket-number-allocation.md) | ✅ done |
 
 
 ## Graph reading
@@ -272,8 +272,8 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 286 | SessionStart hook fails under ZCode: command/args manifest mix and non-JSON stdout | ✅ done |
 | 287 | Single-source plugin manifests from Cargo/package metadata | ✅ done |
 | 288 | Publish to GitHub marketplace | backlog |
-| 307 | Detect duplicate ticket numbers on proposed merges | open |
-| 308 | Reserve ticket numbers on a shared Git branch | open |
+| 307 | Detect duplicate ticket numbers on proposed merges | ✅ done |
+| 308 | Reserve ticket numbers on a shared Git branch | in_progress |
 | 309 | Recover interrupted reservations without reusing numbers | open |
 | 310 | Reserve ranges for batch and GitHub import | open |
 | 311 | Keep offline drafts outside numbered ticket storage | open |

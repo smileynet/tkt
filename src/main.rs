@@ -1,3 +1,4 @@
+mod allocation;
 mod audit;
 mod cli;
 mod color;

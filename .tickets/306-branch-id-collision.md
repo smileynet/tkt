@@ -1,7 +1,7 @@
 ---
 id: "306"
 title: "Tracked branches can push duplicate ticket numbers already on main"
-status: in_progress
+status: done
 blocked_by: []
 priority: high
 validation_criteria:
@@ -18,6 +18,13 @@ With f48e54b on an isolated bare remote, seed 01, push branches feature/b and fe
 
 ## Acceptance criteria
 
-- [ ] New, batch and import observe the integration branch and tracked branch on allocation and retry without changing the checkout or publication target.
-- [ ] Test default branch names, narrow fetches, forks, no-push, dry runs, failure diagnostics and untracked branches.
-- [ ] Document that observation cannot reserve IDs across concurrent writers. Retain duplicate validation and historical repair.
+- [x] New, batch and import observe the integration branch and tracked branch on allocation and retry without changing the checkout or publication target.
+- [x] Test default branch names, narrow fetches, forks, no-push, dry runs, failure diagnostics and untracked branches.
+- [x] Document that observation cannot reserve IDs across concurrent writers. Retain duplicate validation and historical repair.
+
+## Resolution (2026-12-12)
+
+done: Observe integration and tracked upstream independently
+
+### Verification
+1. ✓ Run independent clone tests covering tracked branches, retries, previews and no-push. — "mise run check:release passed including single-branch and bare remote tests"

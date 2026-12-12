@@ -111,7 +111,7 @@ impl GitTransaction {
         Ok(())
     }
 
-    /// Scan ticket filenames from both the local directory and resolved upstream.
+    /// Scan local tickets, the publication upstream and the project integration branch.
     /// Returns basenames like ["01-auth.md", "02-feature.md"].
     pub fn scan_names(&self) -> Result<Vec<String>> {
         let mut names = local_ticket_filenames(&self.dir);
@@ -123,6 +123,17 @@ impl GitTransaction {
                 }
             }
         }
+        let cfg = crate::config::ProjectConfig::load(&self.dir);
+        if git::has_remote(&self.repo)? {
+            match crate::allocation::integration_names(self, &cfg) {
+                Ok(extra) => names.extend(extra),
+                Err(e) if !self.remote || matches!(crate::effects::Mode::current(),crate::effects::Mode::Preview) =>
+                    degraded_allocation(&format!("integration branch unavailable ({e:#}); allocation is unreserved and may collide")),
+                Err(e) => return Err(e),
+            }
+        }
+        names.sort_unstable();
+        names.dedup();
         Ok(names)
     }
 

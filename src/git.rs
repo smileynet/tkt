@@ -123,6 +123,12 @@ pub fn resolve_upstream(repo: &Path) -> Result<Option<Upstream>> {
 }
 
 fn remote_head_reference(repo: &Path, remote: &str) -> Result<String> {
+    if matches!(
+        crate::effects::Mode::current(),
+        crate::effects::Mode::Preview
+    ) {
+        bail!("preview cannot resolve uncached remote HEAD; fetch before previewing");
+    }
     let output = git(repo, &["ls-remote", "--symref", remote, "HEAD"]).with_context(|| {
         format!(
             "cannot resolve an upstream for this branch: remote {remote:?} has no cached HEAD and its HEAD could not be queried; set an upstream or fetch that remote"

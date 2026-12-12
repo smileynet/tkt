@@ -1,0 +1,21 @@
+name: Ticket numbers
+on:
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  ticket-numbers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect proposed merge and parent histories
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: |
+          node --test tools/check-ticket-merge.test.mjs
+          node tools/check-ticket-merge.mjs "$GITHUB_SHA" "$BASE" "$HEAD"

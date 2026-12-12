@@ -1,7 +1,7 @@
 ---
 id: "308"
 title: "Reserve ticket numbers on a shared Git branch"
-status: open
+status: in_progress
 blocked_by: ["307"]
 validation_criteria:
   - "Demonstrate distinct numbers across independent tracked branches with no implicit main changes."
