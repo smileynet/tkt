@@ -276,6 +276,7 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 308 | Reserve ticket numbers on a shared Git branch | ✅ done |
 | 309 | Recover interrupted reservations without reusing numbers | ✅ done |
 | 310 | Reserve ranges for batch and GitHub import | ✅ done |
-| 311 | Keep offline drafts outside numbered ticket storage | in_progress |
-| 312 | Document allocation modes and machine results | open |
+| 311 | Keep offline drafts outside numbered ticket storage | ✅ done |
+| 312 | Document allocation modes and machine results | ✅ done |
 | 313 | Verify allocation rollout and release tkt 0.6.0 | open |
+| 314 | Bind proposed ticket identities to reservation records and route Git writes through plans | in_progress |

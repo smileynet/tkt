@@ -992,7 +992,10 @@ fn plan(
     let base = crate::reservation::allocate(
         txn,
         &names,
-        eligible.len(),
+        &eligible
+            .iter()
+            .map(|issue| format!("github-{}", issue.id))
+            .collect::<Vec<_>>(),
         &serde_json::json!([
             "import",
             extraction.raw,
@@ -1177,7 +1180,9 @@ fn report(source: &Extraction, imported: &[String], skipped: Option<usize>, reco
     if is_json_output() {
         println!(
             "{}",
-            json!({"ok":true,"operation":"import","provider":"github","repository":source.repository.name,"imported":imported,"skipped_existing":skipped,"skipped_closed":source.closed,"skipped_pull_requests":source.pull_requests,"skipped_duplicates":source.duplicates,"skipped_label":source.filtered,"received_objects":source.received,"dry_run":is_dry_run(),"recovered":recovered,"updates_supported":false})
+            crate::reservation::with_receipt(
+                json!({"ok":true,"operation":"import","provider":"github","repository":source.repository.name,"imported":imported,"skipped_existing":skipped,"skipped_closed":source.closed,"skipped_pull_requests":source.pull_requests,"skipped_duplicates":source.duplicates,"skipped_label":source.filtered,"received_objects":source.received,"dry_run":is_dry_run(),"recovered":recovered,"updates_supported":false})
+            )
         );
     } else if !is_quiet() {
         println!("{} {} {} open GitHub issues from {}; existing count {}, {} closed, {} pull requests and {} repeated objects skipped",crate::color::sym_ok(),if recovered {"recovered"}else if is_dry_run(){"would import"}else{"imported"},imported.len(),source.repository.name,skipped.map(|n|n.to_string()).unwrap_or_else(||"not recomputed during recovery".into()),source.closed,source.pull_requests,source.duplicates);

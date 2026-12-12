@@ -159,7 +159,10 @@ pub fn run(
             let base = crate::reservation::allocate(
                 &txn,
                 names,
-                parsed.len(),
+                &parsed
+                    .iter()
+                    .map(|(slug, _)| slug.to_string())
+                    .collect::<Vec<_>>(),
                 &serde_json::json!([
                     "batch",
                     parsed,
@@ -319,7 +322,9 @@ fn emit_batch_json(result: &str, tids: &[String], parsed: &[(&str, String)]) {
         .collect();
     println!(
         "{}",
-        serde_json::json!({"ok": true, "result": result, "tickets": tickets})
+        crate::reservation::with_receipt(
+            serde_json::json!({"ok": true, "result": result, "tickets": tickets})
+        )
     );
 }
 

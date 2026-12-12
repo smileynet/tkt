@@ -159,7 +159,7 @@ pub fn run(
         exclude_agents
     ]);
     let allocate = |names: &[String]| -> Result<String> {
-        let n = crate::reservation::allocate(&txn, names, 1, &request)?;
+        let n = crate::reservation::allocate(&txn, names, &[slug.to_owned()], &request)?;
         Ok(format!("{n:0width$}", width = core::id_width(names)))
     };
     let tid = allocate(&names)?;

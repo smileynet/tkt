@@ -157,6 +157,12 @@ struct NoteArgs {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Save literal body text outside the numbered ticket store.
+    Draft {
+        slug: String,
+        #[arg(long)]
+        body: String,
+    },
     /// Inspect pending ticket numbers or initialize the shared ledger.
     Allocation {
         #[arg(long, conflicts_with = "abandon")]
@@ -566,6 +572,7 @@ pub fn run() -> i32 {
                 label.as_deref(),
                 &validation_criteria,
             ),
+            Commands::Draft { slug, body } => crate::reservation::draft(&slug, &body),
             Commands::Allocation { init, abandon } => {
                 crate::reservation::manage(init, abandon.as_deref())
             }
@@ -898,6 +905,7 @@ fn command_name(cmd: &Commands) -> String {
         Commands::Import(..) => "import",
         Commands::Note(..) => "note",
         Commands::Undo => "undo",
+        Commands::Draft { .. } => "draft",
         Commands::Allocation { .. } => "allocation",
         Commands::Ready { .. } => "ready",
         Commands::Init { .. } => "init",
@@ -1235,6 +1243,7 @@ fn notable_flags(cmd: &Commands) -> Vec<&'static str> {
         | Commands::Reopen { .. }
         | Commands::Rebase { .. }
         | Commands::Config { .. }
+        | Commands::Draft { .. }
         | Commands::Allocation { .. }
         | Commands::Init { .. }
         | Commands::Doctor { .. }
@@ -1377,7 +1386,7 @@ pub(crate) fn emit_json_created_with_hints(
     path: &str,
     hints: &[crate::nudge::Hint],
 ) {
-    let hint_part = if hints.is_empty() {
+    let mut hint_part = if hints.is_empty() {
         String::new()
     } else {
         let arr: Vec<String> = hints.iter().map(|h| h.to_json()).collect();
@@ -1388,6 +1397,11 @@ pub(crate) fn emit_json_created_with_hints(
         json_escape(result),
         json_escape(id),
         json_escape(path),
-        hint_part
+        {
+            if let Some(a) = crate::reservation::published() {
+                hint_part.push_str(&format!(",\"allocation\":{a}"));
+            }
+            hint_part
+        }
     );
 }

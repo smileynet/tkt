@@ -12,6 +12,10 @@ Ticket files own status/evidence. The plan owns intended sequence; `tkt ready` c
 
 Agent setup: `tkt init` recommends instructions (`--write`), separately installed workflow skills and `tkt capabilities -o json`. CLI installation excludes skills.
 
+## Concurrent ticket creation
+
+Use returned IDs. Check capabilities before recommending allocation or draft commands. Serialize writers in observe mode. Only parallelize with an initialized shared reserve ledger across all writers. Check `tkt allocation`, Git status and commit trailers after interruption. Retry identical input when no ticket was written. Publish existing work before clearing a marker. Use `tkt draft <slug> --body "text"` offline. Preview never assigns an ID.
+
 ## Jobs to be done
 
 | When I'm... | I want to... | Command |

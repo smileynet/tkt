@@ -369,6 +369,31 @@ JWT-based auth with refresh token rotation.
 
 Tasks are just files in `.tickets/`. Edit them by hand anytime — tkt reads whatever's there. One exception: don't hand-edit `status` to `done`. Use `tkt close` so the acceptance-criteria, resolution, and evidence gates run (`tkt validate` flags done tickets closed by hand). Generic creation and status-edit commands reject `done`.
 
+## Ticket numbers across branches
+
+By default, `new`, `batch` and GitHub import observe local tickets, the tracked publication upstream and the integration branch. Git fetches the integration tree without merging it. Publication keeps its original target. Use one creator at a time in this mode. Concurrent reads can still produce duplicates.
+
+For parallel writers, check `tkt capabilities` for `allocation` and `draft` on **every** client before rollout.
+
+1. Pause creation. Reconcile all branches, forks, offline work and previously assigned numbers. Choose the highest number ever issued as the floor.
+2. Select a single writable remote. Configure `remote` and `branch` under `[allocation]` in `.tickets/config.toml` when multiple remotes exist or the advertised default differs from the integration branch. Keep the same authority across clones. Protect `tkt/allocations` against deletion and force pushes, restrict writers and exclude it from deployments. Never merge it.
+3. Run `tkt allocation --init 123` once, replacing 123 with the reviewed floor. Inspect the remote ledger before enabling the following example on all branches.
+
+```toml
+[allocation]
+remote = "origin"
+branch = "main"
+mode = "reserve"
+```
+
+A successful fast-forward on the shared branch assigns a number or contiguous range. Concurrent writers retry against the winning tip. Only eligible GitHub issues consume numbers. The ledger stores Git author metadata, request keys, input digests and counters. Treat it as repository data. Ordinary creators need push access to both destinations. The included GitHub merge check verifies the creation trailer, range position and slug digest when the origin ledger exists. Set the repository variable `TKT_REQUIRE_RESERVATIONS=true` to fail if the ledger disappears. Require this check and protect the integration branch against direct pushes. Preserve creation commits through review. The check assumes a trusted origin ledger and SHA-1 Git repositories.
+
+### Interruption and offline work
+
+- Keep the normal `new`, `batch` and `import` commands. Successful reserved JSON results include `allocation.request` and `allocation.state` set to `published`. The ticket commit carries a `Tkt-Reservation` trailer. Preview uses cached observations and assigns nothing.
+- Inspect `tkt allocation`, `git status` and the latest commit after a failure. If no files or commit exist, retry the identical request in the same worktree. If a ticket is committed, verify its trailer and publish that commit. For a pending import journal rerun the original import. Review partial files before retrying. Once reconciled, `tkt allocation --abandon KEY` clears a leftover local marker. It never recycles numbers.
+- Reserve mode refuses numbered creation with disabled pushes or `--no-push`. Save an unnumbered local draft with `tkt draft investigate --body "Reproduction steps"`. Use `tkt new investigate --body @PATH` with the returned path once connected. Drafts stay in worktree Git metadata and are never overwritten.
+
 ## Configuration
 
 Optional. Create `.tickets/config.toml` to customize behavior:

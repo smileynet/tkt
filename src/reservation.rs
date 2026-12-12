@@ -1,5 +1,6 @@
 //! A fast-forward-only Git branch serializes allocations across checkouts.
 //! Every record has a unique request key, even for identical simultaneous inputs.
+use crate::effects::{FileEffect, FilePlan};
 use crate::{
     allocation::authority, config::ProjectConfig, core, effects::Mode, git::git,
     transaction::GitTransaction,
@@ -55,18 +56,8 @@ fn request_key() -> String {
 }
 
 fn tip(repo: &Path, remote: &str) -> Result<String> {
-    git(
-        repo,
-        &[
-            "fetch",
-            "-q",
-            "--no-tags",
-            "--no-write-fetch-head",
-            remote,
-            &format!("{LEDGER}:{CACHE}"),
-        ],
-    )
-    .context("reservation ledger unavailable; check authority and initialization")?;
+    refresh(repo, remote, &format!("{LEDGER}:{CACHE}"))
+        .context("reservation ledger unavailable; check authority and initialization")?;
     git(repo, &["rev-parse", CACHE])
 }
 
@@ -79,7 +70,72 @@ fn record(repo: &Path, sha: &str) -> Result<Value> {
     Ok(data)
 }
 
+pub(crate) enum RefPlan<'a> {
+    Refresh {
+        repo: &'a Path,
+        remote: &'a str,
+        spec: &'a str,
+    },
+    Append {
+        repo: &'a Path,
+        remote: &'a str,
+        parent: Option<&'a str>,
+        row: &'a Value,
+    },
+}
+impl RefPlan<'_> {
+    pub fn summary(&self) -> crate::effects::EffectSummary {
+        let (operation, repo) = match self {
+            Self::Refresh { repo, .. } => ("refresh-ticket-refs", repo),
+            Self::Append { repo, .. } => ("append-ticket-reservation", repo),
+        };
+        crate::effects::EffectSummary {
+            operation,
+            paths: vec![repo.to_path_buf()],
+            unresolved: true,
+        }
+    }
+    pub fn apply(self) -> Result<()> {
+        match self {
+            Self::Refresh { repo, remote, spec } => {
+                git(
+                    repo,
+                    &[
+                        "fetch",
+                        "-q",
+                        "--no-tags",
+                        "--no-write-fetch-head",
+                        remote,
+                        spec,
+                    ],
+                )?;
+                Ok(())
+            }
+            Self::Append {
+                repo,
+                remote,
+                parent,
+                row,
+            } => append_apply(repo, remote, parent, row),
+        }
+    }
+}
+pub fn refresh(repo: &Path, remote: &str, spec: &str) -> Result<()> {
+    crate::effects::Phase::TicketRefs(RefPlan::Refresh { repo, remote, spec })
+        .execute(Mode::current())?;
+    Ok(())
+}
 fn append(repo: &Path, remote: &str, parent: Option<&str>, row: &Value) -> Result<()> {
+    crate::effects::Phase::TicketRefs(RefPlan::Append {
+        repo,
+        remote,
+        parent,
+        row,
+    })
+    .execute(Mode::current())?;
+    Ok(())
+}
+fn append_apply(repo: &Path, remote: &str, parent: Option<&str>, row: &Value) -> Result<()> {
     let tree = git(repo, &["mktree"])?;
     let msg = row.to_string();
     let mut args = vec!["commit-tree", &tree, "-m", &msg];
@@ -143,23 +199,26 @@ pub fn manage(init: Option<u64>, abandon: Option<&str>) -> Result<i32> {
         check_remote(&txn.repo, &remote)?;
         txn.fetch()?;
         let high = core::max_id(&txn.scan_names()?).max(floor);
-        result = json!({"schema":"tkt-allocation-1","high":high,"init":true,"remote":remote,"preview":preview()});
+        result = json!({"schema":"tkt-allocation-1","high":high,"init":true,"remote":remote,"dry_run":preview()});
         if !preview() {
             ensure!(
                 git(&txn.repo, &["ls-remote", "--heads", &remote, LEDGER])?.is_empty(),
                 "ledger already exists"
             );
-            append(&txn.repo, &remote, None, &result)?;
         }
+        append(&txn.repo, &remote, None, &result)?;
     } else if let Some(key) = abandon {
         ensure!(
             result["request"].as_str() == Some(key),
             "request does not match pending reservation"
         );
-        if !preview() {
-            fs::remove_file(&path)?;
-        }
-        result = json!({"abandoned":key,"preview":preview(),"recycled":false});
+        let text = fs::read_to_string(&path)?;
+        ensure!(
+            serde_json::from_str::<Value>(&text)? == result,
+            "journal changed"
+        );
+        FilePlan(vec![FileEffect::RemoveOwned { path, text }]).execute(Mode::current())?;
+        result = json!({"abandoned":key,"dry_run":preview(),"recycled":false});
     }
     println!("{result}");
     Ok(0)
@@ -197,12 +256,12 @@ fn accepted(repo: &Path, head: &str, key: &str, digest: &str, count: u64) -> Res
 pub fn allocate(
     txn: &GitTransaction,
     names: &[String],
-    count: usize,
+    slugs: &[String],
     input: &Value,
 ) -> Result<u64> {
     let cfg = ProjectConfig::load(&txn.dir);
     let observed = core::max_id(names);
-    let count = u64::try_from(count)?;
+    let count = u64::try_from(slugs.len())?;
     ensure!(count > 0, "empty reservation");
     observed
         .checked_add(count)
@@ -253,9 +312,18 @@ pub fn allocate(
         let key = request_key();
         let data =
             json!({"request":key,"digest":digest,"branch":branch,"authority":url,"count":count});
-        core::atomic_create(&path, &data.to_string(), false)?;
+        FilePlan(vec![FileEffect::CreateNoClobber {
+            path: path.clone(),
+            text: data.to_string(),
+            executable: false,
+        }])
+        .execute(Mode::current())?;
         key
     };
+    let identities = slugs
+        .iter()
+        .map(|s| fingerprint(repo, s.as_bytes()))
+        .collect::<Result<Vec<_>>>()?;
     for attempt in 0..=RETRIES {
         if let Some(start) = accepted(repo, &head, &key, &digest, count)? {
             return bind(txn, names, start, count, &key);
@@ -268,7 +336,7 @@ pub fn allocate(
         let high = last
             .checked_add(count)
             .context("ticket ID range exhausted")?;
-        let row = json!({"schema":"tkt-allocation-1","request":key,"digest":digest,"high":high,"count":count});
+        let row = json!({"schema":"tkt-allocation-1","request":key,"digest":digest,"high":high,"count":count,"identities":identities});
         match append(repo, &remote, Some(&head), &row) {
             Ok(()) => return bind(txn, names, last + 1, count, &key),
             Err(error) => {
@@ -294,12 +362,45 @@ fn bind(txn: &GitTransaction, names: &[String], start: u64, count: u64, key: &st
     Ok(start)
 }
 
+pub fn draft(slug: &str, body: &str) -> Result<i32> {
+    core::validate::validate_slug(slug).map_err(anyhow::Error::msg)?;
+    ensure!(!body.trim().is_empty(), "draft needs a body");
+    let repo = crate::git::repo_root_cwd()?;
+    let path = metadata(&repo, &format!("tkt-draft-{slug}.md"))?;
+    FilePlan(vec![FileEffect::CreateNoClobber {
+        path: path.clone(),
+        text: body.into(),
+        executable: false,
+    }])
+    .execute(Mode::current())?;
+    println!(
+        "{}",
+        json!({"ok":true,"path":path,"slug":slug,"dry_run":preview(),"numbered":false})
+    );
+    Ok(0)
+}
+
+static PUBLISHED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+pub fn published() -> Option<Value> {
+    PUBLISHED
+        .get()
+        .map(|key| json!({"state":"published","request":key}))
+}
+pub fn with_receipt(mut data: Value) -> Value {
+    if let Some(value) = published() {
+        data["allocation"] = value;
+    }
+    data
+}
+
 pub fn complete(txn: &GitTransaction) -> Result<()> {
     if let Some(key) = txn.reservation.borrow().as_ref() {
         let path = pending(&txn.repo)?;
-        let data: Value = serde_json::from_slice(&fs::read(&path)?)?;
+        let text = fs::read_to_string(&path)?;
+        let data: Value = serde_json::from_str(&text)?;
         ensure!(data["request"] == *key, "reservation journal changed");
-        fs::remove_file(path)?;
+        FilePlan(vec![FileEffect::RemoveOwned { path, text }]).execute(Mode::current())?;
+        let _ = PUBLISHED.set(key.clone());
     }
     Ok(())
 }

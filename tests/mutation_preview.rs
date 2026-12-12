@@ -42,6 +42,14 @@ fn remote_collision_preview_uses_cached_state_without_mutating_either_repository
     let f = Fixture::new();
     let remote = f.temp.path().join("remote.git");
     f.git(&["init", "--bare", "-q", remote.to_str().unwrap()]);
+    f.git(&[
+        "-C",
+        remote.to_str().unwrap(),
+        "config",
+        "maintenance.auto",
+        "false",
+    ]);
+    f.git(&["-C", remote.to_str().unwrap(), "config", "gc.auto", "0"]);
     f.git(&["remote", "add", "origin", remote.to_str().unwrap()]);
     f.git(&["push", "-qu", "origin", "main"]);
     let other = f.temp.path().join("other");
@@ -178,6 +186,10 @@ fn partial_clone_preview_refuses_lazy_fetch_while_an_ordinary_read_fetches() {
         "clone",
         "-q",
         "--no-checkout",
+        "--config",
+        "maintenance.auto=false",
+        "--config",
+        "gc.auto=0",
         "--filter=tree:0",
         "--branch",
         "main",
@@ -504,6 +516,8 @@ impl Fixture {
 #[test]
 fn local_mutation_previews_preserve_files_git_and_process_markers() {
     let cases: &[(&str, &[&str])] = &[
+        ("draft", &["draft", "offline", "--body", "draft text"]),
+        ("allocation", &["allocation", "--abandon", "key"]),
         (
             "new",
             &[
@@ -611,6 +625,11 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
     for (name, args) in cases {
         let f = Fixture::new();
         match *name {
+            "allocation" => std::fs::write(
+                f.root.join(".git/tkt-reservation.json"),
+                r#"{"request":"key"}"#,
+            )
+            .unwrap(),
             "native-remove" | "native-check" => {
                 assert!(f.cli(&["init", "--write-nudge", "both"]).status.success())
             }
@@ -681,7 +700,8 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
             | "native-remove" => &["replace-snapshot"],
             "renumber" => &["relocate-snapshot"],
             "context-clear" => &["unlink-entry"],
-            "hooks-remove" => &["remove-owned"],
+            "hooks-remove" | "allocation" => &["remove-owned"],
+            "draft" => &["create-no-clobber"],
             "init" | "native-install" | "hooks-install" => {
                 &["create-directory", "create-no-clobber"]
             }
@@ -717,7 +737,7 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
                 "publish-allocation-with-race-recovery",
             ]);
         }
-        if *name == "note" {
+        if matches!(*name, "note" | "allocation") {
             expected.extend(["acquire-operation-lock", "release-operation-lock-if-owned"]);
         }
         if matches!(*name, "new" | "claim" | "close") {
@@ -761,7 +781,7 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
             "native-check" => "\"installed\":true",
             "native-install" => "\"action\":\"install\"",
             "native-remove" => "\"action\":\"remove\"",
-            "note" | "undo" => "\"dry_run\":true",
+            "draft" | "allocation" | "note" | "undo" => "\"dry_run\":true",
             "doctor" => "--fix is not yet implemented",
             _ => "would",
         };

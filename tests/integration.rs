@@ -4243,3 +4243,27 @@ fn reservation_range() {
     assert_eq!(run_tkt(&dir, &["new", "third"]).0, 0);
     assert!(dir.join(".tickets/13-third.md").exists());
 }
+
+#[test]
+fn reservation_offline() {
+    let (_tmp, dir) = reservation_setup();
+    let refs = || git(&dir, &["ls-remote", "origin"]);
+    let before = refs();
+    let draft = dir.join(".git/tkt-draft-later.md");
+    assert_eq!(
+        run_tkt(&dir, &["draft", "later", "--body", "Example", "--dry-run"]).0,
+        0
+    );
+    assert!(!draft.exists());
+    assert_eq!(run_tkt(&dir, &["draft", "later", "--body", "Example"]).0, 0);
+    assert_ne!(
+        run_tkt(&dir, &["draft", "later", "--body", "Replacement"]).0,
+        0
+    );
+    assert_eq!(std::fs::read_to_string(draft).unwrap(), "Example");
+    assert_ne!(run_tkt(&dir, &["new", "later", "--no-push"]).0, 0);
+    assert_eq!(run_tkt(&dir, &["new", "later", "--dry-run"]).0, 0);
+    assert_eq!(refs(), before);
+    assert_eq!(git(&dir, &["status", "--porcelain"]), "");
+    assert!(!dir.join(".git/tkt-reservation.json").exists());
+}

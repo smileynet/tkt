@@ -53,19 +53,8 @@ pub fn integration_names(txn: &GitTransaction, cfg: &ProjectConfig) -> Result<Ve
             )
         });
     }
-    let refresh = |source: &str| {
-        git::git(
-            repo,
-            &[
-                "fetch",
-                "-q",
-                "--no-tags",
-                "--no-write-fetch-head",
-                &remote,
-                &format!("+{source}:{cached}"),
-            ],
-        )
-    };
+    let refresh =
+        |source: &str| crate::reservation::refresh(repo, &remote, &format!("+{source}:{cached}"));
     if let Err(error) = refresh(&source) {
         // Bare repositories can advertise a dangling HEAD after their first main push.
         // Never fall back on transport errors or an explicit branch selection.
