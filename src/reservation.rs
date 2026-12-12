@@ -91,9 +91,42 @@ fn append(repo: &Path, remote: &str, parent: Option<&str>, row: &Value) -> Resul
     Ok(())
 }
 
+fn check_remote(repo: &Path, remote: &str) -> Result<()> {
+    ensure!(
+        git(repo, &["remote", "get-url", "--push", "--all", remote])?
+            == git(repo, &["remote", "get-url", remote])?,
+        "ledger requires one matching fetch and push URL"
+    );
+    Ok(())
+}
+
+pub fn message(txn: &GitTransaction, original: &str) -> String {
+    match txn.reservation.borrow().as_deref() {
+        Some(key) => format!("{original}\n\nTkt-Reservation: {key}"),
+        None => original.to_owned(),
+    }
+}
+
+pub fn resume_import(txn: &GitTransaction, commit: &str) -> Result<()> {
+    let key = git(
+        &txn.repo,
+        &[
+            "show",
+            "-s",
+            "--format=%(trailers:key=Tkt-Reservation,valueonly)",
+            commit,
+        ],
+    )?;
+    if !key.is_empty() && pending(&txn.repo)?.try_exists()? {
+        *txn.reservation.borrow_mut() = Some(key);
+        complete(txn)?;
+    }
+    Ok(())
+}
+
 pub fn manage(init: Option<u64>, abandon: Option<&str>) -> Result<i32> {
     let dir = crate::commands::common::tickets_dir()?;
-    let txn = GitTransaction::new_unfetched(&dir)?;
+    let mut txn = GitTransaction::new_unfetched(&dir)?;
     let path = pending(&txn.repo)?;
     let mut result = if path.try_exists()? {
         serde_json::from_slice(&fs::read(&path)?)?
@@ -107,6 +140,7 @@ pub fn manage(init: Option<u64>, abandon: Option<&str>) -> Result<i32> {
         );
         let cfg = ProjectConfig::load(&dir);
         let remote = authority(&txn, &cfg)?;
+        check_remote(&txn.repo, &remote)?;
         txn.fetch()?;
         let high = core::max_id(&txn.scan_names()?).max(floor);
         result = json!({"schema":"tkt-allocation-1","high":high,"init":true,"remote":remote,"preview":preview()});
@@ -191,14 +225,16 @@ pub fn allocate(
     let remote = authority(txn, &cfg)?;
     let repo = &txn.repo;
     let branch = git(repo, &["symbolic-ref", "HEAD"])?;
-    ensure!(branch != LEDGER, "ledger branch cannot hold tickets");
+    ensure!(
+        !txn.upstream
+            .as_ref()
+            .is_some_and(|u| u.reference == format!("{}/tkt/allocations", u.remote))
+            && branch != LEDGER,
+        "ledger branch cannot hold tickets"
+    );
     let digest = fingerprint(repo, &serde_json::to_vec(input)?)?;
     let url = fingerprint(repo, git(repo, &["remote", "get-url", &remote])?.as_bytes())?;
-    ensure!(
-        git(repo, &["remote", "get-url", "--push", &remote])?
-            == git(repo, &["remote", "get-url", &remote])?,
-        "ledger fetch and push URLs must match"
-    );
+    check_remote(repo, &remote)?;
     let mut head = tip(repo, &remote)?;
     let key = if path.try_exists()? {
         let old: Value = serde_json::from_slice(&fs::read(&path)?)?;

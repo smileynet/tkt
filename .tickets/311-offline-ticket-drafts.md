@@ -1,7 +1,7 @@
 ---
 id: "311"
 title: "Keep offline drafts outside numbered ticket storage"
-status: open
+status: in_progress
 blocked_by: ["310"]
 validation_criteria:
   - "Demonstrate no remote writes or numbered tickets in draft and preview modes."

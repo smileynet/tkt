@@ -4195,3 +4195,51 @@ fn reservation_concurrent_clones() {
         Some(before.as_str())
     );
 }
+
+#[test]
+fn reservation_replay() {
+    let (_tmp, dir) = reservation_setup();
+    let journal = dir.join(".git/tkt-reservation.json");
+    let lock = dir.join(".git/index.lock");
+    std::fs::write(&lock, "").unwrap();
+    let args = ["new", "resume"];
+    let (code, out) = run_tkt(&dir, &args);
+    assert_ne!(code, 0, "{out}");
+    let bytes = std::fs::read(&journal).unwrap();
+    std::fs::remove_file(lock).unwrap();
+    let ticket = dir.join(".tickets/11-resume.md");
+    if ticket.exists() {
+        std::fs::remove_file(&ticket).unwrap();
+    }
+    let ledger = || git(&dir, &["ls-remote", "origin", "refs/heads/tkt/allocations"]);
+    let accepted = ledger();
+    assert_ne!(run_tkt(&dir, &["new", "different"]).0, 0);
+    let (code, out) = run_tkt(&dir, &args);
+    assert_eq!(code, 0, "{out}");
+    assert!(ticket.exists() && !journal.exists());
+    std::fs::write(&journal, &bytes).unwrap();
+    assert_ne!(run_tkt(&dir, &args).0, 0);
+    assert_eq!(ledger(), accepted);
+    let data: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+        run_tkt(
+            &dir,
+            &["allocation", "--abandon", data["request"].as_str().unwrap()]
+        )
+        .0,
+        0
+    );
+    assert!(!journal.exists());
+    assert_eq!(ledger(), accepted);
+}
+
+#[test]
+fn reservation_range() {
+    let (_tmp, dir) = reservation_setup();
+    let (code, out) = run_tkt(&dir, &["batch", "first:First", "second:Second"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(dir.join(".tickets/11-first.md").exists());
+    assert!(dir.join(".tickets/12-second.md").exists());
+    assert_eq!(run_tkt(&dir, &["new", "third"]).0, 0);
+    assert!(dir.join(".tickets/13-third.md").exists());
+}

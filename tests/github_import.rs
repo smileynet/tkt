@@ -1135,3 +1135,42 @@ fn issue_number_is_not_identity_and_a_transfer_is_an_explicit_conflict() {
     assert!(!out.status.success(), "{out:?}");
     assert_eq!(snapshot(&f.root), before);
 }
+
+#[test]
+fn reservation_skips_existing_imports() {
+    let f = Fixture::new();
+    let root = &f.root;
+    let remote = f._temp.path().join("remote.git");
+    git(
+        root,
+        &[
+            "init",
+            "--bare",
+            "-q",
+            "-b",
+            "main",
+            remote.to_str().unwrap(),
+        ],
+    );
+    std::fs::write(
+        root.join(".tickets/config.toml"),
+        "[allocation]\nmode=\"reserve\"\n",
+    )
+    .unwrap();
+    git(root, &["commit", "-am", "reserve"]);
+    git(root, &["remote", "add", "origin", remote.to_str().unwrap()]);
+    git(root, &["push", "-qu", "origin", "main"]);
+    let result = f.cli(&["allocation", "--init", "22"]).output().unwrap();
+    assert!(result.status.success(), "{result:?}");
+    f.good(&[]);
+    assert!(root.join(".tickets/23-github-101.md").exists());
+    let previous = git(root, &["ls-remote", "origin", "refs/heads/tkt/allocations"]);
+    f.good(&[]);
+    assert_eq!(
+        previous,
+        git(root, &["ls-remote", "origin", "refs/heads/tkt/allocations"])
+    );
+    f.data(json!([issue(101, 1, "open"), issue(103, 3, "open")]));
+    f.good(&[]);
+    assert!(root.join(".tickets/24-github-103.md").exists());
+}

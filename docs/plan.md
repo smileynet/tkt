@@ -274,8 +274,8 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 288 | Publish to GitHub marketplace | backlog |
 | 307 | Detect duplicate ticket numbers on proposed merges | ✅ done |
 | 308 | Reserve ticket numbers on a shared Git branch | ✅ done |
-| 309 | Recover interrupted reservations without reusing numbers | in_progress |
-| 310 | Reserve ranges for batch and GitHub import | open |
-| 311 | Keep offline drafts outside numbered ticket storage | open |
+| 309 | Recover interrupted reservations without reusing numbers | ✅ done |
+| 310 | Reserve ranges for batch and GitHub import | ✅ done |
+| 311 | Keep offline drafts outside numbered ticket storage | in_progress |
 | 312 | Document allocation modes and machine results | open |
 | 313 | Verify allocation rollout and release tkt 0.6.0 | open |

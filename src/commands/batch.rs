@@ -156,7 +156,40 @@ pub fn run(
 
     let allocate_and_commit =
         |names: &[String], parsed: &[(&str, String)]| -> Result<(u64, usize)> {
-            let base = core::max_id(names) + 1;
+            let base = crate::reservation::allocate(
+                &txn,
+                names,
+                parsed.len(),
+                &serde_json::json!([
+                    "batch",
+                    parsed,
+                    template,
+                    spec,
+                    parent,
+                    env,
+                    priority,
+                    status,
+                    blocked_by,
+                    validation_criteria,
+                    explicit_tags,
+                    requires,
+                    agents,
+                    exclude_agents
+                ]),
+            )?;
+            if let Some(parent) = parent {
+                for offset in 0..parsed.len() {
+                    validate::validate_parent_ref(
+                        &format!(
+                            "{:0>width$}",
+                            base + offset as u64,
+                            width = core::id_width(names)
+                        ),
+                        parent,
+                    )
+                    .map_err(anyhow::Error::msg)?;
+                }
+            }
             let width = core::id_width(names);
             let mut files: Vec<String> = Vec::new();
             for (i, (slug, title)) in parsed.iter().enumerate() {
@@ -246,6 +279,7 @@ pub fn run(
         }
     };
 
+    crate::reservation::complete(&txn)?;
     let tids: Vec<String> = (0..parsed.len())
         .map(|i| format!("{:0>width$}", base + i as u64, width = width))
         .collect();

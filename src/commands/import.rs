@@ -611,7 +611,11 @@ fn commit_pairs_apply(
     update_journal(journal, "applied", None)?;
     let paths = paths(pairs);
     git::add(&txn.repo, &paths)?;
-    git::commit(&txn.repo, "chore(tickets): import GitHub issues", &paths)?;
+    git::commit(
+        &txn.repo,
+        &crate::reservation::message(txn, "chore(tickets): import GitHub issues"),
+        &paths,
+    )?;
     let commit = git::git(&txn.repo, &["rev-parse", "HEAD"])?;
     verify_commit(&txn.repo, base, &commit, pairs)?;
     update_journal(journal, "committed", Some(&commit))?;
@@ -941,6 +945,7 @@ fn recover(txn: &GitTransaction, journal: &Path, selector: &Value) -> Result<Opt
     };
     match txn.push_once(Some(&commit))? {
         PushAttempt::Done(_) => {
+            crate::reservation::resume_import(txn, &commit)?;
             remove_committed_journal(journal, selector, &commit)?;
             Ok(Some(Recovered::Completed(
                 extraction,
@@ -961,9 +966,7 @@ fn plan(
 ) -> Result<(Vec<Pair>, usize)> {
     let existing = identity_inventory(txn)?;
     let names = txn.scan_names()?;
-    let base = core::max_id(&names)
-        .checked_add(1)
-        .ok_or_else(|| conflict("ticket ID range exhausted"))?;
+    let mut eligible = Vec::new();
     let width = core::id_width(&names);
     let mut pairs = Vec::new();
     let mut skipped = 0;
@@ -981,6 +984,23 @@ fn plan(
             skipped += 1;
             continue;
         }
+        eligible.push(issue);
+    }
+    if eligible.is_empty() {
+        return Ok((pairs, skipped));
+    }
+    let base = crate::reservation::allocate(
+        txn,
+        &names,
+        eligible.len(),
+        &serde_json::json!([
+            "import",
+            extraction.raw,
+            criteria,
+            eligible.iter().map(|issue| &issue.id).collect::<Vec<_>>()
+        ]),
+    )?;
+    for issue in eligible {
         let number = base
             .checked_add(pairs.len() as u64)
             .ok_or_else(|| conflict("ticket ID range exhausted"))?;
@@ -1043,7 +1063,7 @@ pub fn run(repository: Option<&str>, label: Option<&str>, criteria: &[String]) -
     }
     let config = super::common::project_config(&dir)?;
     directories(&repo)?;
-    let txn = GitTransaction::new_unfetched(&dir)?;
+    let mut txn = GitTransaction::new_unfetched(&dir)?;
     let journal = metadata_path(&repo, "tkt-github-import.json")?;
     let selector = json!({"repository":name,"label":label,"validation_criteria":criteria});
     let (extraction, recovered) = match recover(&txn, &journal, &selector)? {
@@ -1133,6 +1153,7 @@ pub fn run(repository: Option<&str>, label: Option<&str>, criteria: &[String]) -
         let commit = commit_pairs(&txn, &journal, &branch, &base, &pairs)?;
         match txn.push_once(Some(commit.as_ref()))? {
             PushAttempt::Done(_) => {
+                crate::reservation::complete(&txn)?;
                 imported = pairs.iter().map(|pair| pair.local_id.clone()).collect();
                 remove_committed_journal(&journal, &selector, commit.as_ref())?;
                 break;

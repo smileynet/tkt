@@ -105,7 +105,11 @@ impl GitTransaction {
         })
     }
 
-    pub fn fetch(&self) -> Result<()> {
+    pub fn fetch(&mut self) -> Result<()> {
+        if self.upstream.is_none() && !self.remote && git::has_remote(&self.repo)? {
+            self.upstream = observe_upstream(&self.repo, false)?;
+            return Ok(());
+        }
         if let Some(upstream) = &self.upstream {
             git::fetch(&self.repo, upstream)?;
         }
@@ -333,7 +337,11 @@ impl AllocationCommitPlan<'_> {
         let hook = self.event.and_then(|(config, event)| {
             crate::lifecycle::PreparedEvent::prepare(config, &self.transaction.repo, event)
         });
-        git::commit(&self.transaction.repo, self.message, self.paths)?;
+        git::commit(
+            &self.transaction.repo,
+            &crate::reservation::message(self.transaction, self.message),
+            self.paths,
+        )?;
         Ok(hook)
     }
 }
