@@ -51,3 +51,10 @@ By: anonymous
 ## Planning gate
 
 A real non-macOS Kimi client is required; no platform result may be inferred from macOS or static package checks.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 39027-1797092271044248000 -->
+Outside 0.5.0. Require a real non-macOS client before expanding Kimi compatibility claims.

@@ -35,3 +35,10 @@ Publish a canonical GitHub-source marketplace, or an archive source pinned by SH
 ## Out of scope
 
 Manifest single-sourcing (ticket 287) and any release/publication step without the separately required owner authorization.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 39059-1797092271195056000 -->
+Outside 0.5.0. Coordinate marketplace convergence with grey-matter 292 after publication approval.

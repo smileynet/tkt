@@ -139,7 +139,7 @@ The owner requested execution of actionable parked work. The [per-ticket review]
 | 86 | tkt import --github: pull open issues into .tickets/ | ✅ done |
 | 88 | tkt done --week: show-resolved report for standups | ✅ done |
 | 89 | Lifecycle hooks: on-new, on-claim, on-close scripts | ✅ done |
-| 90 | tkt open <id>: find URLs in ticket body and open in browser | open |
+| 90 | tkt open <id>: find URLs in ticket body and open in browser | backlog |
 | 93 | Pluggable schema definitions with meta field + ai_context support | ✅ done |
 | 99 | Make update check interval configurable | ✅ done |
 | 125 | Design the first external-system import adapter contract | ✅ done |
@@ -237,7 +237,7 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 261 | Route Git publication and process phases through the common effect dispatcher | ✅ done |
 | 264 | tkt new -o json returns id and path; edit --ac help explains its argument | ✅ done |
 | 268 | Fix the history newline comparison that blocks Clippy | ✅ done |
-| 269 | Measure tkt Kimi plugin update behavior | open |
+| 269 | Measure tkt Kimi plugin update behavior | backlog |
 | 270 | Validate tkt Kimi installation beyond macOS | backlog |
 | 271 | tkt edit --body to replace a ticket body | ✅ done |
 | 274 | Fix pre-push entry-point detection across canonicalized paths | ✅ done |

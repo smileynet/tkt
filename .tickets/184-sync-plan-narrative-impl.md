@@ -97,3 +97,10 @@ By: anonymous
 
 <!-- tkt-note:v1 98932-1793793401867869200 -->
 2026-11-04 review: preserve explicit owner deferral and ADR0002. The independent status-cell repair was delivered under248; current focused sync-plan integration passes8/8. No new independent correctness defect was reproduced and no narrative parser is activated. See docs/evidence/remaining-six-review-2026-11-04.md.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 39003-1797092270764500000 -->
+Outside 0.5.0. Narrative plan parsing remains deferred under ADR 0002.

@@ -1,7 +1,7 @@
 ---
 id: "90"
 title: "tkt open <id>: find URLs in ticket body and open in browser"
-status: open
+status: backlog
 blocked_by: []
 priority: low
 validation_criteria:
@@ -91,3 +91,10 @@ By: anonymous
 
 <!-- tkt-note:v1 119-1794172692673860000 -->
 2026-11-08 audit: no implementation exists and no active codex work is underway. Return to open with the existing evidence gate and low priority; prior policy-rejection notes remain historical, not proof of current ineligibility.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 38940-1797092270520351000 -->
+Deferred from 0.5.0. Independent URL-opening enhancement. Retain the HTTP(S), no-launch preview and dry-run contract.

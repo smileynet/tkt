@@ -1,7 +1,7 @@
 ---
 id: "269"
 title: "Measure tkt Kimi plugin update behavior"
-status: open
+status: backlog
 blocked_by: []
 validation_criteria:
   - "test -s docs/evidence/kimi-plugin-live-update.md"
@@ -52,3 +52,10 @@ By: anonymous
 ## Planning gate
 
 Fresh-session post-Update byte loading remains unverified; resume with an explicit Update action and a genuinely new chat.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 38901-1797092270392479000 -->
+Deferred from 0.5.0 by owner. Kimi subscription exhausted until 2026-12-20. Resume then with an explicit Update on a disposable copy and verify loaded bytes in a fresh chat. Do not claim live refresh.
