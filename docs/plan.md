@@ -28,6 +28,13 @@ staging and the final audit must pass first. The release excludes #90, #147,
 | 301 | Audit and stage reviewed artifacts | open |
 | 302 | Publish and verify release channels | open |
 
+## Follow-up outside 0.5.0
+
+| ID | Work | Status |
+|---:|---|---|
+| 306 | [Prevent branch allocations from reusing numbers on main](agents/ticket-number-allocation.md) | open |
+
+
 ## Graph reading
 
 The dashboard groups every unfinished ticket into one of six `stream:` workstreams.

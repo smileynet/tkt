@@ -5282,9 +5282,9 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-12T16:47:52.425Z",
-  "frontier": [],
-  "executionOrder": ["298","299","303","304","305","300","301","302","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
+  "generated": "2026-12-12T16:58:18.130Z",
+  "frontier": ["306"],
+  "executionOrder": ["298","299","303","304","305","300","301","302","306","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
     {"id":"02","title":"preflight race check + remote ticket scanning","status":"done","blocked_by":["07"],"tags":[],"body_id":"de7f85f55d06b098602e4d34748842e0d2ea1c77"},
@@ -5516,12 +5516,13 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"298","title":"Sync shared release entry points and correct Kimi update instructions","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"506c133e8b1251b79859c7475638f5e25dfba0d7"},
     {"id":"299","title":"Prepare refreshed tkt 0.5.0 candidate","status":"done","blocked_by":["298"],"tags":["stream:tooling"],"body_id":"2be77091fbbb4360d0b76dce6d96c6c2236257cb"},
     {"id":"30","title":"tkt close shows newly unblocked tickets","status":"done","blocked_by":["27"],"tags":[],"body_id":"5026e04ca52df4d1ee4c553a7626e38b16e88a6e"},
-    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"in_progress","blocked_by":["299","303","304","305"],"tags":["stream:tooling"],"body_id":"a85f3975c989006d14257034754e0eb41faa58ee"},
-    {"id":"301","title":"Audit and stage tkt 0.5.0 for review","status":"open","blocked_by":["300"],"tags":["stream:tooling"],"body_id":"da1f3a9d7b25341729b9d761b4edd96f937bbebe"},
-    {"id":"302","title":"Publish and verify tkt 0.5.0","status":"open","blocked_by":["301"],"tags":["stream:tooling"],"body_id":"1d82a4563068fdff53a9e19c23e4aba689eaa127"},
+    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"in_progress","blocked_by":["299","303","304","305"],"tags":["stream:tooling"],"body_id":"2292f7415b239b92bc97ed63815acc63ca3f28ba"},
+    {"id":"301","title":"Audit and stage tkt 0.5.0 for review","status":"open","blocked_by":["300"],"tags":["stream:tooling"],"body_id":"d7fa4a549a7ae250454650b2e8f459785ddf1e00"},
+    {"id":"302","title":"Publish and verify tkt 0.5.0","status":"open","blocked_by":["301"],"tags":["stream:tooling"],"body_id":"3910875563c7dc12e4005d7a14c29821b85e5353"},
     {"id":"303","title":"Restore Apple Silicon staging on a supported macOS runner","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"bf795906e70a3d4ac8dff7720b9d0582354a598d"},
     {"id":"304","title":"Handle Kimi explicitly in shared native verification","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"ad5c478c8f2e224be4bdecf1e7e5bc38d17eb063"},
     {"id":"305","title":"Verify declared runtime assets during crate sealing","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"b5442a5da11f5974ec7e3f7be9646448b6596d9e"},
+    {"id":"306","title":"Tracked branches can push duplicate ticket numbers already on main","status":"open","priority":"high","blocked_by":[],"tags":["stream:workflow","kind:bug","triage:ready-for-agent"],"body_id":"eb848b82db09330bc0e7925d7408e6ca79e6c715"},
     {"id":"31","title":"output consistency: action-result pattern with symbol prefixes","status":"done","blocked_by":["27"],"tags":[],"body_id":"88d8023a987a1dfc0c413c86c0fd28c5cf561332"},
     {"id":"32","title":"tkt ready: improved information hierarchy with grouped sections","status":"done","blocked_by":["31"],"tags":[],"body_id":"084d53fe5949ffc0d492896762b7a6ea2906c063"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},

@@ -12,3 +12,10 @@ Owner-approved tkt 0.5.0 release follow-up, 2026-12-12. See grey-matter release 
 
 ## Acceptance criteria
 - [ ] After approved staging, verify tag, crates.io, GitHub assets, stable promotion and installation from published channels.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 95074-1797094686238934000 -->
+Blocked by #301. The draft branch is not a publication input. Plan against a reviewed index and verify current registry, tag, artifact retention and stable refs before the publish workflow. The sealed Actions artifact expires 2027-03-12 unless removed earlier.
