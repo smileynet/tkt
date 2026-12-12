@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validate and locally load sealed plugin bundles in disposable native harness homes.
 // Usage: node scripts/release-native.mjs --artifacts DIR --out NEW_DIR [--execute]
-//        [--codex BINARY] [--claude BINARY] [--agy BINARY]
+//        [--codex BINARY] [--claude BINARY] [--agy BINARY] [--kimi PATH_TO_VALIDATE_PLUGIN_PY]
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
@@ -74,10 +74,22 @@ async function catalog(binary, env, cwd) {
   }
 }
 
-export async function verifyNative({ artifacts, out, execute = false, codex = "codex", claude = "claude", agy = "agy", progress = () => {} }) {
+// Kimi ships a Python validator, not a plugin-manager CLI. Registration and
+// live skill loading remain separate install/upgrade checks.
+export async function validateKimiPackage(validator, pack, run) {
+  if (!validator || basename(validator) !== "validate_plugin.py" || !existsSync(validator)) {
+    throw new ReleaseError("Kimi requires --kimi /path/to/plugin-builder/scripts/validate_plugin.py");
+  }
+  const script = realpathSync(validator);
+  const validatorSha256 = hash(readFileSync(script));
+  await run(process.platform === "win32" ? "python" : "python3", [script, pack]);
+  return { nativeVersion: "validate_plugin.py@" + validatorSha256, validatorSha256, scope: "package-only" };
+}
+
+export async function verifyNative({ artifacts, out, execute = false, codex = "codex", claude = "claude", agy = "agy", kimi, progress = () => {} }) {
   artifacts = realpathSync.native(resolve(artifacts)); out = canonical(resolve(out));
   const metadata = verifyArtifacts(artifacts);
-  const result = { schema: 1, status: "not-run", mode: execute ? "native-evidence" : "dry-run", publishable: false, candidateSha: metadata.candidateSha, product: metadata.name, version: metadata.version, platform: { os: process.platform, release: release(), arch: arch() }, isolation: { homes: "disposable", credentials: "environment allowlist; no user configuration", network: process.platform === "darwin" ? "loopback-only sandbox" : "not-enforced" }, plan: metadata.assets.map((asset) => ({ host: asset.host, asset: asset.name, sha256: asset.sha256, binary: { codex, claude, agy }[asset.host] })), rows: [], pending: ["product", "scope", "compatibility", "upgrade", "remaining-platforms"] };
+  const result = { schema: 1, status: "not-run", mode: execute ? "native-evidence" : "dry-run", publishable: false, candidateSha: metadata.candidateSha, product: metadata.name, version: metadata.version, platform: { os: process.platform, release: release(), arch: arch() }, isolation: { homes: "disposable", credentials: "environment allowlist; no user configuration", network: process.platform === "darwin" ? "loopback-only sandbox" : "not-enforced" }, plan: metadata.assets.map((asset) => ({ host: asset.host, asset: asset.name, sha256: asset.sha256, binary: { codex, claude, agy, kimi: kimi ?? null }[asset.host] })), rows: [], pending: ["product", "scope", "compatibility", "upgrade", "remaining-platforms"] };
   if (!execute) return result;
   if (existsSync(out) || out === artifacts || out.startsWith(artifacts + sep)) throw new ReleaseError("native evidence needs a new directory outside sealed artifacts");
   result.started = new Date().toISOString();
@@ -103,7 +115,13 @@ export async function verifyNative({ artifacts, out, execute = false, codex = "c
           throw new ReleaseError(`native command failed: ${binary} ${args[0]}: ${error.message}`);
         }
       };
+      if (asset.host === "kimi") {
+        Object.assign(row, await validateKimiPackage(kimi, pack, run));
+        row.status = "pass";
+        continue;
+      }
       const binary = { codex, claude, agy }[asset.host];
+      if (!binary) throw new ReleaseError("Unsupported native host: " + asset.host);
       row.nativeVersion = (await run(binary, ["--version"])).trim();
       if (asset.host === "codex") {
         mkdirSync(env.CODEX_HOME);
@@ -165,7 +183,7 @@ if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realp
     while (args.length) {
       const key = args.shift();
       if (key === "--execute") options.execute = true;
-      else if (["--artifacts", "--out", "--codex", "--claude", "--agy"].includes(key) && args.length) options[key.slice(2)] = args.shift();
+      else if (["--artifacts", "--out", "--codex", "--claude", "--agy", "--kimi"].includes(key) && args.length) options[key.slice(2)] = args.shift();
       else throw new ReleaseError(`unknown/incomplete option: ${key}`);
     }
     if (!options.artifacts || !options.out) throw new ReleaseError("usage: --artifacts DIR --out NEW_DIR [--execute] [--HOST BINARY]");

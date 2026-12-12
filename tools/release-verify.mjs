@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Run fresh product/native gates for one sealed commit identity; never publish.
 // Usage: node scripts/release-verify.mjs --repo DIR --sha FULL_SHA --artifacts DIR --out NEW_DIR
-//        [--execute | --dry-run] [--codex BINARY] [--claude BINARY] [--agy BINARY]
+//        [--execute | --dry-run] [--codex BINARY] [--claude BINARY] [--agy BINARY] [--kimi PATH_TO_VALIDATE_PLUGIN_PY]
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { basename, dirname, resolve, sep } from "node:path";
@@ -64,7 +64,7 @@ export async function verifyCandidate(options) {
   if (options.execute && options.dryRun) throw new ReleaseError("--execute and --dry-run cannot combine");
   const repo = realpathSync.native(git(resolve(options.repo), ["rev-parse", "--show-toplevel"]).trim()), out = canonical(resolve(options.out)), artifacts = realpathSync.native(resolve(options.artifacts));
   const productOptions = { repo, sha: options.sha, out: resolve(out, "product"), progress: options.progress };
-  const nativeOptions = { artifacts, out: resolve(out, "native"), codex: options.codex, claude: options.claude, agy: options.agy, progress: options.progress };
+  const nativeOptions = { artifacts, out: resolve(out, "native"), codex: options.codex, claude: options.claude, agy: options.agy, kimi: options.kimi, progress: options.progress };
   const product = verifyProduct(productOptions), metadata = verifyArtifacts(artifacts);
   requireMatchingIdentity(product, metadata);
   const metadataHash = digest(resolve(artifacts, "release-metadata.json"));
@@ -111,7 +111,7 @@ if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realp
       const key = args.shift();
       if (key === "--execute") options.execute = true;
       else if (key === "--dry-run") options.dryRun = true;
-      else if (["--repo", "--sha", "--artifacts", "--out", "--codex", "--claude", "--agy"].includes(key) && args.length) options[key.slice(2)] = args.shift();
+      else if (["--repo", "--sha", "--artifacts", "--out", "--codex", "--claude", "--agy", "--kimi"].includes(key) && args.length) options[key.slice(2)] = args.shift();
       else throw new ReleaseError(`unknown/incomplete option: ${key}`);
     }
     if (!options.repo || !options.sha || !options.artifacts || !options.out || (options.execute && options.dryRun)) throw new ReleaseError("usage: --repo DIR --sha FULL_SHA --artifacts DIR --out NEW_DIR [--execute | --dry-run]");

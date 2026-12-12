@@ -183,7 +183,7 @@ export function prepare(options) {
 if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2), mode = args.shift(), options = {};
-    const named = mode === "prepare" ? ["--repo", "--version", "--out", "--worktree", "--date"] : mode === "verify" ? ["--repo", "--sha", "--artifacts", "--out", "--codex", "--claude", "--agy"] : [];
+    const named = mode === "prepare" ? ["--repo", "--version", "--out", "--worktree", "--date"] : mode === "verify" ? ["--repo", "--sha", "--artifacts", "--out", "--codex", "--claude", "--agy", "--kimi"] : [];
     while (args.length) {
       const key = args.shift();
       if (key === "--execute") options.execute = true;

@@ -11,8 +11,21 @@ readiness and unknowns. There is no active tag context. Dashboard work (#228 and
 
 v0.4.0 is historical completed work (#146, local tag `v0.4.0`); the old prepublication
 warning is retired. Later release readiness is governed by [release maintenance](releasing.md):
-current authorization stops at reviewed staged candidates. This plan does not authorize
-a new release or imply that all remaining work belongs to a promised version.
+the owner requested 0.5.0 through publication on December 12, 2026. Verification,
+staging and the final audit must pass first. The release excludes #90, #147,
+#184, #269, #270 and #288. Kimi live update timing remains unverified.
+
+## 0.5.0 release
+
+| ID | Work | Status |
+|---:|---|---|
+| 298 | Sync release entry points and correct Kimi update guidance | ✅ done |
+| 299 | Prepare first candidate and verify plugin archives | ✅ done |
+| 303 | Select a supported Apple Silicon runner | ✅ done |
+| 304 | Validate Kimi archives separately | ✅ done |
+| 300 | Verify refreshed candidate and compatibility | in_progress |
+| 301 | Audit and stage reviewed artifacts | open |
+| 302 | Publish and verify release channels | open |
 
 ## Graph reading
 

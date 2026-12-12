@@ -783,6 +783,108 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <script type="application/json" id="gm-entries">
 [
   {
+    "id": "2026-12-12-release-304",
+    "date": "2026-12-12",
+    "kind": "shipped",
+    "fidelity": "live",
+    "tickets": [
+      "304"
+    ],
+    "title": "Release checks distinguish Kimi validation from installation",
+    "summary": "Each Kimi release archive now requires its own validator. Live installation remains a separate check.",
+    "changes": [
+      "Select validator",
+      "Record tool digest",
+      "Limit evidence scope"
+    ],
+    "visual": {
+      "type": "steps",
+      "items": [
+        {
+          "label": "Select validator",
+          "state": "done"
+        },
+        {
+          "label": "Record tool digest",
+          "state": "done"
+        },
+        {
+          "label": "Limit evidence scope",
+          "state": "done"
+        }
+      ]
+    },
+    "asks": []
+  },
+  {
+    "id": "2026-12-12-release-303",
+    "date": "2026-12-12",
+    "kind": "shipped",
+    "fidelity": "live",
+    "tickets": [
+      "303"
+    ],
+    "title": "Apple Silicon builds now request macOS 15",
+    "summary": "The release plan retains five targets and selects separate Apple Silicon and Intel runners.",
+    "changes": [
+      "Replace retired image",
+      "Keep Intel separate",
+      "Check five targets"
+    ],
+    "visual": {
+      "type": "steps",
+      "items": [
+        {
+          "label": "Replace retired image",
+          "state": "done"
+        },
+        {
+          "label": "Keep Intel separate",
+          "state": "done"
+        },
+        {
+          "label": "Check five targets",
+          "state": "done"
+        }
+      ]
+    },
+    "asks": []
+  },
+  {
+    "id": "2026-12-12-release-299",
+    "date": "2026-12-12",
+    "kind": "shipped",
+    "fidelity": "live",
+    "tickets": [
+      "299"
+    ],
+    "title": "The first 0.5.0 candidate packaged all four plugins",
+    "summary": "The checksums passed. The Apple Silicon build then identified a retired runner, so this candidate was superseded.",
+    "changes": [
+      "Review scope",
+      "Build four archives",
+      "Verify checksums"
+    ],
+    "visual": {
+      "type": "steps",
+      "items": [
+        {
+          "label": "Review scope",
+          "state": "done"
+        },
+        {
+          "label": "Build four archives",
+          "state": "done"
+        },
+        {
+          "label": "Verify checksums",
+          "state": "done"
+        }
+      ]
+    },
+    "asks": []
+  },
+  {
     "id": "2026-12-12-release-298",
     "date": "2026-12-12",
     "kind": "shipped",
@@ -5146,7 +5248,7 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-12T16:23:08.630Z",
+  "generated": "2026-12-12T16:36:57.024Z",
   "frontier": [],
   "executionOrder": ["291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
@@ -5378,11 +5480,13 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"296","title":"Harden tkt DSH hook with KV-cache resume hygiene, ctx.tools.guard(), read-only tools, and synced vendored tools","status":"done","blocked_by":[],"tags":["stream:tooling","kind:enhancement"],"body_id":"3a845408f05881c4c59a21295de5688724348345"},
     {"id":"297","title":"Add post-pass diff simplification step to tkt-work before ticket close","status":"done","blocked_by":[],"tags":["stream:tooling","kind:enhancement"],"body_id":"5818b5c5b4ff2ad0e72a062cc7bb5570bcab33c8"},
     {"id":"298","title":"Sync shared release entry points and correct Kimi update instructions","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"506c133e8b1251b79859c7475638f5e25dfba0d7"},
-    {"id":"299","title":"Prepare refreshed tkt 0.5.0 candidate","status":"in_progress","blocked_by":["298"],"tags":["stream:tooling"],"body_id":"e184055d3ac41b9348c47afa648bb31aa6384714"},
+    {"id":"299","title":"Prepare refreshed tkt 0.5.0 candidate","status":"done","blocked_by":["298"],"tags":["stream:tooling"],"body_id":"2be77091fbbb4360d0b76dce6d96c6c2236257cb"},
     {"id":"30","title":"tkt close shows newly unblocked tickets","status":"done","blocked_by":["27"],"tags":[],"body_id":"5026e04ca52df4d1ee4c553a7626e38b16e88a6e"},
-    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"open","blocked_by":["299"],"tags":["stream:tooling"],"body_id":"5e5289e639fb5f71b0b230dd6df608a272601105"},
+    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"in_progress","blocked_by":["299","303","304"],"tags":["stream:tooling"],"body_id":"a434638989a5f69007e635049844328c7accf7a6"},
     {"id":"301","title":"Audit and stage tkt 0.5.0 for review","status":"open","blocked_by":["300"],"tags":["stream:tooling"],"body_id":"da1f3a9d7b25341729b9d761b4edd96f937bbebe"},
     {"id":"302","title":"Publish and verify tkt 0.5.0","status":"open","blocked_by":["301"],"tags":["stream:tooling"],"body_id":"1d82a4563068fdff53a9e19c23e4aba689eaa127"},
+    {"id":"303","title":"Restore Apple Silicon staging on a supported macOS runner","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"bf795906e70a3d4ac8dff7720b9d0582354a598d"},
+    {"id":"304","title":"Handle Kimi explicitly in shared native verification","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"ad5c478c8f2e224be4bdecf1e7e5bc38d17eb063"},
     {"id":"31","title":"output consistency: action-result pattern with symbol prefixes","status":"done","blocked_by":["27"],"tags":[],"body_id":"88d8023a987a1dfc0c413c86c0fd28c5cf561332"},
     {"id":"32","title":"tkt ready: improved information hierarchy with grouped sections","status":"done","blocked_by":["31"],"tags":[],"body_id":"084d53fe5949ffc0d492896762b7a6ea2906c063"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},

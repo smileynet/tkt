@@ -21,3 +21,7 @@ install-path = "CARGO_HOME"
 install-updater = false
 # The checked generator wrapper replaces publishing jobs with read-only staging
 allow-dirty = ["ci"]
+
+# The default arm64 macOS 14 runner is retired. Keep Intel on its own image.
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"

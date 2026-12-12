@@ -4,9 +4,12 @@ Read the [coordinated release contract](https://github.com/smileynet/grey-matter
 for version authorities, modes, channels and recovery. Its
 [research](https://github.com/smileynet/grey-matter/blob/main/docs/agents/research/github-release-strategy.md)
 records primary GitHub/cargo-release/dist sources and non-atomic publication warnings.
-Current authorization stops at reviewed, staged candidates. Publication capability
-and integrated independent review are complete; final candidate, install, audit and
-staging gates remain open.
+The [delivery plan](plan.md) records the release scope. Publication requires the
+reviewed staging evidence for the exact candidate. Never reuse older candidate receipts.
+
+For a Kimi archive, pass `--kimi /path/to/plugin-builder/scripts/validate_plugin.py`
+to `verify` or `verify-native`. This checks package structure using the trusted
+plugin-builder validator. Verify live installation, skill loading and updates separately.
 
 ## Local preparation and verification
 
