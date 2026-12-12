@@ -2,7 +2,7 @@
 // Build/verify closed plugin bundles from a committed source revision; never publish.
 // Usage: node scripts/release-artifacts.mjs build --repo DIR --ref SHA --out DIR
 //        node scripts/release-artifacts.mjs verify --out DIR
-import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { git } from "./release-git.mjs";
@@ -241,7 +241,7 @@ export function buildArtifacts({ repo, ref, out, compatibility = { status: "not-
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2), mode = args.shift(), options = {};
     while (args.length) {

@@ -58,7 +58,7 @@ export function verifyProduct({ repo, sha, out, execute = false, progress = () =
   return result;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2), options = {};
     while (args.length) {

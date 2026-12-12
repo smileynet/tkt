@@ -144,9 +144,10 @@ plugins page and click **＋** beside **tkt**.
 
 The package supplies the four workflow skills and their linked references. Install
 the `tkt` CLI and Git separately; the package has no hooks, MCP servers, commands or
-setup script. For updates, rebuild and register the same output directory again.
-Start a new chat if an active session still shows old skills; live update timing is
-not yet verified. A GitHub release does not register, install or refresh Kimi plugins.
+setup script. For a new version, rebuild and register the same directory, then choose
+**Update** in **Personal** when offered. Same-version registration left installed
+skills unchanged in testing. Verify the skill in a fresh chat. Delivery timing remains
+unverified. A GitHub release does not register, install or refresh Kimi plugins.
 
 ### Claude Code and Antigravity
 

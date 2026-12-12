@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Authorize Cargo's freshly packaged checksum. Usage: node release-cargo-credentials.mjs --cargo-plugin
 // RELEASE_CARGO_POLICY names a private immutable seal-policy JSON; RELEASE_CARGO_TOKEN supplies the token.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const refuse = (message) => ({ Err: { kind: "other", message } });
@@ -58,4 +57,4 @@ async function main() {
   console.log(JSON.stringify(response));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) await main();

@@ -109,7 +109,7 @@ export async function publishStaged(options, { api, prepareMain = prepareDevelop
     if (existsSync(lockPath) && readFileSync(lockPath, "utf8") === lockReceipt) unlinkSync(lockPath);
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2), options = { mode: args.shift() };
     while (args.length) {

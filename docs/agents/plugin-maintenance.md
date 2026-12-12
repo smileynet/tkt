@@ -131,8 +131,8 @@ Run registration inside a Kimi session. It uses the client-provided daemon, scan
 rights, requires error-free validation and reads back the registered ID, version and
 source path. Stop for owner confirmation on a rights hit. Registration does not
 install the plugin; the owner installs **tkt** from **Personal** by clicking **＋**.
-Rebuild and register the same output directory for updates, and start a new chat if
-an active session retains old skills. A 2026-11-08 disposable probe found that
+Register the rebuilt directory for the new version and choose **Update** when offered.
+Check the loaded skill bytes in a fresh chat. A 2026-11-08 disposable probe found that
 same-version re-registration left installed and actively loaded skill bytes unchanged;
 a `+local` version change exposed the client's Update action. Registration is not proof
 of delivery to a new chat. See [the update evidence](../evidence/kimi-plugin-live-update.md);

@@ -180,7 +180,7 @@ export function prepare(options) {
   return { status: "pass", mode: "draft", publishable: false, version: state.version, candidateSha, worktree, output: out, validation: state.validation };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     const args = process.argv.slice(2), mode = args.shift(), options = {};
     const named = mode === "prepare" ? ["--repo", "--version", "--out", "--worktree", "--date"] : mode === "verify" ? ["--repo", "--sha", "--artifacts", "--out", "--codex", "--claude", "--agy"] : [];

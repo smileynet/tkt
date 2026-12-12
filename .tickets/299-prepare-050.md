@@ -1,7 +1,7 @@
 ---
 id: "299"
 title: "Prepare refreshed tkt 0.5.0 candidate"
-status: open
+status: in_progress
 blocked_by: ["298"]
 validation_criteria:
   - "Record approved scope, exact source and candidate, verified bundles and checksums."
