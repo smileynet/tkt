@@ -4147,3 +4147,51 @@ fn allocation_authority_is_independent_of_publication() {
     assert_eq!(run_tkt(&repo, &["new", "preview", "--dry-run"]).0, 0);
     assert_eq!(git(&repo, &["show-ref"]), before);
 }
+
+fn reservation_setup() -> (TempDir, PathBuf) {
+    let (tmp, dir) = setup_repo();
+    std::fs::write(
+        dir.join(".tickets/config.toml"),
+        "[allocation]\nmode = \"reserve\"\n",
+    )
+    .unwrap();
+    git(&dir, &["add", ".tickets/config.toml"]);
+    git(&dir, &["commit", "-qm", "enable ledger"]);
+    git(&dir, &["push", "-u", "origin", "main"]);
+    let (code, out) = run_tkt(&dir, &["allocation", "--init", "10"]);
+    assert_eq!(code, 0, "{out}");
+    (tmp, dir)
+}
+
+#[test]
+fn reservation_concurrent_clones() {
+    let (tmp, dir) = reservation_setup();
+    let before = git(&dir, &["rev-parse", "HEAD"]);
+    let mut jobs = Vec::new();
+    let barrier = std::sync::Arc::new(std::sync::Barrier::new(20));
+    for n in 0..20 {
+        let branch = format!("work-{n}");
+        git(tmp.path(), &["clone", "-q", "remote.git", &branch]);
+        let work = tmp.path().join(&branch);
+        git(&work, &["config", "user.email", "test@example.org"]);
+        git(&work, &["config", "user.name", "Tester"]);
+        git(&work, &["checkout", "-qb", &branch]);
+        git(&work, &["push", "-qu", "origin", "HEAD"]);
+        let start = barrier.clone();
+        jobs.push(std::thread::spawn(move || {
+            start.wait();
+            let (code, out) = run_tkt(&work, &["new", "task", "-q"]);
+            assert_eq!(code, 0, "{out}");
+            out.trim().parse::<u64>().unwrap()
+        }));
+    }
+    let mut ids: Vec<_> = jobs.into_iter().map(|j| j.join().unwrap()).collect();
+    ids.sort();
+    assert_eq!(ids, (11..31).collect::<Vec<_>>());
+    assert_eq!(
+        git(&dir, &["ls-remote", "origin", "refs/heads/main"])
+            .split_whitespace()
+            .next(),
+        Some(before.as_str())
+    );
+}

@@ -157,6 +157,13 @@ struct NoteArgs {
 
 #[derive(Subcommand)]
 enum Commands {
+    /// Inspect pending ticket numbers or initialize the shared ledger.
+    Allocation {
+        #[arg(long, conflicts_with = "abandon")]
+        init: Option<u64>,
+        #[arg(long)]
+        abandon: Option<String>,
+    },
     /// Report current done tickets using verified Git transitions, with explicit unknown dates
     Done(DoneArgs),
     /// Create local open tickets from a bounded read-only GitHub snapshot
@@ -559,6 +566,9 @@ pub fn run() -> i32 {
                 label.as_deref(),
                 &validation_criteria,
             ),
+            Commands::Allocation { init, abandon } => {
+                crate::reservation::manage(init, abandon.as_deref())
+            }
             Commands::Ready {
                 json,
                 parent,
@@ -888,6 +898,7 @@ fn command_name(cmd: &Commands) -> String {
         Commands::Import(..) => "import",
         Commands::Note(..) => "note",
         Commands::Undo => "undo",
+        Commands::Allocation { .. } => "allocation",
         Commands::Ready { .. } => "ready",
         Commands::Init { .. } => "init",
         Commands::Doctor { .. } => "doctor",
@@ -1224,6 +1235,7 @@ fn notable_flags(cmd: &Commands) -> Vec<&'static str> {
         | Commands::Reopen { .. }
         | Commands::Rebase { .. }
         | Commands::Config { .. }
+        | Commands::Allocation { .. }
         | Commands::Init { .. }
         | Commands::Doctor { .. }
         | Commands::Lint { .. } => {}

@@ -141,7 +141,28 @@ pub fn run(
     let txn = GitTransaction::new(&dir)?;
 
     let names = txn.scan_names()?;
-    let (tid, _width) = GitTransaction::next_id(&names);
+    let request = serde_json::json!([
+        "new",
+        slug,
+        title,
+        body,
+        spec,
+        parent,
+        env,
+        priority,
+        status,
+        blocked_by,
+        validation_criteria,
+        effective_tags,
+        requires,
+        agents,
+        exclude_agents
+    ]);
+    let allocate = |names: &[String]| -> Result<String> {
+        let n = crate::reservation::allocate(&txn, names, 1, &request)?;
+        Ok(format!("{n:0width$}", width = core::id_width(names)))
+    };
+    let tid = allocate(&names)?;
     if let Some(parent) = parent {
         if let Err(e) = validate::validate_parent_ref(&tid, parent) {
             domain_bail!("{}", e);
@@ -246,6 +267,7 @@ pub fn run(
     }
     match publication? {
         PublishResult::Done(outcome) => {
+            crate::reservation::complete(&txn)?;
             if is_quiet() && !is_json_output() {
                 println!("{}", tid);
             } else {
@@ -259,7 +281,7 @@ pub fn run(
         }
         PublishResult::NeedsRetry => {
             let names = txn.scan_names()?;
-            let (tid2, _width) = GitTransaction::next_id(&names);
+            let tid2 = allocate(&names)?;
             let filename2 = format!("{}-{}.md", tid2, slug);
             let path2 = dir.join(&filename2);
             let content2 = core::new_ticket_text(&core::NewTicketParams {
@@ -302,6 +324,7 @@ pub fn run(
                 );
             }
             publication?;
+            crate::reservation::complete(&txn)?;
             if is_quiet() && !is_json_output() {
                 println!("{}", tid2);
             } else {

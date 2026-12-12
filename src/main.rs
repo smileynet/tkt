@@ -17,6 +17,7 @@ mod mutation;
 mod nudge;
 mod operation_lock;
 mod renumber;
+mod reservation;
 mod telemetry;
 mod transaction;
 mod undo;

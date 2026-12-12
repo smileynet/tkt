@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Result};
 
-use crate::core;
 use crate::git;
 
 /// Outcome of publishing a commit to the remote.
@@ -33,6 +32,7 @@ pub struct GitTransaction {
     pub dir: PathBuf,
     pub remote: bool,
     pub upstream: Option<git::Upstream>,
+    pub reservation: std::cell::RefCell<Option<String>>,
     _allocation_lock: Option<crate::operation_lock::OperationLock>,
 }
 
@@ -100,6 +100,7 @@ impl GitTransaction {
             dir: dir.to_path_buf(),
             remote,
             upstream,
+            reservation: Default::default(),
             _allocation_lock: allocation_lock,
         })
     }
@@ -135,14 +136,6 @@ impl GitTransaction {
         names.sort_unstable();
         names.dedup();
         Ok(names)
-    }
-
-    /// Compute the next available ID and zero-padding width from a set of names.
-    pub fn next_id(names: &[String]) -> (String, usize) {
-        let next = core::max_id(names) + 1;
-        let width = core::id_width(names);
-        let tid = format!("{:0>width$}", next, width = width);
-        (tid, width)
     }
 
     /// Attempt to push the current HEAD commit. On race rejection:
@@ -408,6 +401,7 @@ mod phase_tests {
                 remote: "never-contact-fixture".into(),
                 reference: "never-contact-fixture/main".into(),
             }),
+            reservation: Default::default(),
             _allocation_lock: None,
         };
         let paths = [".tickets/01-fixture.md"];

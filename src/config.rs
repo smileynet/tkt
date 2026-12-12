@@ -23,6 +23,7 @@ const PROJECT_KEYS: &[(&str, &str)] = &[
     ("ready.default_env", ""),
     ("priority.warn_unknown", "true"),
     ("new.default_priority", ""),
+    ("allocation.mode", "observe"),
     ("allocation.remote", ""),
     ("allocation.branch", ""),
     ("push.enabled", "true"),
@@ -60,6 +61,7 @@ pub struct ProjectConfig {
     pub ready_default_env: Option<crate::core::Env>,
     pub priority_warn_unknown: bool,
     pub new_default_priority: Option<crate::core::Priority>,
+    pub allocation_mode: String,
     pub allocation_remote: String,
     pub allocation_branch: String,
     pub push_enabled: bool,
@@ -93,6 +95,7 @@ impl Default for ProjectConfig {
             ready_default_env: None,
             priority_warn_unknown: true,
             new_default_priority: None,
+            allocation_mode: "observe".into(),
             allocation_remote: String::new(),
             allocation_branch: String::new(),
             push_enabled: true,
@@ -254,6 +257,7 @@ impl ProjectConfig {
                     .map(|value| value.as_str().to_string())
                     .unwrap_or_default(),
             ),
+            ("allocation.mode", self.allocation_mode.clone()),
             ("allocation.remote", self.allocation_remote.clone()),
             ("allocation.branch", self.allocation_branch.clone()),
             ("push.enabled", self.push_enabled.to_string()),
@@ -445,6 +449,12 @@ fn apply_value(cfg: &mut ProjectConfig, key: &str, value: &str) -> Result<bool, 
                         .ok_or_else(|| "expected urgent, high, medium, or low".to_string())?,
                 )
             }
+        }
+        "allocation.mode" => {
+            if !matches!(value, "reserve" | "observe") {
+                return Err("expected reserve or observe".into());
+            }
+            cfg.allocation_mode = value.to_owned()
         }
         "allocation.remote" => cfg.allocation_remote = value.to_owned(),
         "allocation.branch" => cfg.allocation_branch = value.to_owned(),

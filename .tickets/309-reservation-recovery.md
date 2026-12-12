@@ -1,7 +1,7 @@
 ---
 id: "309"
 title: "Recover interrupted reservations without reusing numbers"
-status: open
+status: in_progress
 blocked_by: ["308"]
 validation_criteria:
   - "Recover lost acknowledgements and committed tickets without a second reservation."
