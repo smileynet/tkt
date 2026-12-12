@@ -50,11 +50,23 @@ export function sealStage({ repo, input, output, env = process.env }) {
     if (!parent || !line || line[1] !== parent.sha256 || (line[2] && line[2] !== parent.name)) throw new ReleaseError(`checksum differs: ${file.name}`);
   }
   const vcsChunks = [], prefix = `tkt-${identity.version}/`;
+  const runtimeAssets = new Set(["assets/native-write-nudge.mjs", "assets/pre-commit.sh"]);
+  const assetHashes = new Map();
   tar.list({ file: join(input, crate), sync: true, strict: true, onReadEntry(entry) {
     const name = entry.path.slice(prefix.length);
-    if (!entry.path.startsWith(prefix) || entry.type !== "File" || name.split("/").includes("..") || !(name.startsWith("src/") || [".cargo_vcs_info.json", "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "build.rs", "README.md", "CHANGELOG.md", "LICENSE"].includes(name))) throw new ReleaseError(`unexpected crate entry: ${entry.path}`);
+    if (!entry.path.startsWith(prefix) || entry.type !== "File" || name.split("/").includes("..") || !(runtimeAssets.has(name) || name.startsWith("src/") || [".cargo_vcs_info.json", "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "build.rs", "README.md", "CHANGELOG.md", "LICENSE"].includes(name))) throw new ReleaseError(`unexpected crate entry: ${entry.path}`);
+    // Removing the name also makes a second copy fail the allowlist above.
+    if (runtimeAssets.delete(name)) {
+      const digest = createHash("sha256");
+      assetHashes.set(name, digest);
+      entry.on("data", chunk => digest.update(chunk));
+    }
     if (name === ".cargo_vcs_info.json") entry.on("data", (chunk) => vcsChunks.push(chunk));
   } });
+  if (runtimeAssets.size) throw new ReleaseError("missing runtime asset: " + [...runtimeAssets].join(", "));
+  for (const [name, digest] of assetHashes) {
+    if (digest.digest("hex") !== hash(readFileSync(join(repo, name)))) throw new ReleaseError("runtime asset differs: " + name);
+  }
   const vcs = JSON.parse(Buffer.concat(vcsChunks).toString("utf8"));
   if (vcs.git?.sha1 !== identity.candidateSha || vcs.git.dirty === true || vcs.path_in_vcs !== "") throw new ReleaseError("crate VCS identity differs from the clean candidate");
   if (!/^\d+$/.test(env.GITHUB_RUN_ID ?? "") || !/^\d+$/.test(env.GITHUB_RUN_ATTEMPT ?? "")) throw new ReleaseError("missing CI run identity");

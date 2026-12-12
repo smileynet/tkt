@@ -23,6 +23,7 @@ staging and the final audit must pass first. The release excludes #90, #147,
 | 299 | Prepare first candidate and verify plugin archives | ✅ done |
 | 303 | Select a supported Apple Silicon runner | ✅ done |
 | 304 | Validate Kimi archives separately | ✅ done |
+| 305 | Verify the crate runtime assets against source | ✅ done |
 | 300 | Verify refreshed candidate and compatibility | in_progress |
 | 301 | Audit and stage reviewed artifacts | open |
 | 302 | Publish and verify release channels | open |

@@ -15,7 +15,7 @@ const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "tkt CI seal ")), repo = join(root, "repo"), input = join(root, "input"), output = join(root, "output");
   mkdirSync(repo); mkdirSync(input);
-  for (const file of ["Cargo.toml", "dist-workspace.toml", "Cargo.lock", ".claude-plugin", ".codex-plugin"]) cpSync(new URL(`../${file}`, import.meta.url), join(repo, file), { recursive: true });
+  for (const file of ["assets", "Cargo.toml", "dist-workspace.toml", "Cargo.lock", ".claude-plugin", ".codex-plugin"]) cpSync(new URL(`../${file}`, import.meta.url), join(repo, file), { recursive: true });
   const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: "pipe" }).trim();
   git("init"); git("add", "."); git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", `core.hooksPath=${join(root, "no-hooks")}`, "commit", "-m", "Candidate");
   const env = { EXPECTED_CANDIDATE_SHA: git("rev-parse", "HEAD"), GITHUB_SHA: git("rev-parse", "HEAD"), GITHUB_REPOSITORY: "smileynet/tkt", GITHUB_RUN_ID: "123", GITHUB_RUN_ATTEMPT: "2" };
@@ -26,8 +26,15 @@ function fixture() {
   const writePlan = () => writeFileSync(join(input, "plan-dist-manifest.json"), JSON.stringify(plan)); writePlan();
   for (const name of Object.keys(artifacts)) writeFileSync(join(input, name), `sealed ${name}`);
   const source = join(root, "crate-source"), prefix = `tkt-${identity.version}`; mkdirSync(join(source, prefix), { recursive: true });
-  const crate = (sha = env.GITHUB_SHA) => { writeFileSync(join(source, prefix, ".cargo_vcs_info.json"), JSON.stringify({ git: { sha1: sha }, path_in_vcs: "" })); tar.create({ file: join(input, `${prefix}.crate`), cwd: source, sync: true, gzip: true }, [`${prefix}/.cargo_vcs_info.json`]); }; crate();
-  return { repo, input, output, env, plan, writePlan, crate, run: () => sealStage({ repo, input, output, env }), clean: () => removeTree(root) };
+  const assets = ["assets/native-write-nudge.mjs", "assets/pre-commit.sh"];
+  cpSync(join(repo, "assets"), join(source, prefix, "assets"), { recursive: true });
+  const crate = (sha = env.GITHUB_SHA, entries = assets) => {
+    writeFileSync(join(source, prefix, ".cargo_vcs_info.json"), JSON.stringify({ git: { sha1: sha }, path_in_vcs: "" }));
+    tar.create({ file: join(input, `${prefix}.crate`), cwd: source, sync: true, gzip: true },
+      [".cargo_vcs_info.json", ...entries].map(path => join(prefix, path)));
+  };
+  crate();
+  return { assets, crateRoot: join(source, prefix), repo, input, output, env, plan, writePlan, crate, run: () => sealStage({ repo, input, output, env }), clean: () => removeTree(root) };
 }
 test("committed workflow retains only read-only manual staging jobs", () => {
   const first = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8");
@@ -88,5 +95,22 @@ test("CI candidate identity refuses source edits even when HEAD and versions sti
   const f = fixture(); try {
     const cargo = join(f.repo, "Cargo.toml"); writeFileSync(cargo, readFileSync(cargo, "utf8") + "\n# changed input\n");
     assert.throws(() => ciIdentity(f.repo, f.env), /clean candidate/);
+  } finally { f.clean(); }
+});
+
+test("crate seal requires exactly the reviewed runtime assets and bytes", () => {
+  const f = fixture();
+  try {
+    const [nudge, hook] = f.assets;
+    f.crate(undefined, [nudge]);
+    assert.throws(f.run, /missing runtime asset/);
+    f.crate(undefined, [nudge, hook, hook]);
+    assert.throws(f.run, /unexpected crate entry/);
+    writeFileSync(join(f.crateRoot, "assets/other"), "extra");
+    f.crate(undefined, [...f.assets, "assets/other"]);
+    assert.throws(f.run, /unexpected crate entry/);
+    writeFileSync(join(f.crateRoot, hook), "changed");
+    f.crate();
+    assert.throws(f.run, /runtime asset differs/);
   } finally { f.clean(); }
 });

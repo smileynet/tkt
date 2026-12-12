@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `node tools/deploy.mjs` selects roots so installed Claude/Codex plugins count as the skill copy and refreshes local plugins. Audits identify unowned skill directories and duplicate loading across configured packs. The bash wrapper remains an alternative entry point; no extra deploy step is needed.
 
 ### Fixed
+- Release packaging now verifies both bundled hook files against the candidate and rejects missing, duplicate or altered copies.
 - Apple Silicon release builds use the macOS 15 image after GitHub retired macOS 14.
 - Native release checks now require the Kimi package validator via `--kimi` for Kimi archives. Live installation and upgrades remain separate checks.
 - Release commands invoked through a symlinked directory now run and report errors instead of silently exiting successfully.
