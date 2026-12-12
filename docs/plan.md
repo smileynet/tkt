@@ -30,6 +30,10 @@ staging and the final audit must pass first. The release excludes #90, #147,
 
 ## Follow-up outside 0.5.0
 
+The 0.5.0 candidate remains `f48e54b`. Its [build](https://github.com/smileynet/tkt/actions/runs/48999981573) passed. Native install and upgrade evidence is incomplete. See ticket 300 before staging or publishing. Kimi live validation must wait until December 20 at the earliest.
+
+The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation, reservations, recovery, ranges, offline drafts, guidance and merge enforcement. Ticket 313 tracks rollout after 302. Keep each repository on one designated creator until all writers have upgraded and branch protection is verified.
+
 | ID | Work | Status |
 |---:|---|---|
 | 306 | [Prevent branch allocations from reusing numbers on main](agents/ticket-number-allocation.md) | ✅ done |
@@ -279,4 +283,4 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 311 | Keep offline drafts outside numbered ticket storage | ✅ done |
 | 312 | Document allocation modes and machine results | ✅ done |
 | 313 | Verify allocation rollout and release tkt 0.6.0 | open |
-| 314 | Bind proposed ticket identities to reservation records and route Git writes through plans | in_progress |
+| 314 | Bind proposed ticket identities to reservation records and route Git writes through plans | ✅ done |

@@ -82,6 +82,15 @@ Use a dedicated branch such as `refs/heads/tkt/allocations` on the single config
 | Hosted sequence service or issue tracker | One authority when all writers use it | Suitable for protected repositories. Adds credentials, uptime, idempotency and provider coupling. Avoid creating empty public issues just to obtain numbers. |
 | UUID or hash identity with short display aliases | Practical offline uniqueness | Best when disconnected creation is essential. Requires changes to filenames, references, sorting, dependencies, dashboards and agent output. A short prefix alone still needs ambiguity checks. |
 
+## Implementation evidence on December 12, 2026
+
+Implemented on [development main](https://github.com/smileynet/tkt/commit/ac4ec1bed21201ce0b48906eda5a3cbe0db2310a) for the next minor. Follow the [CLI instructions](../../README.md#ticket-numbers-across-branches) for actual commands. The design above describes the intended rollout. The current implementation uses a local worktree journal, commit trailers and ordered Git blob digests of slugs. It relies on a trusted protected origin ledger. The CLI checks the push URL and actual write result. Repository administrators still need to verify protection and permissions. Published JSON includes a request key. Recovery uses the local journal and Git history.
+
+- 20 tracked clones independently created tickets 11 through 30 without moving main.
+- A separate simultaneous run used six single creates, seven two-ticket batches and seven imports with a simulated GitHub provider. All 27 numbers from 41 through 67 were unique. Every branch matched its remote commit. Elapsed time per writer ranged from 2.10 to 10.71 seconds against a local bare repository. Hosted latency remains unmeasured.
+- A real merge accepted reserved tickets 20 through 22 and rejected unreserved ticket 23. An interrupted local write reused the accepted reservation. Manual reconciliation is required for existing committed tickets.
+- Before activation, verify protection, upgrade all writers, rehearse denied writes and lost acknowledgements on the hosting service and record install evidence in 313. No production ledger was initialized.
+
 ## Rollout and release tests
 
 - Reproduce the three-clone case with tracked branches, a non-main default, a fork, a single-branch clone and an offline remote. Verify no implicit pull or branch change. Check the selected source in JSON.

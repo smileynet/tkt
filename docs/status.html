@@ -783,6 +783,45 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <script type="application/json" id="gm-entries">
 [
   {
+    "id": "2026-12-12-allocation-306",
+    "date": "2026-12-12",
+    "kind": "shipped",
+    "fidelity": "live",
+    "tickets": [
+      "306",
+      "307",
+      "308",
+      "309",
+      "310",
+      "311",
+      "312",
+      "314"
+    ],
+    "title": "Shared ticket reservations on development main",
+    "summary": "Parallel branches can reserve ticket numbers through a protected Git ledger. Availability awaits the next minor release.",
+    "changes": [
+      "Twenty clones published 27 unique IDs. Merge checks rejected an unreserved ticket."
+    ],
+    "visual": {
+      "type": "steps",
+      "items": [
+        {
+          "label": "Observe upstream",
+          "state": "done"
+        },
+        {
+          "label": "Reserve numbers",
+          "state": "done"
+        },
+        {
+          "label": "Recover requests",
+          "state": "done"
+        }
+      ]
+    },
+    "asks": []
+  },
+  {
     "id": "2026-12-12-release-305",
     "date": "2026-12-12",
     "kind": "shipped",
@@ -5282,8 +5321,8 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-12T16:58:18.130Z",
-  "frontier": ["306"],
+  "generated": "2026-12-12T18:19:08.039Z",
+  "frontier": [],
   "executionOrder": ["298","299","303","304","305","300","301","302","306","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
@@ -5516,14 +5555,22 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"298","title":"Sync shared release entry points and correct Kimi update instructions","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"506c133e8b1251b79859c7475638f5e25dfba0d7"},
     {"id":"299","title":"Prepare refreshed tkt 0.5.0 candidate","status":"done","blocked_by":["298"],"tags":["stream:tooling"],"body_id":"2be77091fbbb4360d0b76dce6d96c6c2236257cb"},
     {"id":"30","title":"tkt close shows newly unblocked tickets","status":"done","blocked_by":["27"],"tags":[],"body_id":"5026e04ca52df4d1ee4c553a7626e38b16e88a6e"},
-    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"in_progress","blocked_by":["299","303","304","305"],"tags":["stream:tooling"],"body_id":"2292f7415b239b92bc97ed63815acc63ca3f28ba"},
+    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"in_progress","blocked_by":["299","303","304","305"],"tags":["stream:tooling"],"body_id":"9fc8b316e5a953100fa9e9599bf8f6f0911770fa"},
     {"id":"301","title":"Audit and stage tkt 0.5.0 for review","status":"open","blocked_by":["300"],"tags":["stream:tooling"],"body_id":"d7fa4a549a7ae250454650b2e8f459785ddf1e00"},
     {"id":"302","title":"Publish and verify tkt 0.5.0","status":"open","blocked_by":["301"],"tags":["stream:tooling"],"body_id":"3910875563c7dc12e4005d7a14c29821b85e5353"},
     {"id":"303","title":"Restore Apple Silicon staging on a supported macOS runner","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"bf795906e70a3d4ac8dff7720b9d0582354a598d"},
     {"id":"304","title":"Handle Kimi explicitly in shared native verification","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"ad5c478c8f2e224be4bdecf1e7e5bc38d17eb063"},
     {"id":"305","title":"Verify declared runtime assets during crate sealing","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"b5442a5da11f5974ec7e3f7be9646448b6596d9e"},
-    {"id":"306","title":"Tracked branches can push duplicate ticket numbers already on main","status":"open","priority":"high","blocked_by":[],"tags":["stream:workflow","kind:bug","triage:ready-for-agent"],"body_id":"eb848b82db09330bc0e7925d7408e6ca79e6c715"},
+    {"id":"306","title":"Tracked branches can push duplicate ticket numbers already on main","status":"done","priority":"high","blocked_by":[],"tags":["stream:workflow","kind:bug","triage:ready-for-agent"],"body_id":"8b362c70a3a01f3adead5860aebffb5ae7433f31"},
+    {"id":"307","title":"Detect duplicate ticket numbers on proposed merges","status":"done","blocked_by":["306"],"tags":["stream:tooling","kind:enhancement"],"body_id":"a08d683c0065d43464885cd1f34c8c98bbc6fa95"},
+    {"id":"308","title":"Reserve ticket numbers on a shared Git branch","status":"done","blocked_by":["307"],"tags":["stream:tooling","kind:enhancement"],"body_id":"326facab0ff588ad529c2c23101292c132ae4e58"},
+    {"id":"309","title":"Recover interrupted reservations without reusing numbers","status":"done","blocked_by":["308"],"tags":["stream:tooling","kind:enhancement"],"body_id":"383d9f70d05ce46369a45d8001228b32e0f8b03c"},
     {"id":"31","title":"output consistency: action-result pattern with symbol prefixes","status":"done","blocked_by":["27"],"tags":[],"body_id":"88d8023a987a1dfc0c413c86c0fd28c5cf561332"},
+    {"id":"310","title":"Reserve ranges for batch and GitHub import","status":"done","blocked_by":["309"],"tags":["stream:tooling","kind:enhancement"],"body_id":"86aac6942987d3e2ab88bc6478a9e3ba4aa9c045"},
+    {"id":"311","title":"Keep offline drafts outside numbered ticket storage","status":"done","blocked_by":["310"],"tags":["stream:tooling","kind:enhancement"],"body_id":"e195b89502a2a9c284abd10fc3b954ee03b34e77"},
+    {"id":"312","title":"Document allocation modes and machine results","status":"done","blocked_by":["311"],"tags":["stream:tooling","kind:enhancement"],"body_id":"aa6cfdfc41877423ea620d7388c55c9b3c9985aa"},
+    {"id":"313","title":"Verify allocation rollout and release tkt 0.6.0","status":"open","blocked_by":["312","302"],"tags":["stream:tooling","kind:enhancement"],"body_id":"0cee595ebc224b3e1d5d46bf29dcf46e06fd33dc"},
+    {"id":"314","title":"Bind proposed ticket identities to reservation records and route Git writes through plans","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"d7408be45a68d22cb98599e75e73999eb362f7c5"},
     {"id":"32","title":"tkt ready: improved information hierarchy with grouped sections","status":"done","blocked_by":["31"],"tags":[],"body_id":"084d53fe5949ffc0d492896762b7a6ea2906c063"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},
     {"id":"34","title":"tkt audit command: batch closure quality check","status":"done","blocked_by":["27"],"tags":[],"body_id":"aa5f1ae129504599f589cfd71dd5d37c2db541f9"},

@@ -12,3 +12,10 @@ Owner-approved ticket allocation waves, December 12, 2026. See tkt #306 and the 
 
 ## Acceptance criteria
 - [ ] Verify concurrency and installation, then stage and publish after the predecessor and all gates pass.
+
+## Note — 2026-12-12
+
+By: anonymous
+
+<!-- tkt-note:v1 21968-1797099506602693000 -->
+Development ac4ec1b passed 555 Rust tests and 63 tooling tests plus three merge tests. A mixed run with 20 independent branches published 27 distinct IDs, including seven simulated GitHub imports. See docs/agents/ticket-number-allocation.md. Release planning dry-run passed for 0.6.0. Await 302, native verification, protected ledger and required merge check rehearsal before rollout. Keep creation serialized until all clients upgrade.
