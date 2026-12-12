@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Filter the frontier with `tkt ready --priority high` to include high and higher priorities. Tickets without a priority count as medium.
+- Search titles and bodies with `query --match`, require every specified exact tag with repeated `--tag`, and select output columns with `--fields`.
+- Replace a ticket body with `edit --body` from text, `@FILE` or stdin (`-`) while preserving notes.
+- Read final ticket IDs and repository-relative paths from JSON creation results, including the ordered `tickets` array for batch creation.
+- Audit reports now include severity counts and an `outcome`. Warning-only results report `pass_with_warnings` and still exit successfully.
+- Build a Kimi plugin archive, use the Qwen Code extension with conditional rules and a direct-done guard, and inspect tickets through read-only DSH tools.
+- Install a source build with `bash tools/install-local.sh` and identify it by commit in `tkt --version`.
 - Inspect prepared mutation effects in JSON previews, including conditional notifications and unresolved remote outcomes, without fetching missing Git objects.
 - Explicit optional native write nudges for Claude and Codex, with owned configuration merging, read-only checks and removal.
 - Optional trusted lifecycle notifications after ticket publication, with bounded direct-child execution and advisory failure reporting.
@@ -44,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/plugin install tkt@tkt`
 
 ### Changed
+- Plugin manifests share a source and declare their skills directory. Workflow skills include Codex metadata and a simplification review before closure. Antigravity gains hook and rule support.
 - Release configuration lives in dist-workspace.toml, with the same targets and installation settings.
 - Closure guidance distinguishes observed checks, attributed reports and user outcomes, and records artifact promotion, cleanup and scoped retention.
 - Claiming, closing, and editing ticket status keep existing default plan rows current in the same commit. Plan repair also adds missing tickets.
@@ -52,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `node tools/deploy.mjs` selects roots so installed Claude/Codex plugins count as the skill copy and refreshes local plugins. Audits identify unowned skill directories and duplicate loading across configured packs. The bash wrapper remains an alternative entry point; no extra deploy step is needed.
 
 ### Fixed
+- New and batch creation check remote IDs even with `--no-push`, reducing collisions while keeping commits local.
+- Session startup works under ZCode and GUI hosts with a minimal PATH.
 - Telemetry dry runs preserve consent and event data, including on Windows where platform folders ignore environment redirection.
 - Ticket edits, configuration, session context and initialization preserve changed source snapshots and failed writes; creation and relocation refuse files that arrive during preparation.
 - Migration preserves original tickets when publication fails, refuses foreign destinations and conflicting backups, and prepares readable complete output before writing.
