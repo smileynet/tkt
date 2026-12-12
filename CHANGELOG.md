@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
 ### Added
 - Filter the frontier with `tkt ready --priority high` to include high and higher priorities. Tickets without a priority count as medium.
 - Search titles and bodies with `query --match`, require every specified exact tag with repeated `--tag`, and select output columns with `--fields`.
@@ -242,7 +244,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local-only telemetry: opt-in JSONL recording, never leaves your machine
 - Debug mode: `TKT_DEBUG=1|json` for real-time diagnostics to stderr
 
-[Unreleased]: https://github.com/smileynet/tkt/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/smileynet/tkt/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/smileynet/tkt/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/smileynet/tkt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/smileynet/tkt/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/smileynet/tkt/compare/v0.2.0...v0.2.1
