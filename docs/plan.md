@@ -39,6 +39,20 @@ The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation
 | 306 | [Prevent branch allocations from reusing numbers on main](agents/ticket-number-allocation.md) | ✅ done |
 
 
+## Workflow compatibility
+
+[Audit, decisions and acceptance protocol](agents/harness-alignment.md). Start the offline fixtures and simulated machine-policy tests independently. The four workflow changes can proceed after the fixtures. The integrated qualification also needs the upstream policy in both vendored tools. This queue does not change release scope or replace outstanding verification.
+
+| ID | Work | Status |
+|---:|---|---|
+| 315 | [Freeze standalone discovery and workflow fixtures](../.tickets/315-standalone-harness-fixtures.md) | open |
+| 316 | [Verify deployment and release host policy](../.tickets/316-host-policy-vendor.md) | open |
+| 317 | [Align creation and interrupted publication](../.tickets/317-capability-safe-creation.md) | open |
+| 318 | [Verify the frontier before claim and keep ownership through handoffs](../.tickets/318-frontier-claim-handoff.md) | open |
+| 319 | [Require current evidence and distinguish retirement](../.tickets/319-evidence-safe-completion.md) | open |
+| 320 | [Preserve scope in session summaries](../.tickets/320-session-context-fidelity.md) | open |
+| 321 | [Qualify standalone and combined workflows](../.tickets/321-qualify-workflow-pack.md) | open |
+
 ## Graph reading
 
 The dashboard groups every unfinished ticket into one of six `stream:` workstreams.
