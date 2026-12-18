@@ -45,7 +45,7 @@ The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation
 
 | ID | Work | Status |
 |---:|---|---|
-| 315 | [Freeze standalone discovery and workflow fixtures](../.tickets/315-standalone-harness-fixtures.md) | in_progress |
+| 315 | [Freeze standalone discovery and workflow fixtures](../.tickets/315-standalone-harness-fixtures.md) | ✅ done |
 | 316 | [Verify deployment and release host policy](../.tickets/316-host-policy-vendor.md) | open |
 | 317 | [Align creation and interrupted publication](../.tickets/317-capability-safe-creation.md) | open |
 | 318 | [Verify the frontier before claim and keep ownership through handoffs](../.tickets/318-frontier-claim-handoff.md) | open |
