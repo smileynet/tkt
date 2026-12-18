@@ -27,11 +27,20 @@ script prints a reminder when it is not, or when PATH resolves `tkt` to a
 shadowing copy.
 
 `node tools/deploy.mjs` verifies Claude reads this checkout directly and refreshes the
-enabled Codex plugin, then packages Antigravity when `~/.gemini` exists. `bash tools/deploy-skills.sh` is a compatibility
+enabled Codex plugin, then packages Antigravity when `~/.gemini` exists on an eligible personal machine. `bash tools/deploy-skills.sh` is a compatibility
 entry point to the same command; run either once after skill or guidance changes.
 The engine is vendored from grey-matter's `scripts/deploy.mjs`; change harness behavior
 there and copy it here. Pack-specific forbidden skill references live in
 `.claude-plugin/plugin.json` under `metadata.deploy.forbidRefs`.
+
+Never run Antigravity on work computers. The owner sets personal eligibility in
+`~/.config/grey-matter/antigravity.json` with exactly the fields `classification`
+(`personal`) and `binding` (the local digest returned by the `machineBinding`
+export of `tools/deploy.mjs`). Keep it outside Git and profile sync. A work
+classification or sibling `antigravity.work` file overrides personal eligibility.
+Missing or mismatched local policy skips the optional target. Required native
+verification remains blocked. Restore only owned package bytes on rollback and
+retain both policy-aware tools. Ticket eligibility never authorizes a host.
 
 The harness table chooses roots so each harness sees a skill once, including installed
 plugins. Only manifest-owned copies are pruned. Use `--dry-run`, `list`, `audit`, and

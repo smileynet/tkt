@@ -45,6 +45,7 @@ export function executionPlan(paths, release = false) {
   if (selected.identity) files.push("tools/build-identity.test.mjs");
   if (selected.generation) files.push("tools/release-generation.test.mjs");
   if (skillSyntax) files.push("tools/check-skill-syntax.test.mjs");
+  if (release || paths === null || paths.some(path => path.startsWith("tools/deploy") || matches(path, ["tools/release-native.mjs", "tools/release-vendor.json"]))) files.push("tools/deploy-policy.test.mjs");
   if (skillSyntax || paths?.some(path=>["tools/pilot-score.mjs","tools/workflow-fixtures.test.mjs"].includes(path))) files.push("tools/workflow-fixtures.test.mjs");
   return { status: "selected", scope: release ? "release" : paths === null ? "unknown" : "changes", selected, files };
 }

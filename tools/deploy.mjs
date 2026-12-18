@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// deploy.mjs 1.13.2 (grey-matter) — deploy a skill pack to every agent harness on this machine.
+// deploy.mjs 1.13.3 (grey-matter) — deploy a skill pack to every agent harness on this machine.
 //
 // One deployer for every project that ships skills (proposal 08). The project declares WHAT
 // it ships in .claude-plugin/plugin.json (name, version, `skills` dirs; deploy-only settings
@@ -39,9 +39,48 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.13.2";
+const DEPLOY_VERSION = "1.13.3";
 export class PackError extends Error {}
 const HOME = homedir();
+
+// Bind the owner's classification to an OS installation. A synced home, a
+// hostname or the presence of another Google product cannot opt a machine in.
+export function machineBinding() {
+  const run = (exe, args) => execFileSync(exe, args, {
+    encoding: "utf8", windowsHide: true, timeout: 5000, stdio: ["ignore", "pipe", "ignore"],
+  });
+  let id;
+  if (platform() === "win32") {
+    id = run(join(process.env.SystemRoot || "C:/Windows", "System32/reg.exe"),
+      ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid", "/reg:64"])
+      .match(/MachineGuid\s+REG_SZ\s+([\da-f-]+)/i)?.[1];
+  } else if (platform() === "darwin") {
+    id = run("/usr/sbin/ioreg", ["-rd1", "-c", "IOPlatformExpertDevice"])
+      .match(/"IOPlatformUUID"\s*=\s*"([\da-f-]+)"/i)?.[1];
+  } else if (platform() === "linux") {
+    id = readFileSync("/etc/machine-id", "utf8").trim();
+  }
+  const value = id?.replaceAll("-", "").toLowerCase();
+  if (!value || !/^[0-9a-f]{32}$/.test(value) || /^0+$/.test(value)) throw new PackError("machine identity unavailable");
+  return createHash("sha256").update("grey-matter:antigravity:" + value).digest("hex");
+}
+
+export function antigravityBlock(home = HOME) {
+  const dir = join(home, ".config", "grey-matter");
+  try {
+    if (lstatSync(join(dir, "antigravity.work"), { throwIfNoEntry: false })) return "work machine";
+    const path = join(dir, "antigravity.json");
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return "missing machine policy";
+    const policy = JSON.parse(readFileSync(path, "utf8"));
+    if (policy?.classification === "work") return "work machine";
+    if (policy?.classification !== "personal" || !policy.binding ||
+        Object.keys(policy).some(k => !["classification", "binding"].includes(k))) return "invalid or unbound machine policy";
+    if (policy.binding !== machineBinding()) return "machine binding mismatch";
+    return null;
+  } catch {
+    return "unreadable machine policy or identity";
+  }
+}
 const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
 const isFile = (p) => { try { return statSync(p).isFile(); } catch { return false; } };
 const exists = (p) => { try { lstatSync(p); return true; } catch { return false; } };
@@ -661,6 +700,13 @@ function doInstall(pack, args) {
 
 function preflightInstall(pack, args) {
   agyResources(pack); // Resolve the resource closure before any installed target changes.
+  if (!args.roots.length && !args.noAgy) {
+    const reason = antigravityBlock();
+    if (reason) {
+      console.warn("Antigravity skipped: " + reason);
+      args.noAgy = true;
+    }
+  }
   if (!args.roots.length && !args.noAgy && isDir(join(HOME, ".gemini"))) {
     agyDeploy(pack, { ...args, cmd: "validate" });
   }
@@ -801,6 +847,10 @@ function projectionMatches(files, project, roots, extra = [], pack = null) {
 
 // Flat skills preserve native command names; linked resources are projected with them.
 function agyDeploy(pack, args) {
+  if (args.cmd !== "build") {
+    const reason = antigravityBlock();
+    if (reason) throw new PackError("Antigravity blocked: " + reason);
+  }
   const out = args.out ?? join(pack.dir, "dist", "agy-plugin");
   const errors = lint(pack);
   if (errors.length) { console.error("agy build aborted, lint failed:"); for (const e of errors) console.error("  - " + e); process.exit(1); }
@@ -1385,10 +1435,11 @@ function installedResourceFindings(root, manifest) {
 function doAudit(pack, args) {
   const harnesses = HARNESSES();
   const agyCliSkills = join(HOME, ".gemini", "antigravity-cli", "skills");
+  const agySkip = antigravityBlock();
   const roots = uniqReal([
     ...knownRoots({ roots: [] }),
-    agyCliSkills,
-    ...[".agents", ".claude", ".codex", ".opencode", ".kiro", ".zcode", ".kimi-code", ".dsh", ".qwen", ".gemini"].map((d) => resolve(d, "skills")),
+    ...(agySkip ? [] : [agyCliSkills, resolve(".gemini", "skills")]),
+    ...[".agents", ".claude", ".codex", ".opencode", ".kiro", ".zcode", ".kimi-code", ".dsh", ".qwen"].map((d) => resolve(d, "skills")),
   ].filter(isDir));
   const portfolio = inspectPortfolio(pack, args);
   const findings = [...portfolio.findings];
@@ -1505,7 +1556,8 @@ function doAudit(pack, args) {
     }
   }
   // Antigravity: installed CLI client discovers both ~/.gemini/config/plugins/* and ~/.gemini/antigravity-cli/skills.
-  {
+  if (agySkip) notices.push("Antigravity skipped: " + agySkip);
+  else {
     const agyPluginsDir = join(HOME, ".gemini", "config", "plugins");
     if (isDir(agyPluginsDir)) {
       for (const name of readdirSync(agyPluginsDir).filter((n) => !n.startsWith(".") && isDir(join(agyPluginsDir, n))).sort()) {
@@ -1517,7 +1569,7 @@ function doAudit(pack, args) {
   }
   const auditHarnesses = [
     ...harnesses,
-    { id: "antigravity", home: join(HOME, ".gemini"), reads: [{ root: agyCliSkills }], project: [".gemini"] },
+    ...agySkip ? [] : [{ id: "antigravity", home: join(HOME, ".gemini"), reads: [{ root: agyCliSkills }], project: [".gemini"] }],
   ];
   for (const h of auditHarnesses.filter((h) => isDir(h.home))) {
     const seen = new Map(pluginSkills[h.id] ?? []);
@@ -1669,6 +1721,12 @@ function warnHookSetup(pack) {
 
 if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) {
   const args = parseArgs(process.argv);
+  for (const target of [...args.roots, args.out].filter(Boolean)) {
+    if (resolve(target).split(sep).some(name => name.toLowerCase() === ".gemini")) {
+      const reason = antigravityBlock();
+      if (reason) throw new PackError("Antigravity destination blocked: " + reason);
+    }
+  }
   const pack = loadPack(args.pack);
   if (!args.roots.length && ["install", "list"].includes(args.cmd)) warnHookSetup(pack);
   if (args.cmd === "list") doList(pack, args);

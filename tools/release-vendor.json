@@ -15,7 +15,7 @@
     "tools/release-version.mjs": "8abec8d74d6fe8463d51de721317f65b2c3bfe7439013e859eff2629033388ba",
     "tools/release-git.mjs": "ee25375dc7b4bbb9e80d520ae069d667a4898124587072783f773e1d6b6c311c",
     "tools/release-product.mjs": "44b0530dec3f7184c4a0362efeb40ad47ce0c8ec1133a80e9ede054535d6672e",
-    "tools/release-native.mjs": "6a38d8fa73e525bb2e2402ef51c4f9c062f1304735e694e01138cbd838219bfb",
+    "tools/release-native.mjs": "1562bb38e856a28e2036e8952bcde7866e383d0a6363105d021e160a27f1ae6a",
     "tools/release-verify.mjs": "f67fbfe1c81ee0b6ef937d4022c3f3538e0563ce4a6baaeba38847b00e1102b4",
     "tools/release-publish.mjs": "1ece360b681e2556ca7f0eab90b81bdf1e76d950e3210099278019dd0d05df79",
     "tools/release-github.mjs": "2a16cae7e4b3bfe7843cd29e68c778574c6fe20392e393bdf49d78f4e77d03e0",

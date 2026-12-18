@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { verifyArtifacts, extractArtifact } from "./release-artifacts.mjs";
 import { ReleaseError } from "./release-version.mjs";
+import { antigravityBlock } from "./deploy.mjs";
 const executeFile = promisify(execFile), here = dirname(fileURLToPath(import.meta.url));
 const encode = (value) => JSON.stringify(value, null, 2) + "\n";
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -86,6 +87,15 @@ export async function validateKimiPackage(validator, pack, run) {
   return { nativeVersion: "validate_plugin.py@" + validatorSha256, validatorSha256, scope: "package-only" };
 }
 
+export function nativeBinary(host, binaries) {
+  if (host === "agy") {
+    const reason = antigravityBlock();
+    if (reason) throw new ReleaseError("Antigravity native evidence blocked: " + reason);
+  }
+  if (!binaries[host]) throw new ReleaseError("Unsupported native host: " + host);
+  return binaries[host];
+}
+
 export async function verifyNative({ artifacts, out, execute = false, codex = "codex", claude = "claude", agy = "agy", kimi, progress = () => {} }) {
   artifacts = realpathSync.native(resolve(artifacts)); out = canonical(resolve(out));
   const metadata = verifyArtifacts(artifacts);
@@ -120,8 +130,7 @@ export async function verifyNative({ artifacts, out, execute = false, codex = "c
         row.status = "pass";
         continue;
       }
-      const binary = { codex, claude, agy }[asset.host];
-      if (!binary) throw new ReleaseError("Unsupported native host: " + asset.host);
+      const binary = nativeBinary(asset.host, {codex, claude, agy});
       row.nativeVersion = (await run(binary, ["--version"])).trim();
       if (asset.host === "codex") {
         mkdirSync(env.CODEX_HOME);
