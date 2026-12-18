@@ -1,7 +1,7 @@
 ---
 id: "315"
 title: "Freeze standalone skill routing and compatibility fixtures"
-status: open
+status: in_progress
 blocked_by: []
 spec: "docs/agents/harness-alignment.md"
 validation_criteria: 
@@ -9,6 +9,7 @@ validation_criteria:
   - "Cover names-only and description-visible routing for help, proposal, execution and reconciliation. Read-only and preview cases assert no durable writes. Distinguish offline catalog tests from observed routing."
   - "Demonstrate a missing roles reference, duplicate installation, wrong root and stale cache are detected against the expected package. Synthetic scorer rejects mixed, contaminated and incomplete pairs."
 tags: ["stream:quality", "triage:ready-for-agent", "kind:enhancement"]
+assignee: "codex"
 ---
 ## What to build
 
