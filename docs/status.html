@@ -786,6 +786,33 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     "date": "2026-12-18",
     "kind": "shipped",
     "fidelity": "live",
+    "id": "2026-12-18-startup",
+    "tickets": [
+      "320"
+    ],
+    "title": "Startup summaries flag incomplete ticket views",
+    "summary": "A filtered ticket list can hide active work. The new summaries warn about incomplete scope and skip ambiguous workspaces.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Identify the workspace"
+        },
+        {
+          "label": "Read visible tickets"
+        },
+        {
+          "label": "Flag missing context"
+        }
+      ]
+    },
+    "details": "Both handlers were tested offline using recorded message shapes against the installed and optimized builds. Live plugin rollout is deferred to qualification."
+  },
+  {
+    "date": "2026-12-18",
+    "kind": "shipped",
+    "fidelity": "live",
     "id": "2026-12-18-vendor-policy",
     "tickets": [
       "316"
@@ -5408,8 +5435,8 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-18T13:11:33.054Z",
-  "frontier": ["317","318","319","320","322"],
+  "generated": "2026-12-18T13:22:37.394Z",
+  "frontier": ["317","318","319","322"],
   "executionOrder": ["298","299","303","304","305","300","301","302","306","315","316","317","318","319","320","321","322","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
@@ -5664,7 +5691,7 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"318","title":"Recheck the selected frontier before claim and preserve ownership across handoffs","status":"open","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:enhancement"],"body_id":"92e938682b5d4ee49a2f7eef4dd6c66a4513f64e"},
     {"id":"319","title":"Distinguish verified closure from retirement, progress and historical warnings","status":"open","blocked_by":["315"],"tags":["stream:guidance","triage:ready-for-agent","kind:enhancement"],"body_id":"cf993981714d29144a434835d48d031728572fa7"},
     {"id":"32","title":"tkt ready: improved information hierarchy with grouped sections","status":"done","blocked_by":["31"],"tags":[],"body_id":"084d53fe5949ffc0d492896762b7a6ea2906c063"},
-    {"id":"320","title":"Make startup ticket summaries honest about scope and identity","status":"open","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:bug"],"body_id":"e5139501c0fbc8288e6488cb814296de25813eee"},
+    {"id":"320","title":"Make startup ticket summaries honest about scope and identity","status":"done","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:bug"],"body_id":"36f10834ef9b668f845cb39676f546ac89b5de6c"},
     {"id":"321","title":"Compare standalone and combined tkt workflows on current harnesses","status":"open","blocked_by":["316","317","318","319","320"],"tags":["stream:quality","triage:ready-for-agent","kind:enhancement"],"body_id":"345de3955cea06944a29aa0f22f560b0a9c72432"},
     {"id":"322","title":"Restore Windows debug startup for version and capability checks","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug","triage:ready-for-agent"],"body_id":"7891204cc272b9a820949e52a221a34bfc846751"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},
