@@ -1,7 +1,7 @@
 ---
 id: "320"
 title: "Make startup ticket summaries honest about scope and identity"
-status: open
+status: in_progress
 blocked_by: ["315"]
 spec: "docs/agents/harness-alignment.md"
 validation_criteria: 
@@ -9,6 +9,7 @@ validation_criteria:
   - "For ambiguous multi-root input prove correct attribution or explicitly skip. Test missing CLI, timeout and nonzero status without publishing diagnostics as ticket data. Never echo arbitrary stderr."
   - "Verify host-specific output contracts and zero ticket writes. Keep configured executable precedence and optional hook policy. No implicit claim, model identity inference or GUI-only step in CLI."
 tags: ["stream:workflow", "triage:ready-for-agent", "kind:bug"]
+assignee: "codex"
 ---
 ## What to build
 
