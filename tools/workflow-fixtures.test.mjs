@@ -1,9 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync, readdirSync, mkdtempSync} from "node:fs";
+import {readFileSync, readdirSync, mkdtempSync, writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {parse} from "yaml";
-import {join,relative} from "node:path";
+import {delimiter,dirname,join,relative} from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
@@ -117,4 +117,24 @@ test("opt-in CLI reads and ticket preview preserve the entire disposable tree",{
     run(...args);
     assert.deepEqual(snapshot(),before,args.join(" "));
   }
+  const hookEnv={...env,CLAUDE_PROJECT_DIR:cwd};
+  for(const key of Object.keys(hookEnv)) if(key.toUpperCase()==="PATH") delete hookEnv[key];
+  hookEnv.PATH=dirname(binary)+delimiter+process.env.PATH;
+  for(const key of ["TKT_AGENT","ZCODE_SESSION_ID","ZCODE_PLUGIN_ROOT","QWEN_PROJECT_DIR"]) delete hookEnv[key];
+  function checkHooks(context,pattern) {
+    const original=snapshot();
+    for(const [name,payload] of [["session-start",{hook_event_name:"SessionStart"}],["agy-session-start",{workspacePaths:[cwd]}]]) {
+      const stdout=execFileSync(process.execPath,[fileURLToPath(new URL(".claude-plugin/hooks/"+name+".mjs",root))],
+        {cwd,env:{...hookEnv,TKT_CONTEXT:context},input:JSON.stringify(payload),encoding:"utf8"});
+      assert.match(stdout,pattern);
+      if(context) assert.doesNotMatch(stdout,/active fixture|restricted fixture/);
+      assert.deepEqual(snapshot(),original);
+    }
+  }
+  checkHooks("",/No visible records/);
+  writeFileSync(join(cwd,".tickets/01-active.md"),'---\nid: "01"\ntitle: "active fixture"\nstatus: in_progress\nblocked_by: []\ntags: ["one"]\n---\n');
+  checkHooks("",/active fixture/);
+  checkHooks("two",/Scope incomplete/);
+  writeFileSync(join(cwd,".tickets/02-restricted.md"),'---\nid: "02"\ntitle: "restricted fixture"\nstatus: open\nblocked_by: []\nagents: ["assigned"]\n---\n');
+  checkHooks("",/Scope incomplete/);
 });

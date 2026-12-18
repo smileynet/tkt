@@ -2,26 +2,20 @@
 // Antigravity SessionStart context. Usage: node ./hooks/agy-session-start.mjs < hook-input.json
 import { readFileSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { spawnSync } from "node:child_process";
-
-function hookPath() {
-  const sep = process.platform === "win32" ? ";" : ":";
-  const home = process.env.HOME ?? process.env.USERPROFILE;
-  const roots = ["/opt/homebrew/bin", "/usr/local/bin"];
-  if (home) roots.unshift(join(home, ".cargo", "bin"), join(home, ".local", "bin"));
-  return [process.env.PATH, ...roots].filter(Boolean).join(sep);
-}
+import { ticketContext } from "./ticket-context.mjs";
 
 function findTicketRoot(paths) {
+  const roots = new Set();
   for (const candidate of paths) {
     if (typeof candidate !== "string" || !isAbsolute(candidate)) continue;
     try {
-      if (statSync(join(candidate, ".tickets")).isDirectory()) return candidate;
+      if (statSync(join(candidate, ".tickets")).isDirectory()) roots.add(candidate);
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
   }
-  return null;
+  if (roots.size > 1) console.error("tkt: multiple ticket roots, skipping ambiguous startup summary");
+  return roots.size === 1 ? [...roots][0] : null;
 }
 
 try {
@@ -30,20 +24,8 @@ try {
   const candidates = Array.isArray(input.workspacePaths) ? input.workspacePaths : [];
   const root = findTicketRoot(candidates);
   if (!root) process.exit(0);
-  const output = [];
-  for (const args of [["ready", "--json"], ["query", "--status", "in_progress"]]) {
-    const result = spawnSync("tkt", args, {
-      cwd: root,
-      encoding: "utf8",
-      timeout: 5000,
-      maxBuffer: 256 * 1024,
-      env: { ...process.env, PATH: hookPath(), NO_COLOR: "1", TKT_ADVICE: "0" },
-    });
-    if (result.error?.code === "ENOENT") process.exit(0);
-    if (result.status !== 0) throw new Error(`tkt ${args.join(" ")} failed: ${result.error?.message ?? result.stderr}`);
-    output.push(result.stdout.trim());
-  }
-  const context = `tkt frontier\n${output[0] || "None."}\n\ntkt in-progress tickets\n${output[1] || "None."}`;
+  const context = ticketContext(root);
+  if (!context) process.exit(0);
   console.log(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: context } }] }));
 } catch (error) {
   console.error(`tkt Antigravity SessionStart: ${error.message}`);

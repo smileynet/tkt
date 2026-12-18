@@ -25,13 +25,15 @@
       "claudeFiles": [
         ".claude-plugin/claude-hooks.json",
         ".claude-plugin/hooks/session-start.mjs",
+        ".claude-plugin/hooks/ticket-context.mjs",
         ".claude-plugin/hooks/pre-tool-use.mjs"
       ],
       "dshHook": ".claude-plugin/hooks/dsh-session-start.mjs",
       "agyHooks": {
         "manifest": ".claude-plugin/agy-hooks.json",
         "files": [
-          ".claude-plugin/hooks/agy-session-start.mjs"
+          ".claude-plugin/hooks/agy-session-start.mjs",
+          ".claude-plugin/hooks/ticket-context.mjs"
         ]
       },
       "agyRules": [

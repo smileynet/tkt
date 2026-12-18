@@ -63,13 +63,13 @@ deployment before existing skill copies are removed. Start a new chat after refr
 
 ### Claude Code plugin (keep it current)
 
-The Claude-only SessionStart hook adds the launch project's frontier and in-progress
-tickets to context when `.tickets/` and the `tkt` executable exist. It runs on each
-SessionStart event, including resume and compact, and emits no partial context on
-failure. It targets Claude 2.1.310+ and Node 22+. Private hook config/scripts live in
-`.claude-plugin/` and `metadata.deploy.claudeFiles`; never put them in shared
-`runtimeFiles` or Markdown resource links. Codex explicitly selects no hooks, and
-release packaging ships these private files only in the Claude archive.
+The Claude and Antigravity SessionStart handlers share a scoped snapshot helper.
+Both run only read commands and omit the snapshot on failure. A successful
+diagnostic marks the affected section incomplete without injecting stderr.
+Antigravity skips ambiguous multi-project launches. The snapshot does not
+authorize a claim. Recheck eligibility using the intended identity and context.
+Declare private dependencies in both `metadata.deploy.claudeFiles` and
+`metadata.deploy.agyHooks.files`. Codex explicitly selects no hooks.
 
 tkt is also a Claude Code plugin: `.claude-plugin/plugin.json` (which explicitly declares `"skills": ["./skills"]`) and `.claude-plugin/marketplace.json`. grey-matter's plugin depends on it as
 `tkt@tkt` (this marketplace), so keep the plugin and marketplace name `tkt`.

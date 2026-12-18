@@ -15,9 +15,18 @@ import { apply as applyDshHook, guardTicketStatusDone } from "../.claude-plugin/
 const body = `
 const fs = require('node:fs');
 fs.appendFileSync(process.env.FIXTURE_CALLS, JSON.stringify({args:process.argv.slice(1),cwd:process.cwd()})+'\\n');
-if (process.env.FIXTURE_FAIL && process.argv.includes('query')) process.exit(1);
+if (process.env.FIXTURE_FAIL && process.argv.includes('query')) {
+  console.error('untrusted diagnostic');
+  process.exit(1);
+}
+if (process.env.FIXTURE_TIMEOUT) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,15000);
+else if (process.env.FIXTURE_FILTER) {
+  console.error('untrusted diagnostic');
+  process.exit(0);
+} else {
 console.log(process.argv.includes('query') ? 'WIP fixture' : 'Frontier fixture');
 process.exit(0);
+}
 `;
 // Node resolves its first argument as a script path; a native tkt executable receives a subcommand.
 const nativePreload = (executable) => `if (require('node:path').basename(process.execPath).toLowerCase() === ${JSON.stringify(executable.toLowerCase())}) { process.argv[1] = require('node:path').basename(process.argv[1]); ${body} }`;
@@ -71,6 +80,7 @@ test("missing project tickets or tkt produces no context", () => fixture(({ proj
 
 test("failed second query never leaks partial frontier context", () => fixture(({ run }) => {
   const result = run({ FIXTURE_FAIL: "1" });
+  assert.doesNotMatch(result.stderr, /untrusted diagnostic/);
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /query --status in_progress failed/);
@@ -259,6 +269,17 @@ test("native executable fixture preserves the first tkt argument", () => fixture
   assert.deepEqual(observed.map((call) => call.args), [["query", "--status", "in_progress"]]);
 }));
 
+test("scope and timeout diagnostics never become ticket data", () => fixture(({run})=>{
+  const filtered=run({FIXTURE_FILTER:"1"});
+  assert.equal(filtered.status,0,filtered.stderr);
+  assert.match(filtered.stdout,/Scope incomplete/);
+  assert.doesNotMatch(filtered.stdout+filtered.stderr,/untrusted diagnostic/);
+  const timeout=run({FIXTURE_TIMEOUT:"1"});
+  assert.equal(timeout.status,1);
+  assert.equal(timeout.stdout,"");
+  assert.match(timeout.stderr,/ready --json failed/);
+}));
+
 test("Antigravity SessionStart hook reads workspacePaths and emits injectSteps", () => fixture(({ project, bin, dir }) => {
   const agyHandler = fileURLToPath(new URL("../.claude-plugin/hooks/agy-session-start.mjs", import.meta.url));
   const env = { ...process.env, PATH: bin, DO_NOT_TRACK: "1", FIXTURE_CALLS: join(dir, "agy-calls") };
@@ -271,4 +292,9 @@ test("Antigravity SessionStart hook reads workspacePaths and emits injectSteps",
   const empty = spawnSync(process.execPath, [agyHandler], { cwd: dir, env, encoding: "utf8", input: JSON.stringify({ workspacePaths: [dir] }) });
   assert.equal(empty.status, 0, empty.stderr);
   assert.equal(empty.stdout, "");
+  mkdirSync(join(dir,".tickets"));
+  const ambiguous=spawnSync(process.execPath,[agyHandler],{cwd:dir,env,encoding:"utf8",input:JSON.stringify({workspacePaths:[dir,project]})});
+  assert.equal(ambiguous.status,0);
+  assert.equal(ambiguous.stdout,"");
+  assert.match(ambiguous.stderr,/multiple ticket roots/);
 }));
