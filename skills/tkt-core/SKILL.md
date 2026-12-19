@@ -14,7 +14,11 @@ Agent setup: `tkt init` recommends instructions (`--write`), separately installe
 
 ## Concurrent ticket creation
 
-Use returned IDs. Check capabilities before recommending allocation or draft commands. Serialize writers in observe mode. Only parallelize with an initialized shared reserve ledger across all writers. Check `tkt allocation`, Git status and commit trailers after interruption. Retry identical input when no ticket was written. Publish existing work before clearing a marker. Use `tkt draft <slug> --body "text"` offline. Preview never assigns an ID.
+Use returned IDs. Before new, batch or import, check the installed CLI with `tkt capabilities -o json` and command help. Without tkt, keep an unnumbered proposal. Never hand-allocate an ID. In legacy, mixed or observe mode, use one designated creator across all clones. Stop if the writer is unclear. Parallel creation requires every writer to use the same initialized reserve ledger. Use `tkt draft` offline only when supported.
+
+Preview-only requests stop at `--dry-run`. Preview IDs are provisional. For requested creation, preserve tag context, templates, validation criteria and dependencies. Create within scope, then show final IDs, blockers and publication state for review and ask what to change.
+
+After interruption, inspect the working tree, index, commit trailers and fetched target branch. Match the exact ticket contents and identity, including every batch member or immutable import source. Already published? Report it once. For a retained matching local commit, retry only its push after checking divergence and scope. Resolve conflicts or uncertain state before proceeding. For supported reservations inspect `tkt allocation` and reuse the receipt with identical inputs only if no ticket was written. Resume pending imports with the original arguments per [import recovery](references/commands.md). Never steal a marker or repeat creation to fix a failed push.
 
 ## Jobs to be done
 

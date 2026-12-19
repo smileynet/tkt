@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync, readdirSync, mkdtempSync, writeFileSync} from "node:fs";
+import {mkdirSync, symlinkSync, unlinkSync, existsSync, readFileSync, readdirSync, mkdtempSync, writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {parse} from "yaml";
 import {delimiter,dirname,join,relative} from "node:path";
@@ -137,4 +137,121 @@ test("opt-in CLI reads and ticket preview preserve the entire disposable tree",{
   checkHooks("two",/Scope incomplete/);
   writeFileSync(join(cwd,".tickets/02-restricted.md"),'---\nid: "02"\ntitle: "restricted fixture"\nstatus: open\nblocked_by: []\nagents: ["assigned"]\n---\n');
   checkHooks("",/Scope incomplete/);
+});
+
+// Isolate both sides of publication. The observer never reads the writer's refs.
+function shared(t, config = "") {
+  const dir = mkdtempSync(join(tmpdir(),"tkt-shared-"));
+  t.after(()=>removeTree(dir));
+  const cwd=join(dir,"writer"), observer=join(dir,"observer");
+  const env={...process.env,HOME:dir,USERPROFILE:dir,DO_NOT_TRACK:"1",
+    TKT_NO_USER_CONFIG:"1",TKT_UPDATE_CHECK:"0",TKT_CONTEXT:"",TKT_AGENT:"worker"};
+  for(const key of Object.keys(env)) if(key.startsWith("GIT_")) delete env[key];
+  const run=(at,cmd,...args)=>execFileSync(cmd,args,{cwd:at,env,encoding:"utf8",stdio:"pipe"}).trim();
+  const git=(...args)=>run(cwd,"git",...args);
+  const cli=(...args)=>run(cwd,binary,...args);
+  run(dir,"git","init","-qb","main","writer");
+  git("config","user.name","Fixture");
+  git("config","user.email","fixture@example.invalid");
+  mkdirSync(join(cwd,".tickets"));
+  writeFileSync(join(cwd,".tickets/config.toml"),config);
+  git("add",".");
+  git("commit","-qm","seed");
+  run(dir,"git","init","-q","--bare","-b","main","remote.git");
+  git("remote","add","origin",join(dir,"remote.git"));
+  git("push","-qu","origin","main");
+  run(dir,"git","clone","-q","remote.git","observer");
+  const observe=(...args)=>run(observer,"git",...args);
+  function published(){
+    observe("fetch","-q","origin");
+    return observe("rev-parse","origin/main");
+  }
+  function publishOnce(...args){
+    const base=published();
+    assert.equal(git("rev-parse","HEAD"),base);
+    cli(...args,"--no-push");
+    const commit=git("rev-parse","HEAD");
+    assert.equal(git("rev-parse","HEAD^"),base);
+    assert.equal(published(),base);
+    // Reject a push before updating the branch, then discard the successful retry's acknowledgement.
+    const hook=join(cwd,".git/hooks/pre-push");
+    writeFileSync(hook,"#!/bin/sh\nexit 1\n",{mode:0o755});
+    assert.throws(()=>git("push","origin","HEAD:main"),/failed to push/);
+    unlinkSync(hook);
+    assert.equal(published(),base);
+    git("push","origin","HEAD:main");
+    assert.equal(published(),commit);
+    assert.equal(observe("rev-list","--count",base+"..origin/main"),"1");
+    return observe("ls-tree","-r","--name-only","origin/main",".tickets").split("\n").filter(p=>p.endsWith(".md"));
+  }
+  return {dir,cwd,env,cli,git,observe,published,publishOnce};
+}
+
+test("creation guidance keeps legacy and mixed writers serial",()=>{
+  const core=read("skills/tkt-core/SKILL.md");
+  assert.match(core,/one designated creator/);
+  assert.match(core,/Never hand-allocate/);
+  assert.match(core,/Preview-only requests stop/);
+  for(const skill of ["work","reconcile"]){
+    const body=read("skills/tkt-"+skill+"/SKILL.md");
+    assert.match(body,/concurrent-ticket-creation/);
+    assert.doesNotMatch(body,/true.max|manual fallback/i);
+  }
+});
+
+test("publish new, batch and offline import once per request",{skip:!binary},t=>{
+  const {dir,env,cli,git,observe,publishOnce}=shared(t);
+  const args=["new","first","--title","First","--vc","First proof","--tags","test"];
+  cli(...args,"--dry-run");
+  assert.equal(git("status","--porcelain"),"");
+  const [first]=publishOnce(...args);
+  const ticket=parse(observe("show","origin/main:"+first).split("---")[1]);
+  assert.deepEqual(ticket.tags,["test"]);
+  assert.deepEqual(ticket.validation_criteria,["First proof"]);
+  const files=publishOnce("batch","second:Second","third:Third","--blocked-by",String(ticket.id));
+  assert.equal(files.length,3);
+  for(const path of files.filter(p=>p!==first))
+    assert.deepEqual(parse(observe("show","origin/main:"+path).split("---")[1]).blocked_by,[ticket.id]);
+
+  const preload=join(dir,"provider.cjs");
+  symlinkSync(process.execPath,join(dir,process.platform==="win32"?"gh.exe":"gh"));
+  writeFileSync(preload,`
+    const repo={id:77,full_name:"owner/project",html_url:"https://github.com/owner/project"};
+    const issue={id:88,number:1,state:"open",title:"Example",body:"Text",labels:[],assignees:[],
+      html_url:repo.html_url+"/issues/1",repository_url:"https://api.github.com/repos/owner/project"};
+    process.stdout.write(JSON.stringify(process.argv.some(a=>a.endsWith("/issues"))?[issue]:repo));
+    process.exit(0);
+  `);
+  const key=Object.keys(env).find(k=>k.toLowerCase()==="path");
+  env[key]=dir+delimiter+env[key];
+  env.NODE_OPTIONS='--require="'+preload.replaceAll("\\","/")+'"';
+  env.GH_TOKEN="fixture-invalid";
+  env.GH_CONFIG_DIR=dir;
+  const request=["import","--github","--repo","owner/project"];
+  assert.equal(publishOnce(...request).length,4);
+  const accepted=git("rev-parse","HEAD");
+  cli(...request);
+  assert.equal(git("rev-parse","HEAD"),accepted);
+});
+
+test("supported reservation survives interruption without a second allocation",{skip:!binary},t=>{
+  const {cwd,cli,git}=shared(t,'[allocation]\nmode="reserve"\n');
+  if(!JSON.parse(cli("capabilities","-o","json")).commands.allocation)
+    return t.skip("legacy writer lacks allocation");
+  cli("allocation","--init","10");
+  const lock=join(cwd,".git/index.lock");
+  writeFileSync(lock,"");
+  assert.throws(()=>cli("new","resume"));
+  const ledger=()=>git("ls-remote","origin","refs/heads/tkt/allocations");
+  const receipt=readFileSync(join(cwd,".git/tkt-reservation.json"));
+  const accepted=ledger();
+  assert(accepted && receipt.length);
+  unlinkSync(lock);
+  const ticket=join(cwd,".tickets/11-resume.md");
+  if(existsSync(ticket)) unlinkSync(ticket);
+  assert.throws(()=>cli("new","different"));
+  cli("new","resume");
+  assert(existsSync(ticket));
+  assert.equal(ledger(),accepted);
+  assert(!existsSync(join(cwd,".git/tkt-reservation.json")));
 });

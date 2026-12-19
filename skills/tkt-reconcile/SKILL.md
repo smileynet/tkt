@@ -71,9 +71,9 @@ Scan session context for work that has no ticket:
 - Follow-up work from completed tickets
 - Planned items with no corresponding ticket
 
-For each gap, create a ticket following the quality standard below. **Default new tickets to `open`** (frontier-eligible) — reserve `--status backlog` for work you are deliberately deferring out of this cycle. Tag it with its work stream at creation (step 5).
+For a read-only review, report gaps without writing. For requested creation, apply [core creation and recovery](../tkt-core/SKILL.md#concurrent-ticket-creation) and the quality standard below. **Default new tickets to `open`** (frontier-eligible) — reserve `--status backlog` for work you are deliberately deferring out of this cycle. Tag it with its work stream at creation (step 5).
 
-After creating tickets, add them to the plan — every open ticket needs a plan row so `tkt sync-plan --check` passes clean. Place new rows in the appropriate plan section with correct status, then re-organize per step 6.
+After creating tickets, report actual IDs, blockers and publication status for review, ask for modifications and add the confirmed IDs to the plan — every open ticket needs a plan row so `tkt sync-plan --check` passes clean. Place new rows in the appropriate plan section with correct status, then re-organize per step 6.
 
 ### 4. New ticket quality standard
 
