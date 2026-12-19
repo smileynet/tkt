@@ -1,7 +1,7 @@
 ---
 id: "318"
 title: "Recheck the selected frontier before claim and preserve ownership across handoffs"
-status: open
+status: in_progress
 blocked_by: ["315"]
 spec: "docs/agents/harness-alignment.md"
 validation_criteria: 
@@ -9,6 +9,7 @@ validation_criteria:
   - "A planner-to-executor return or resume keeps one existing claim. Changed owner, failed push or lost race requires inspecting local and remote state. No automatic force, second claim or unrelated pickup."
   - "On a shared fixture use a second clone before push, after local commit and after remote acceptance with lost acknowledgement. Verify exact owner and one published claim after recovery. Local-only work never proves a shared claim."
 tags: ["stream:workflow", "triage:ready-for-agent", "kind:enhancement"]
+assignee: "codex"
 ---
 ## What to build
 
