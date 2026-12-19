@@ -22,6 +22,9 @@ const MARKER_END: &str = "<!-- tkt:end -->";
 const SNIPPET_AGENTS: &str = r#"## Tickets
 
 Ticket files own lifecycle status and closure evidence; docs/plan.md owns intended human sequencing. `tkt ready` computes eligible candidates; orient/propose or an explicit user request selects the ticket before claim and execution.
+Use one designated creator unless all writers share an initialized reserve ledger. Check installed capabilities and report returned IDs after creation.
+Recheck the selected leaf with ready under the same identity and context. Verify machine requirements and published ownership. Resume the same claim across model changes. After interrupted publication inspect the fetched branch and local commit before retrying a push.
+Verify unconfirmed findings from any source. Tie one evidence item per validation criterion to the tested revision, independently of checkbox count. Pending checks are progress. Never re-close historical warnings.
 
 Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
 
@@ -69,13 +72,12 @@ Claim records --agent ownership; ready hides other owners, and claim --force ove
 
 ### Workflow
 
-Single-agent: `tkt ready` → `tkt close <id> --check-all --resolution "..."`
-Shared-repo: `tkt ready` → `tkt claim <id>` → work → `tkt close <id> --check-all --resolution "..."`
+Single-agent: `tkt ready` → `tkt close <id> --check-all --evidence "proof per criterion" --resolution "..."`
+Shared-repo: `tkt ready` → `tkt claim <id>` → work → `tkt close <id> --check-all --evidence "proof per criterion" --resolution "..."`
 Discovered work: `tkt new <slug> --title "..."` (open — a separate, actionable ticket; add `--blocked-by` if it depends on current work)
-Migrated work: `tkt close <id> --force --resolution "Migrated to <project> #<id>"` (don't check ACs)
+Migrated work: link the destination and retire obsolete local scope with cancel.
 
 Tag new tickets with their work stream (`--tags <stream>`) in multi-stream projects — one tag is the norm.
-If a claim push is rejected, someone else got there first — pick the next frontier ticket.
 
 Agent eligibility: identify each invocation with global `--agent <lowercase-slug>` or `TKT_AGENT` (flag wins; never stored in config). Unidentified `ready` shows unrestricted work and reports hidden restricted tickets on stderr. `claim` enforces the same policy; `claim <id> --force` is an explicit scheduling override.
 Use mutually exclusive `--agents codex,claude` or `--exclude-agents antigravity` on new/batch/edit; edit with an empty value clears it. One optional signed `agents` list stores the policy: ["codex", "claude"] allows either; ["!antigravity"] excludes; omission allows everyone. Empty lists, duplicates, mixed signs and invalid lowercase slugs are errors. Tags remain work-stream scope; requires remains all-of machine capabilities. Query honors tag context and exposes policy without agent filtering.
@@ -108,6 +110,9 @@ Global --dry-run writes nothing, including Git refs, locks, cadence and diagnost
 const SNIPPET_CLAUDE: &str = r#"## Tickets
 
 Ticket files own lifecycle status and closure evidence; docs/plan.md owns intended human sequencing. `tkt ready` computes eligible candidates; orient/propose or an explicit user request selects the ticket before claim and execution.
+Use one designated creator unless all writers share an initialized reserve ledger. Check installed capabilities and report returned IDs after creation.
+Recheck the selected leaf with ready under the same identity and context. Verify machine requirements and published ownership. Resume the same claim across model changes. After interrupted publication inspect the fetched branch and local commit before retrying a push.
+Verify unconfirmed findings from any source. Tie one evidence item per validation criterion to the tested revision, independently of checkbox count. Pending checks are progress. Never re-close historical warnings.
 
 Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
 
@@ -144,8 +149,8 @@ Retire abandoned work with cancel ID --reason duplicate|superseded|obsolete|wont
 Ticket commits skip commit hooks by default (commit.hooks=run opts in); push hooks still run. --no-push defers the push but keeps local commits; new/batch still fetch read-only so ids skip remote tickets; run tkt rebase to resolve ID collisions before a later push.
 Claim records --agent ownership; ready hides other owners, and claim --force overrides ownership. Config --set/--unset default to user scope; --project writes shared settings without committing.
 
-Workflow: tkt ready → close <id> --check-all --resolution "done: what was shipped"
-For shared repos: tkt ready → claim <id> → work → close <id> --check-all --resolution "..."
+Workflow: tkt ready → close <id> --check-all --evidence "proof per criterion" --resolution "done: what was shipped"
+For shared repos: tkt ready → claim <id> → work → close <id> --check-all --evidence "proof per criterion" --resolution "..."
 Discovered work: tkt new <slug> --title "..." (open, a separate ticket; --blocked-by if it depends on current work)
 Tag new tickets with their work stream (--tags <stream>) in multi-stream projects.
 
@@ -185,6 +190,9 @@ alwaysApply: true
 This project uses tkt for work tracking (.tickets/ directory).
 
 Ticket files own lifecycle status and closure evidence; docs/plan.md owns intended human sequencing. `tkt ready` computes eligible candidates; orient/propose or an explicit user request selects the ticket before claim and execution.
+Use one designated creator unless all writers share an initialized reserve ledger. Check installed capabilities and report returned IDs after creation.
+Recheck the selected leaf with ready under the same identity and context. Verify machine requirements and published ownership. Resume the same claim across model changes. After interrupted publication inspect the fetched branch and local commit before retrying a push.
+Verify unconfirmed findings from any source. Tie one evidence item per validation criterion to the tested revision, independently of checkbox count. Pending checks are progress. Never re-close historical warnings.
 
 Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
 
@@ -265,6 +273,9 @@ Global --dry-run writes nothing, including Git refs, locks, cadence and diagnost
 const SNIPPET_KIRO: &str = r#"# tkt Integration
 
 Ticket files own lifecycle status and closure evidence; docs/plan.md owns intended human sequencing. `tkt ready` computes eligible candidates; orient/propose or an explicit user request selects the ticket before claim and execution.
+Use one designated creator unless all writers share an initialized reserve ledger. Check installed capabilities and report returned IDs after creation.
+Recheck the selected leaf with ready under the same identity and context. Verify machine requirements and published ownership. Resume the same claim across model changes. After interrupted publication inspect the fetched branch and local commit before retrying a push.
+Verify unconfirmed findings from any source. Tie one evidence item per validation criterion to the tested revision, independently of checkbox count. Pending checks are progress. Never re-close historical warnings.
 
 Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
 
@@ -307,8 +318,8 @@ tkt edit <id> --status backlog   # park a ticket off the frontier (deferred work
 tkt validate --brief   # check for issues
 
 ## Workflow
-Single-agent: tkt ready → close <id> --check-all --resolution "..."
-Shared-repo: tkt ready → claim <id> → work → close <id>
+Single-agent: tkt ready → close <id> --check-all --evidence "proof per criterion" --resolution "..."
+Shared-repo: tkt ready → claim <id> → work → close <id> --check-all --evidence "proof per criterion" --resolution "what shipped"
 Discovered work: tkt new <slug> --title "..." (open, a separate ticket; --blocked-by if it depends on current work)
 Tag new tickets with their work stream (--tags <stream>) in multi-stream projects.
 
@@ -351,6 +362,9 @@ trigger: always_on
 This project uses tkt for work tracking. Tickets in .tickets/.
 
 Ticket files own lifecycle status and closure evidence; docs/plan.md owns intended human sequencing. `tkt ready` computes eligible candidates; orient/propose or an explicit user request selects the ticket before claim and execution.
+Use one designated creator unless all writers share an initialized reserve ledger. Check installed capabilities and report returned IDs after creation.
+Recheck the selected leaf with ready under the same identity and context. Verify machine requirements and published ownership. Resume the same claim across model changes. After interrupted publication inspect the fetched branch and local commit before retrying a push.
+Verify unconfirmed findings from any source. Tie one evidence item per validation criterion to the tested revision, independently of checkbox count. Pending checks are progress. Never re-close historical warnings.
 
 Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
 
@@ -385,7 +399,7 @@ Commands: ready, claim <id>, close <id> --check-all --evidence "..." --resolutio
 Create: new <slug> --title "..." [--tags stream] [--blocked-by N,N]  (defaults to open)
 Park: edit <id> --status backlog (deferred work only)
 
-Workflow: tkt ready → close <id> --check-all --resolution "done: description"
+Workflow: tkt ready → close <id> --check-all --evidence "proof per criterion" --resolution "done: description"
 Discovered work: tkt new <slug> --title "..." (open, a separate ticket; --blocked-by if it depends on current work)
 Tag new tickets with their work stream (--tags <stream>) in multi-stream projects.
 

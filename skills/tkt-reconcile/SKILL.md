@@ -9,6 +9,10 @@ Review all tickets against session context, then re-organize the plan to match c
 
 Identify this invocation with `--agent <lowercase-slug>` or `TKT_AGENT` before using `ready` or `claim`. Unidentified calls see only unrestricted work; `ready` reports hidden agent-restricted tickets on stderr. `query` keeps tag context and lists all policies regardless of current agent. Agent eligibility is independent of tags and all-of machine `requires`. See `tkt-core` for allow/exclude flags and explicit claim overrides.
 
+## Completion evidence
+
+Keep progress, historical warnings and verified completion separate. Check every unconfirmed report regardless of source. Require current revision evidence per validation criterion. Flag gaps without manufacturing a cleanup close. Propose cancellation for superseded work with its replacement ID and affected dependents.
+
 ## Process
 
 ### 1. Gather context

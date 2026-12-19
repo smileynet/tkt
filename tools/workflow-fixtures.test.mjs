@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {parse} from "yaml";
 import {delimiter,dirname,join,relative} from "node:path";
 import {fileURLToPath} from "node:url";
-import {execFileSync} from "node:child_process";
+import {execFileSync, spawnSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {removeTree} from "./test-fixtures.mjs";
 import { score, schedule } from "./pilot-score.mjs";
@@ -309,4 +309,48 @@ test("stale selection suppresses claim even when a direct preview would succeed"
   env.TKT_AGENT="another";
   assert.equal(start(),"stop");
   assert.equal(calls,1);
+});
+
+test("guidance verifies unconfirmed findings regardless of attribution",()=>{
+  const work=read("skills/tkt-work/SKILL.md");
+  assert.match(work,/every unconfirmed finding/i);
+  assert.match(work,/unattributed/);
+  assert.match(work,/confirmed, rejected or obsolete/);
+  assert.doesNotMatch(work,/If .Reporter: Codex/);
+  for(const file of ["skills/tkt-core/SKILL.md","skills/tkt-core/references/audit-quality.md",
+    "skills/tkt-orient/SKILL.md","src/commands/init.rs","rules/tickets.md"]){
+    assert.doesNotMatch(read(file),/close [^\n]*--force --resolution|--check-all. cleanup|someone else got there first/);
+  }
+});
+
+for(const mode of ["true","warn"]) test("one checkbox, two criteria, evidence policy "+mode,{skip:!binary},t=>{
+  const {cwd,env,cli,git,observe,published,publishOnce}=shared(t,'[close]\nallow_force=false\nrequire_validation_evidence="'+mode+'"\n');
+  const [path]=publishOnce("new","verify","--title","Verify","--body","## Acceptance criteria\n- [ ] Verify fixture",
+    "--vc","Contains title","--vc","One checkbox");
+  const body=readFileSync(join(cwd,path),"utf8");
+  const {id,validation_criteria,title}=parse(body.split("---")[1]);
+  assert.equal(title,"Verify");
+  assert.equal(validation_criteria.length,2);
+  assert.equal(body.match(/- \[ \]/g).length,1);
+  const revision=published();
+  const args=["close",id,"--check-all","--resolution","Verified title and checkbox"];
+  if(mode==="true") assert.throws(()=>cli(...args,"--dry-run"),/evidence/i);
+  else {
+    const preview=spawnSync(binary,[...args,"--dry-run"],{cwd,env,encoding:"utf8"});
+    assert.equal(preview.status,0,preview.stderr);
+    assert.match(preview.stdout+preview.stderr,/evidence/i);
+  }
+  assert.equal(git("rev-parse","HEAD"),revision);
+  publishOnce(...args,"--evidence",revision+" title Verify","--evidence",revision+" one checkbox");
+  const closed=observe("show","origin/main:"+path);
+  assert.match(closed,/status: done/);
+  assert(closed.includes(revision+" title Verify") && closed.includes(revision+" one checkbox"));
+  assert.equal(closed.match(/^## Resolution/gm).length,1);
+  const replacement=publishOnce("new","replacement","--title","Replacement");
+  const prior=publishOnce("new","prior","--title","Prior").find(p=>p.endsWith("-prior.md"));
+  const idOf=p=>parse(observe("show","origin/main:"+p).split("---")[1]).id;
+  publishOnce("cancel",idOf(prior),"--reason","superseded","--by",idOf(replacement.find(p=>p.endsWith("-replacement.md"))),"--note","Moved to replacement");
+  const retired=observe("show","origin/main:"+prior);
+  assert.match(retired,/status: cancelled/);
+  assert.doesNotMatch(retired,/^## Resolution/m);
 });

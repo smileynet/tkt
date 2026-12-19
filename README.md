@@ -471,7 +471,7 @@ Add to your project's AGENTS.md (or use `tkt init --write` to inject automatical
 ```markdown
 tkt ready              # see what's unblocked
 tkt claim <id>         # mark in-progress
-tkt close <id> --check-all --resolution "what was done"
+tkt close <id> --check-all --evidence "proof per criterion" --resolution "what was done"
 ```
 
 Deploy agent instructions for all supported tools at once:
@@ -480,7 +480,7 @@ Deploy agent instructions for all supported tools at once:
 tkt init --all         # writes AGENTS.md, CLAUDE.md, .cursor/rules/, .kiro/steering/, etc.
 ```
 
-Solo agent: `tkt ready` → select from the plan or user request → verify work → `tkt close <id> --check-all --resolution "..."`.
+Solo agent: `tkt ready` → select from the plan or user request → verify work → `tkt close <id> --check-all --evidence "proof per criterion" --resolution "..."`.
 
 Multi-agent: recheck the selected ID with `tkt ready` under the same identity and context immediately before `tkt claim <id>`. Verify published ownership before work. On push failure, compare local and remote commits and assignee before retrying publication. Resume your existing claim across model changes.
 

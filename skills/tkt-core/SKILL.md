@@ -146,13 +146,13 @@ tkt edit 07 --status backlog        # demote → disappears from frontier
 ### Solo workflow
 
 ```bash
-tkt ready → orient/propose or user selects <id> → work → tkt close <id> --check-all --resolution "what was done"
+tkt ready → orient/propose or user selects <id> → work → tkt close <id> --check-all --evidence "proof per criterion" --resolution "what was done"
 ```
 
 ### Shared repo (multiple agents)
 
 ```bash
-tkt ready → orient/propose or user selects <id> → recheck ready → tkt claim <id> → work → tkt close <id> --check-all --resolution "what was done"
+tkt ready → orient/propose or user selects <id> → recheck ready → tkt claim <id> → work → tkt close <id> --check-all --evidence "proof per criterion" --resolution "what was done"
 ```
 
 Immediately before claim, refresh `tkt ready` with the same invocation identity, tag context and parent scope. Require the selected open leaf, satisfied dependencies and machine requirements, eligibility and compatible ownership. An empty capability list disables machine filtering. Verify each required capability on the executing host even when listed. A direct claim preview can accept blocked work. If missing or stale, stop and report the reason. Never substitute another ticket.
@@ -170,12 +170,11 @@ Closure is a verification event, not a status flip. The close command enforces q
 tkt close 03 --check-all --resolution "JWT auth with refresh tokens" \
   --evidence "56 tests pass" --evidence "POST /login returns 200 with token"
 
-# Force close (bypasses AC checks — use sparingly, justify)
-tkt close 03 --force --resolution "Superseded by ticket 12"
-
-# Migration close (work moved elsewhere — don't game ACs)
-tkt close 05 --force --resolution "Migrated to other-project #22"
+# Retire superseded work after reviewing dependents
+tkt cancel 03 --reason superseded --by 12 --note "Replaced by the new design"
 ```
+
+Match one evidence item to each validation criterion in order, independently of body checkboxes. Record the tested revision, command and result even under warning policy. Pending jobs and stale checks are progress only. For a failed push verify local and remote evidence before publishing the retained commit. Never repeat a published close.
 
 Project config controls what's required at close time (resolution, checked ACs, validation evidence). See enforcement config in [commands.md](references/commands.md).
 

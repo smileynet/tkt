@@ -84,7 +84,7 @@ Running these in the same early batch as step 1 is fine (and usually better — 
 - **Reports drift** (ticket/plan status disagree) → the prior reconcile is incomplete or drift crept in. Flag it and suggest running `tkt-reconcile` before picking up, rather than orienting against a stale plan.
 - **Reports "no plan file" / exits non-zero because `docs/plan.md` is absent** → this is NOT drift and NOT a failure. The repo may track sequencing elsewhere (a `BACKLOG.md`, a spec overview) or rely on `tkt ready` alone (see step 1). Do **not** recommend `tkt-reconcile` — note the plan source you used and proceed. A non-zero exit here is expected, not an alarm.
 
-Recurring cosmetic warnings (e.g. `unchecked-acs-on-done` on done-and-superseded tickets) belong in the Heads-up **once**, with a suggested one-time `tkt close --check-all` cleanup — don't re-flag them every session.
+Report historical warnings once with their scope. Never re-close old tickets or check boxes to silence warnings. Distinguish pending verification from completed work.
 
 ## Does NOT
 

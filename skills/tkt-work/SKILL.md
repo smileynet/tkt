@@ -41,9 +41,11 @@ Create or replace eligibility with mutually exclusive `--agents codex,claude` or
 3. Read referenced context (files, specs, ADRs listed in the ticket)
    Use `tkt capabilities -o json` for command/flag discovery and `tkt <command> --help`
    for invocation details; project instructions and workflow plugins install separately.
-4. If `Reporter: Codex` and `Confirmation status: unconfirmed`, independently
-   reproduce every finding before editing. Mark each confirmed, rejected, or
-   obsolete with evidence; never accept Codex's diagnosis or remedy on authority.
+4. Independently reproduce every unconfirmed finding before editing, whether from
+   Codex, Claude, Antigravity, a person or an unknown source. Record the actual
+   reporter (or unattributed), revision, test and observed result for each.
+   Mark confirmed, rejected or obsolete with evidence. Leave unresolved cases
+   unconfirmed and explain the missing check.
 5. Verify the ticket's load-bearing premises against L1 sources before building.
    A confidently-worded ticket is a hypothesis, not a spec — its "what to build"
    can rest on a stale or wrong fact. Check the facts the work depends on against
@@ -115,7 +117,7 @@ Resolve or record skipped files before claiming the whole corpus was checked.
    including why kept artifacts are still needed.
 2. Close with evidence: `tkt close <id> --check-all --evidence "..." --resolution "what was done"`. Defaults require checked acceptance criteria (`close.require_checked_acs = true`); resolution is optional (`close.require_resolution = false`), validation criteria are optional (`close.require_validation_criteria = false`), and missing evidence warns (`close.require_validation_evidence = "warn"`). Projects may make these policies stricter; check project configuration rather than assuming universal enforcement.
    `--evidence` is **repeatable — supply one per validation criterion** (positional in order, or `N=text` to target criterion N). A ticket with 3 criteria needs 3 `--evidence` values.
-   Use `--force` only with explicit justification.
+   Record progress separately. Pending jobs and stale results cannot establish completion. On interruption compare the working tree, local commit and fetched branch. Verify the matching resolution and evidence. Publish an existing verified commit once if still needed and safe. Never replay close to retry publication.
 3. Update the plan task graph — mark the ticket complete, note any fog cleared (`tkt sync-plan` reports drift; `--check` gates CI)
 4. Check if completing this ticket unblocks others — if so, state the new frontier
 5. If the completed ticket was the last one: report "All tickets done for this spec"
