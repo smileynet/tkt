@@ -200,7 +200,7 @@ file; alternate plans use explicit sync-plan.
 
 - Files are the database: `.tickets/{NN}-{slug}.md` with YAML frontmatter
 - Tool never manages specification prose (body is user-owned; close appends a Resolution section)
-- Push-to-claim: pushed commit = claimed id (race detection on push rejection)
+- Push-to-claim: verify the exact published claim and current owner. Push rejection alone cannot establish a lost race.
 - Exit codes: 0=success, 1=domain failure (not found, conflict, drift), 2=operational crash (I/O, git, parse)
 - Output: JSON by default for validate/sync-plan; human by default for ready/new/claim/close/edit (use --json for ready)
 - Spike branches: closing from `spike/*` auto-appends branch name to resolution

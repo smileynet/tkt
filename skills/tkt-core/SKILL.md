@@ -152,10 +152,12 @@ tkt ready → orient/propose or user selects <id> → work → tkt close <id> --
 ### Shared repo (multiple agents)
 
 ```bash
-tkt ready → orient/propose or user selects <id> → tkt claim <id> → work → tkt close <id> --check-all --resolution "what was done"
+tkt ready → orient/propose or user selects <id> → recheck ready → tkt claim <id> → work → tkt close <id> --check-all --resolution "what was done"
 ```
 
-If `tkt claim` push is rejected → someone else got there first → pick next ticket.
+Immediately before claim, refresh `tkt ready` with the same invocation identity, tag context and parent scope. Require the selected open leaf, satisfied dependencies and machine requirements, eligibility and compatible ownership. An empty capability list disables machine filtering. Verify each required capability on the executing host even when listed. A direct claim preview can accept blocked work. If missing or stale, stop and report the reason. Never substitute another ticket.
+
+After a rejection or missing acknowledgement, inspect local changes and fetch the target branch. Verify the exact claim commit, status and assignee there before shared work. If retained locally and still eligible, publish only that commit after checking divergence. A different winner or uncertain publication stops work. Never force or claim again automatically. For handbacks and resume, verify the original owner and reuse the existing published claim. See [roles](references/roles.md).
 
 ---
 

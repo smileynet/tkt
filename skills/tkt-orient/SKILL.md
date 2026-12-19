@@ -36,7 +36,7 @@ Then read the **reconciled ordering**. The default is `docs/plan.md` — read it
 
 ### 2. Detect stale WIP
 
-If `tkt query --status in_progress` is **empty**, there's no WIP to classify — skip straight to step 3 (still glance at `git log` once for the Heads-up freshness check: confirm the last commit was the expected `tkt-reconcile`/prior work, not a surprise).
+If `tkt query --status in_progress` is **empty**, check context warnings and query --all-context before concluding there is no WIP to classify — skip straight to step 3 (still glance at `git log` once for the Heads-up freshness check: confirm the last commit was the expected `tkt-reconcile`/prior work, not a surprise).
 
 Otherwise, an `in_progress` ticket is a claim a prior session made. Check whether the claim is real progress or an abandoned/crashed session:
 
@@ -45,7 +45,7 @@ git log --oneline -5             # recent commits — do any touch the in_progre
 ```
 
 For each `in_progress` ticket, classify:
-- **Live** — recent commits advance it → a resume candidate, pick it up where it stands.
+- **Live** — recent commits advance it → a resume candidate, verify published ownership and authorization before resuming. A model handback retains the same claim.
 - **Stale** — claimed but no commits advancing it (a seed-claim, a crash, or a context-exhausted session that never did the work). This is common — e.g. a review session that ran `tkt claim <id>` to surface the frontier but wrote no code.
 
 For stale WIP: **flag and offer**, never auto-release. Present it as a choice — "#NN is in_progress but unstarted; resume it, or release it back to `open`?" Releasing is `tkt edit <id> --status open`, but it's the user's call (releasing another identity's claim is a judgment, and the push is the real race boundary).
@@ -70,7 +70,7 @@ Keep it short. A distillation, not a dump:
 
 - **Where we are** — one or two sentences: active scope (if any), how many tickets on the frontier, which thread (if any) is mid-flight.
 - **Heads up** — only if there's stale WIP, a blocker cleared/appeared, or plan drift. Skip if clean.
-- **Next step** — a specific proposal: "Thread X is live at #NN — resume it?" or "Frontier is clean; the rubric says #NN is next. Start?" End with a proceed question. On acceptance, hand to `tkt-work` (claim + execute the ticket).
+- **Next step** — a specific proposal: "Thread X is live at #NN — resume it?" or "Frontier is clean; the rubric says #NN is next. Start?" End with a proceed question. On acceptance, hand the exact selection to `tkt-work` for a fresh frontier check or verified resume.
 
 ## Verify (run up front, alongside step 1's reads)
 

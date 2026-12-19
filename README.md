@@ -480,9 +480,9 @@ Deploy agent instructions for all supported tools at once:
 tkt init --all         # writes AGENTS.md, CLAUDE.md, .cursor/rules/, .kiro/steering/, etc.
 ```
 
-Solo agent: `tkt ready` → pick first → `tkt close <id> --check-all --resolution "..."`.
+Solo agent: `tkt ready` → select from the plan or user request → verify work → `tkt close <id> --check-all --resolution "..."`.
 
-Multi-agent: `tkt ready` → `tkt claim <id>` → work → `tkt close <id>`.
+Multi-agent: recheck the selected ID with `tkt ready` under the same identity and context immediately before `tkt claim <id>`. Verify published ownership before work. On push failure, compare local and remote commits and assignee before retrying publication. Resume your existing claim across model changes.
 
 Structured output everywhere: `tkt ready --json`, `tkt query`, `tkt validate --brief`.
 

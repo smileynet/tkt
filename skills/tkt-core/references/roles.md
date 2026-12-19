@@ -25,13 +25,19 @@ ownership filters. Anonymous invocations see unrestricted/unowned work, with
 restricted work reported separately on stderr. `query --all-context` is the
 primary's whole-board read: it bypasses tag context and never narrows to the
 current agent. Query exposes ownership, eligibility and pending blockers, not an
-authorization verdict. Machine declarations are not hardware attestation.
+authorization verdict. An empty capability list disables filtering. Verify actual host capabilities independently.
 
 Direct `claim` checks open status, remote race state, ownership and eligibility;
 it does not establish dependency readiness or recheck machine capability
 requirements. Check the ready view and real prerequisites before claiming.
 Scheduling metadata is coordination, not an access-control boundary. For
 example, ownership is not a general gate on every mutation or a permission system.
+
+A model switch, reviewer, hook or isolated checkout cannot transfer ownership.
+On a handback, verify the original published WIP and assignee. If anonymous,
+verify the session binding separately. If ownership is ambiguous, pause.
+A rejected push alone cannot identify a winner. Follow [claim recovery](../SKILL.md#shared-repo-multiple-agents)
+and check both the exact remote commit and current state before continuing.
 
 ## Create a reviewed leaf for a worker
 

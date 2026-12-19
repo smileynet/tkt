@@ -16,7 +16,7 @@ Ticket files own status/evidence; the plan owns human sequencing. `tkt ready` co
 
 ## The Rule
 
-The **frontier** = any ticket where `status: open`, all `blocked_by` are `done`, AND machine `requires` are satisfied (ticket's `requires` is empty or a subset of `machine.capabilities` config).
+The **frontier** = any ticket where `status: open`, all `blocked_by` are `done`, and matching machine requirements when capability filtering is configured. Empty machine capabilities disable that filter. Independently verify every requirement on this host before claiming.
 
 `tkt ready` may also be filtered by active tag context (set via `tkt context <tags>`). When a context is active, only tickets matching those tags appear in the frontier. Clear with `tkt context --clear`.
 
@@ -36,7 +36,7 @@ Create or replace eligibility with mutually exclusive `--agents codex,claude` or
 
 ## Working a Ticket
 
-1. Claim it: `tkt claim <id>` (pushes visible WIP; if a lost claim race names another winner, return to orientation for the next selection)
+1. Recheck the named ticket in [the shared workflow](../tkt-core/SKILL.md#shared-repo-multiple-agents) immediately before `tkt claim <id>`. Keep the same agent, machine and tag/parent scope. Stop on a missing or ineligible selection. Verify published ownership before shared execution. Reconcile an interrupted push before retrying publication. Resume matching WIP without claiming again.
 2. Read the selected local ticket file completely
 3. Read referenced context (files, specs, ADRs listed in the ticket)
    Use `tkt capabilities -o json` for command/flag discovery and `tkt <command> --help`

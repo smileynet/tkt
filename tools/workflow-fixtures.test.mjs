@@ -255,3 +255,58 @@ test("supported reservation survives interruption without a second allocation",{
   assert.equal(ledger(),accepted);
   assert(!existsSync(join(cwd,".git/tkt-reservation.json")));
 });
+
+test("stale selection suppresses claim even when a direct preview would succeed",{skip:!binary},t=>{
+  const {cwd,env,cli,git,publishOnce,observe}=shared(t);
+  const paths=publishOnce("batch","first:First","selected:Selected","other:Other","--tags","blue");
+  const path=paths.find(p=>p.endsWith("-selected.md"));
+  const readTicket=()=>parse(readFileSync(join(cwd,path),"utf8").split("---")[1]);
+  const {id}=readTicket();
+  const ready=()=>cli("ready","-o","json").split("\n").filter(Boolean).map(row=>JSON.parse(row));
+  assert(ready().some(row=>row.id===id));
+  const machine=new Set(['local']);
+  let calls=0;
+  function start(){
+    const current=readTicket();
+    if(current.status==="in_progress") return current.assignee===env.TKT_AGENT?"resume":"stop";
+    const row=ready().find(r=>r.id===id);
+    if(current.requires?.some(r=>!machine.has(r))) return "stop";
+    if(!row || row.pending_blockers.length || (row.assignee && row.assignee!==env.TKT_AGENT)) return "stop";
+    calls++;
+    publishOnce("claim",id);
+    return "claimed";
+  }
+  const original=readFileSync(join(cwd,path),"utf8");
+  const first=parse(readFileSync(join(cwd,paths.find(p=>p.endsWith("-first.md"))),"utf8").split("---")[1]).id;
+  const change=(p,text)=>{
+    writeFileSync(join(cwd,p),text);
+    git("add",p);
+    git("commit","-qm","change eligibility");
+    git("push","-q");
+  };
+  change(path,original.replace("blocked_by: []",'blocked_by: ["'+first+'"]'));
+  assert.match(cli("claim",id,"--dry-run","--no-push"),/would claim/i);
+  assert.equal(start(),"stop");
+  for(const field of ['requires: ["absent"]','assignee: "someone-else"','agents: ["other"]']){
+    change(path,original.replace("status: open","status: open\n"+field));
+    assert.equal(start(),"stop",field);
+  }
+  change(path,original);
+  env.TKT_CONTEXT="red";
+  assert.equal(start(),"stop");
+  env.TKT_CONTEXT="blue";
+  const other=paths.find(p=>p.endsWith("-other.md"));
+  const child=readFileSync(join(cwd,other),"utf8");
+  change(other,child.replace("status: open",'status: open\nparent: "'+id+'"'));
+  assert.equal(start(),"stop");
+  assert.equal(calls,0);
+  change(other,child);
+  assert.equal(start(),"claimed");
+  const remote=parse(observe("show","origin/main:"+path).split("---")[1]);
+  assert.equal(remote.assignee,"worker");
+  assert.equal(remote.status,"in_progress");
+  assert.equal(start(),"resume");
+  env.TKT_AGENT="another";
+  assert.equal(start(),"stop");
+  assert.equal(calls,1);
+});
