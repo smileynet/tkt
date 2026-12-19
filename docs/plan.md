@@ -49,7 +49,7 @@ The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation
 | 316 | [Verify deployment and release host policy](../.tickets/316-host-policy-vendor.md) | ✅ done |
 | 317 | [Align creation and interrupted publication](../.tickets/317-capability-safe-creation.md) | ✅ done |
 | 318 | [Verify the frontier before claim and keep ownership through handoffs](../.tickets/318-frontier-claim-handoff.md) | ✅ done |
-| 319 | [Require current evidence and distinguish retirement](../.tickets/319-evidence-safe-completion.md) | open |
+| 319 | [Require current evidence and distinguish retirement](../.tickets/319-evidence-safe-completion.md) | in_progress |
 | 320 | [Preserve scope in session summaries](../.tickets/320-session-context-fidelity.md) | ✅ done |
 | 321 | [Qualify standalone and combined workflows](../.tickets/321-qualify-workflow-pack.md) | open |
 | 322 | [Restore Windows debug startup for CLI checks](../.tickets/322-windows-debug-startup.md) | open |
