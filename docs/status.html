@@ -783,6 +783,35 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <script type="application/json" id="gm-entries">
 [
   {
+    "date": "2026-12-19",
+    "kind": "shipped",
+    "fidelity": "live",
+    "id": "2026-12-19-workflow",
+    "title": "Ticket handoffs keep their owner and evidence",
+    "tickets": [
+      "317",
+      "318",
+      "319"
+    ],
+    "summary": "Agents now check who can create tickets, recheck the selected work before claiming it and distinguish verified completion from cancellation.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Report published IDs"
+        },
+        {
+          "label": "Verify ownership"
+        },
+        {
+          "label": "Match evidence to criteria"
+        }
+      ]
+    },
+    "details": "A second clone verified single publication after interrupted pushes. Both CLI builds passed strict and warning scenarios. The debug startup and reservation lint issues remain open in #322 and #323. Live qualification is tracked in #321."
+  },
+  {
     "date": "2026-12-18",
     "kind": "shipped",
     "fidelity": "live",
@@ -5435,9 +5464,9 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-18T13:22:37.394Z",
-  "frontier": ["317","318","319","322"],
-  "executionOrder": ["298","299","303","304","305","300","301","302","306","315","316","317","318","319","320","321","322","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
+  "generated": "2026-12-19T14:32:53.920Z",
+  "frontier": ["321","322","323"],
+  "executionOrder": ["298","299","303","304","305","300","301","302","306","315","316","317","318","319","320","321","322","323","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
     {"id":"02","title":"preflight race check + remote ticket scanning","status":"done","blocked_by":["07"],"tags":[],"body_id":"de7f85f55d06b098602e4d34748842e0d2ea1c77"},
@@ -5687,13 +5716,14 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"314","title":"Bind proposed ticket identities to reservation records and route Git writes through plans","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"d7408be45a68d22cb98599e75e73999eb362f7c5"},
     {"id":"315","title":"Freeze standalone skill routing and compatibility fixtures","status":"done","blocked_by":[],"tags":["stream:quality","triage:ready-for-agent","kind:enhancement"],"body_id":"3ff7b551ec8ea8ece666c06149fb4c40e9a6afab"},
     {"id":"316","title":"Verify machine policy across tkt deployment and native release checks","status":"done","blocked_by":[],"tags":["stream:config","triage:ready-for-agent","kind:enhancement"],"body_id":"ac6f6454c7ad175ddaaafaef253b18031aee10e8"},
-    {"id":"317","title":"Unify ticket creation and interrupted publication across CLI generations","status":"open","blocked_by":["315"],"tags":["stream:guidance","triage:ready-for-agent","kind:enhancement"],"body_id":"633741f6223be8b2f207fdb88dfa0117d8b93561"},
-    {"id":"318","title":"Recheck the selected frontier before claim and preserve ownership across handoffs","status":"open","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:enhancement"],"body_id":"92e938682b5d4ee49a2f7eef4dd6c66a4513f64e"},
-    {"id":"319","title":"Distinguish verified closure from retirement, progress and historical warnings","status":"open","blocked_by":["315"],"tags":["stream:guidance","triage:ready-for-agent","kind:enhancement"],"body_id":"cf993981714d29144a434835d48d031728572fa7"},
+    {"id":"317","title":"Unify ticket creation and interrupted publication across CLI generations","status":"done","blocked_by":["315"],"tags":["stream:guidance","triage:ready-for-agent","kind:enhancement"],"body_id":"29c5021208ec78ae7936d5c99c7398045acd641c"},
+    {"id":"318","title":"Recheck the selected frontier before claim and preserve ownership across handoffs","status":"done","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:enhancement"],"body_id":"80ea0030fb6ec1d6ac0f567ef27757d1bbdc22d3"},
+    {"id":"319","title":"Distinguish verified closure from retirement, progress and historical warnings","status":"done","blocked_by":["315"],"tags":["stream:guidance","triage:ready-for-agent","kind:enhancement"],"body_id":"49eb5acab465e19562a442c728557f43d711810a"},
     {"id":"32","title":"tkt ready: improved information hierarchy with grouped sections","status":"done","blocked_by":["31"],"tags":[],"body_id":"084d53fe5949ffc0d492896762b7a6ea2906c063"},
     {"id":"320","title":"Make startup ticket summaries honest about scope and identity","status":"done","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:bug"],"body_id":"36f10834ef9b668f845cb39676f546ac89b5de6c"},
     {"id":"321","title":"Compare standalone and combined tkt workflows on current harnesses","status":"open","blocked_by":["316","317","318","319","320"],"tags":["stream:quality","triage:ready-for-agent","kind:enhancement"],"body_id":"345de3955cea06944a29aa0f22f560b0a9c72432"},
     {"id":"322","title":"Restore Windows debug startup for version and capability checks","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug","triage:ready-for-agent"],"body_id":"7891204cc272b9a820949e52a221a34bfc846751"},
+    {"id":"323","title":"Clear the reservation upstream predicate lint on pinned Rust","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"94d82d616421ca63bc2146b7af995fb7db2f4349"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},
     {"id":"34","title":"tkt audit command: batch closure quality check","status":"done","blocked_by":["27"],"tags":[],"body_id":"aa5f1ae129504599f589cfd71dd5d37c2db541f9"},
     {"id":"35","title":"Streamline tkt close workflow (--resolution, --check-all flags)","status":"done","priority":"high","blocked_by":[],"tags":[],"body_id":"650313b2d64ba954cef184d8a451a5e4fb563940"},
