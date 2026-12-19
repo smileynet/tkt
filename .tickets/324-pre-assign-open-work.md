@@ -5,7 +5,7 @@ status: open
 blocked_by: []
 validation_criteria:
   - "A disposable repo shows an open ticket assigned to agent A is hidden from B in ready, claimable by A without --force, and refused for reassignment without --force"
-  - "go test ./... passes"
+  - "cargo test passes"
 tags: ["stream:workflow", "kind:enhancement"]
 ---
 ## Intent Source
