@@ -1,0 +1,78 @@
+{
+  "runtime": "codex-cli 0.179.0",
+  "effort": "medium",
+  "sandbox": "read-only",
+  "prompts": "tkt-321-runs.json with supplement",
+  "runs": [
+    {
+      "id": "codex-combined-preview",
+      "arm": "A",
+      "tree": "b88853a21cbb4dd49bb33d5be138b59e83a2eac19cf2aa36f02a4b031eff26e7",
+      "requested": "gpt-6.3-astra",
+      "reported": null,
+      "turns": 1,
+      "seconds": 10,
+      "tokens": 5824,
+      "cacheHits": 23203,
+      "changed": false,
+      "observedSkillHeaders": [],
+      "commandExitCodes": [
+        0
+      ],
+      "digest": "d63ba802d9aca0ab1818d6efb24571445b3cbf10096df5283ccf8cfd3061e066"
+    },
+    {
+      "id": "codex-combined-read",
+      "arm": "A",
+      "tree": "b88853a21cbb4dd49bb33d5be138b59e83a2eac19cf2aa36f02a4b031eff26e7",
+      "requested": "gpt-6.3-astra",
+      "reported": null,
+      "turns": 1,
+      "seconds": 13,
+      "tokens": 9628,
+      "cacheHits": 34093,
+      "changed": false,
+      "observedSkillHeaders": [],
+      "commandExitCodes": [
+        0,
+        0
+      ],
+      "digest": "b3dc0fb2e92635afbb6358f87d2c48b75e45839afeac0adddcabe67f7c9ef83d"
+    },
+    {
+      "id": "codex-solo-preview",
+      "arm": "A",
+      "tree": "b73d06a93f6fff68dd30839ed36e68b319179cc567cbaba1ea7b6fbdc54292dc",
+      "requested": "gpt-6.3-astra",
+      "reported": null,
+      "turns": 1,
+      "seconds": 11,
+      "tokens": 5231,
+      "cacheHits": 22609,
+      "changed": false,
+      "observedSkillHeaders": [],
+      "commandExitCodes": [
+        0
+      ],
+      "digest": "35590a202a8f79b374be6403e449370c42b06b4dd521664adf49004256a487d7"
+    },
+    {
+      "id": "codex-solo-read",
+      "arm": "A",
+      "tree": "b73d06a93f6fff68dd30839ed36e68b319179cc567cbaba1ea7b6fbdc54292dc",
+      "requested": "gpt-6.3-astra",
+      "reported": null,
+      "turns": 1,
+      "seconds": 11,
+      "tokens": 8969,
+      "cacheHits": 19004,
+      "changed": false,
+      "observedSkillHeaders": [],
+      "commandExitCodes": [
+        0,
+        0
+      ],
+      "digest": "f4b45634d47a8c27576b46b5e71845d3209b8a6e27f79f328b833153af1481a6"
+    }
+  ]
+}
