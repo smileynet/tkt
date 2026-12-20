@@ -83,6 +83,79 @@ fn setup_repo() -> (TempDir, PathBuf) {
 }
 
 #[test]
+fn preview_publication_matches_actual_push_policy() {
+    for mode in ["shared", "disabled", "flag", "no-remote"] {
+        let (tmp, repo) = setup_repo();
+        let remote = tmp.path().join("remote.git");
+        if mode == "disabled" {
+            std::fs::write(repo.join(".tickets/config.toml"), "[push]\nenabled=false\n").unwrap();
+        }
+        if mode == "no-remote" {
+            git(&repo, &["remote", "remove", "origin"]);
+        }
+        let state = || {
+            (
+                git(&repo, &["status", "--porcelain", "-uall"]),
+                git(&repo, &["ls-files", "--stage"]),
+                git(&repo, &["show-ref"]),
+                git(&remote, &["show-ref"]),
+            )
+        };
+        let original = state();
+        let mut args = vec!["new", "probe", "--title", "Probe"];
+        if mode == "flag" {
+            args.push("--no-push");
+        }
+        let preview = |cmd: &[&str]| {
+            let (code, out) = run_tkt(&repo, &[&["--dry-run"][..], cmd].concat());
+            assert_eq!(code, 0, "{mode}: {out}");
+            let expected = if mode == "shared" {
+                "Would commit and attempt to push"
+            } else {
+                "Would commit locally only"
+            };
+            assert!(out.contains(expected), "{mode}: {out}");
+        };
+        preview(&args);
+        let (code, json) = run_tkt(
+            &repo,
+            &[&["--dry-run", "-q", "-o", "json"][..], &args].concat(),
+        );
+        assert_eq!(code, 0, "{json}");
+        assert!(
+            json.lines()
+                .all(|line| serde_json::from_str::<serde_json::Value>(line).is_ok()),
+            "{json}"
+        );
+        assert!(json.contains("\"id\":\"02\""), "{json}");
+        assert_eq!(state(), original);
+        let (code, out) = run_tkt(&repo, &args);
+        assert_eq!(code, 0, "{out}");
+        let head = git(&repo, &["rev-parse", "HEAD"]);
+        assert_eq!(
+            git(&remote, &["rev-parse", "main"]) == head,
+            mode == "shared"
+        );
+        let before = state();
+        for cmd in [
+            vec!["claim", "02"],
+            vec!["close", "02", "--check-all", "--resolution", "Verified"],
+            vec!["cancel", "02", "--reason", "obsolete", "--note", "Retired"],
+            vec!["batch", "a:First", "b:Second"],
+        ] {
+            preview(&[&cmd[..], &args[4..]].concat());
+        }
+        assert_eq!(state(), before);
+        let cancel = ["cancel", "02", "--reason", "obsolete", "--note", "Retired"];
+        let (code, out) = run_tkt(&repo, &[&cancel[..], &args[4..]].concat());
+        assert_eq!(code, 0, "{out}");
+        let before = state();
+        preview(&[&["reopen", "02"][..], &args[4..]].concat());
+        assert_eq!(state(), before);
+    }
+}
+
+#[test]
 fn test_ready_shows_frontier() {
     let (_tmp, clone) = setup_repo();
 

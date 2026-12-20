@@ -52,6 +52,14 @@ pub(crate) fn is_dry_run() -> bool {
     crate::DRY_RUN.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+pub(crate) fn print_publication_preview(push: bool) {
+    if push {
+        println!("  Would commit and attempt to push");
+    } else {
+        println!("  Would commit locally only");
+    }
+}
+
 /// Resolve the .tickets/ directory from cwd.
 pub(crate) fn tickets_dir() -> Result<PathBuf> {
     let cwd = std::env::current_dir()?;

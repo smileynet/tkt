@@ -292,7 +292,7 @@ pub fn run(
                 .collect();
             println!("  Would unblock: {}", items.join(", "));
         }
-        println!("  Would commit and push");
+        super::common::print_publication_preview(ctx.upstream.is_some());
         return Ok(0);
     }
 

@@ -81,7 +81,7 @@ pub fn run(id: &str, agent: Option<&AgentId>, force: bool) -> Result<i32> {
                 t.id,
                 slug_from_filename(&t.path)
             );
-            println!("  Would commit and push");
+            super::common::print_publication_preview(ctx.upstream.is_some());
         }
         return Ok(0);
     }

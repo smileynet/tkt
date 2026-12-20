@@ -60,7 +60,7 @@ pub fn run(id: &str) -> Result<i32> {
         } else {
             println!("  Would keep Resolution history");
         }
-        println!("  Would commit and push");
+        super::common::print_publication_preview(ctx.upstream.is_some());
         return Ok(0);
     }
     if let Some(features) = crate::features::advice(&ctx.repo, "reopen", &ticket.id, &ticket.title)

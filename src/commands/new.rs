@@ -237,7 +237,7 @@ pub fn run(
             if !validation_criteria.is_empty() {
                 println!("  validation_criteria: {} items", validation_criteria.len());
             }
-            println!("  Would commit and push");
+            super::common::print_publication_preview(txn.remote);
         }
         return Ok(0);
     }

@@ -267,6 +267,7 @@ pub fn run(
                 let tid = &tids[i];
                 println!("  {} {}-{}.md — {}", tid, tid, slug, title);
             }
+            super::common::print_publication_preview(txn.remote);
         }
         return Ok(0);
     }

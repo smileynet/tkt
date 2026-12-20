@@ -191,7 +191,7 @@ pub fn run(
                 dependent.id
             );
         }
-        println!("  Would commit and push");
+        super::common::print_publication_preview(ctx.upstream.is_some());
         return Ok(0);
     }
 
