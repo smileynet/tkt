@@ -786,6 +786,39 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     "date": "2026-12-20",
     "kind": "shipped",
     "fidelity": "live",
+    "id": "2026-12-20-local-preview",
+    "tickets": [
+      "325"
+    ],
+    "title": "Previews show when tickets will stay local",
+    "summary": "Both Codex checks identified the dependency and provisional ID. Neither promised a push from a local-only board.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Preview ticket"
+        },
+        {
+          "label": "Check publication intent"
+        },
+        {
+          "label": "Verify actual effects"
+        }
+      ]
+    },
+    "details": "Verified the installed build on standalone and combined boards. Claude uses the local checkout. The historical cache comparison did not describe the active plugin.",
+    "links": [
+      {
+        "label": "Verification report",
+        "href": "evidence/tkt-321.md"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-20",
+    "kind": "shipped",
+    "fidelity": "live",
     "id": "2026-12-20-qualification",
     "tickets": [
       "321"
@@ -5497,8 +5530,8 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-20T14:48:18.488Z",
-  "frontier": ["322","323","324","325"],
+  "generated": "2026-12-20T15:32:43.052Z",
+  "frontier": ["322","323","324"],
   "executionOrder": ["298","299","303","304","305","300","301","302","306","315","316","317","318","319","320","321","322","323","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
@@ -5758,7 +5791,7 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"322","title":"Restore Windows debug startup for version and capability checks","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug","triage:ready-for-agent"],"body_id":"7891204cc272b9a820949e52a221a34bfc846751"},
     {"id":"323","title":"Clear the reservation upstream predicate lint on pinned Rust","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"94d82d616421ca63bc2146b7af995fb7db2f4349"},
     {"id":"324","title":"Pre-assign open tickets to an agent without claiming them","status":"open","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"c78395aeb91c95614fa9c621cbbe345cc8f53f4d"},
-    {"id":"325","title":"Report local-only publication accurately in ticket previews","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"53f9fd35673b6bfbd15be077fabc6e2feb743d97"},
+    {"id":"325","title":"Report local-only publication accurately in ticket previews","status":"done","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"cdaee650b4166d578550519a26a952806a905666"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},
     {"id":"34","title":"tkt audit command: batch closure quality check","status":"done","blocked_by":["27"],"tags":[],"body_id":"aa5f1ae129504599f589cfd71dd5d37c2db541f9"},
     {"id":"35","title":"Streamline tkt close workflow (--resolution, --check-all flags)","status":"done","priority":"high","blocked_by":[],"tags":[],"body_id":"650313b2d64ba954cef184d8a451a5e4fb563940"},
