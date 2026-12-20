@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// deploy.mjs 1.13.3 (grey-matter) — deploy a skill pack to every agent harness on this machine.
+// deploy.mjs 1.13.4 (grey-matter) — deploy a skill pack to every agent harness on this machine.
 //
 // One deployer for every project that ships skills (proposal 08). The project declares WHAT
 // it ships in .claude-plugin/plugin.json (name, version, `skills` dirs; deploy-only settings
@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.13.3";
+const DEPLOY_VERSION = "1.13.4";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -1489,7 +1489,9 @@ function doAudit(pack, args) {
           if (installed.readFromFolder && expected && real(at) !== real(expected.dir)) findings.push(`claude plugin ${installed.id}: active folder differs from the registered checkout`);
           addPlugin("claude", installed.id, at, readJson(join(at, ".claude-plugin", "plugin.json")));
         }
-        else findings.push(`claude plugin ${installed.id}: active source path missing`);
+        else if (!(typeof installed.id === "string" && installed.id.endsWith("@builtin"))) {
+          findings.push(`claude plugin ${installed.id}: active source path missing`);
+        }
       }
     } catch (error) { findings.push(error.message); }
   }
