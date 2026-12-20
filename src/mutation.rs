@@ -20,6 +20,7 @@ pub struct MutationContext {
     pub upstream: Option<git::Upstream>,
     pub config: ProjectConfig,
     pub corpus: Vec<Ticket>,
+    pub feature_head: std::cell::OnceCell<String>,
 }
 
 pub struct CommitExpectation<'a> {
@@ -105,6 +106,7 @@ impl MutationContext {
         );
 
         Ok(Self {
+            feature_head: Default::default(),
             repo,
             tickets_dir,
             has_remote,
@@ -252,6 +254,13 @@ impl PublicationPlan<'_> {
         } = self;
         let dbg = crate::telemetry::debug_mode();
         let exact_inverse = expected.is_some();
+        let gate = context.feature_head.get();
+        if let Some(head) = gate {
+            anyhow::ensure!(
+                git::git(&context.repo, &["rev-parse", "HEAD"])? == *head,
+                "feature inputs changed before commit; inspect the working tree and retry"
+            );
+        }
         if let Some(expected) = expected.as_ref() {
             if git::git(&context.repo, &["rev-parse", "HEAD"])? != expected.parent
                 || git::git(&context.repo, &["write-tree"])? != expected.tree
@@ -272,6 +281,12 @@ impl PublicationPlan<'_> {
         git::commit(&context.repo, message, paths)?;
         crate::telemetry::debug_event(dbg, "", "", &format!("git commit {:?}", message));
 
+        if let Some(head) = gate {
+            anyhow::ensure!(
+                git::git(&context.repo, &["show", "-s", "--format=%P", "HEAD"])? == *head,
+                "feature inputs changed during commit; local commit retained without push"
+            );
+        }
         if let Some(expected) = expected {
             let parent = git::git(&context.repo, &["show", "-s", "--format=%P", "HEAD"])?;
             let tree = git::git(&context.repo, &["rev-parse", "HEAD^{tree}"])?;
@@ -293,9 +308,10 @@ impl PublicationPlan<'_> {
                 // from push (network), the change is fully recoverable, and undoing a
                 // valid commit under a transient failure is the wrong move (#180).
                 // Surface a structured, actionable error instead of a bare crash.
-                let pushed = if exact_inverse {
+                let pushed = if exact_inverse || gate.is_some() {
                     match git::push(&context.repo, upstream) {
                         Ok(git::PushResult::Success) => Ok(()),
+                        Ok(git::PushResult::Rejected) if gate.is_some()=>Err(anyhow::anyhow!("upstream advanced; revalidate the gated closure against fresh inputs before publishing")),
                         Ok(git::PushResult::Rejected) => Err(anyhow::anyhow!(
                         "upstream advanced; exact undo publication does not rebase automatically"
                     )),
@@ -356,6 +372,7 @@ mod phase_tests {
         let temp = tempfile::tempdir().unwrap();
         let tickets = temp.path().join(".tickets");
         let context = MutationContext {
+            feature_head: Default::default(),
             repo: temp.path().into(),
             tickets_dir: tickets.clone(),
             has_remote: true,

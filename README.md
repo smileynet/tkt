@@ -394,6 +394,14 @@ A successful fast-forward on the shared branch assigns a number or contiguous ra
 - Inspect `tkt allocation`, `git status` and the latest commit after a failure. If no files or commit exist, retry the identical request in the same worktree. If a ticket is committed, verify its trailer and publish that commit. For a pending import journal rerun the original import. Review partial files before retrying. Once reconciled, `tkt allocation --abandon KEY` clears a leftover local marker. It never recycles numbers.
 - Reserve mode refuses numbered creation with disabled pushes or `--no-push`. Save an unnumbered local draft with `tkt draft investigate --body "Reproduction steps"`. Use `tkt new investigate --body @PATH` with the returned path once connected. Drafts stay in worktree Git metadata and are never overwritten.
 
+## Optional product gates
+
+Commit .features/policy.json to opt a repository into the ftr protocol. Start with version 1, provider "ftr", close_gate "required" and a targets object such as {"windows":null}. A null candidate intentionally holds product closures. Install a compatible ftr binary alongside tkt or set git config --local tkt.ftrPath to a trusted absolute executable outside the project. The repository cannot supply a shell command. Verify support under config.features in tkt capabilities -o json.
+
+New tickets get suggested features. Claim and reopen show active requirements, exclusions and pending decisions. In opted-in projects reopen accepts completed work too. Before close writes the ticket or plan, tkt requires a passing result for this ID and HEAD, even during dry run, local-only operation and forced closure. A missing provider, incompatible response, stale proof or unmapped product scope blocks closure. The result is recorded in the resolution. A rejected gated push retains the local commit without automatic rebase. Revalidate on the updated base.
+
+The integration uses literal arguments, a 15-second direct-child deadline and a 1 MiB output limit. Repositories without the policy need no provider. Like all local checks, it cannot prevent direct Git edits, untrusted client replacements or false attestations. Protect policy and register changes through normal review.
+
 ## Configuration
 
 Optional. Create `.tickets/config.toml` to customize behavior:

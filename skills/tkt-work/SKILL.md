@@ -185,3 +185,7 @@ Ticket files are the source of truth for lifecycle status and evidence; the plan
 ## Detailed contracts
 
 The [command reference](../tkt-core/references/commands.md) owns exhaustive behavior for parent progress and scoped frontiers, criterion transfer, plan comparison/generation, readiness checks, configuration, undo, notes, import, reports, hooks and previews. Read its [role examples](../tkt-core/references/roles.md) before coordinating workers and [native hook setup](../tkt-core/references/native-hooks.md) before changing write nudges. Remote previews use cached refs; final allocation/publication remains unresolved.
+
+## Optional product gates
+
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.

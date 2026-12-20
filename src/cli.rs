@@ -307,7 +307,7 @@ enum Commands {
         #[arg(long)]
         drop_edges: bool,
     },
-    /// Return a cancelled ticket to the open frontier
+    /// Reopen cancelled work, or completed work in a feature-gated project
     Reopen { id: String },
     /// Surgical field corrections
     Edit {
@@ -1386,6 +1386,15 @@ pub(crate) fn emit_json_created_with_hints(
     path: &str,
     hints: &[crate::nudge::Hint],
 ) {
+    emit_creation(result, id, path, hints, None);
+}
+pub(crate) fn emit_creation(
+    result: &str,
+    id: &str,
+    path: &str,
+    hints: &[crate::nudge::Hint],
+    features: Option<serde_json::Value>,
+) {
     let mut hint_part = if hints.is_empty() {
         String::new()
     } else {
@@ -1398,6 +1407,9 @@ pub(crate) fn emit_json_created_with_hints(
         json_escape(id),
         json_escape(path),
         {
+            if let Some(f) = features {
+                hint_part.push_str(&format!(",\"features\":{f}"));
+            }
             if let Some(a) = crate::reservation::published() {
                 hint_part.push_str(&format!(",\"allocation\":{a}"));
             }

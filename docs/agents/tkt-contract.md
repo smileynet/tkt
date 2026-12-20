@@ -301,3 +301,7 @@ Command stdout contracts are preserved. Summaries include owned support cleanup
 and conditional notifications; unresolved paths/outcomes are not execution receipts.
 Preview Git reads disable optional locks and lazy object fetching, so missing
 cached objects cause a read error rather than an implicit network mutation.
+
+## Optional product gates
+
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.

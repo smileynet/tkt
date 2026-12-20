@@ -275,7 +275,14 @@ pub fn run(
                     crate::transaction::PublishOutcome::LocalOnly => "local only",
                     _ => "pushed",
                 };
-                emit_created(&tid, slug, &rel_path, detail, hint.as_ref());
+                emit_created(
+                    &tid,
+                    slug,
+                    &rel_path,
+                    detail,
+                    hint.as_ref(),
+                    crate::features::advice(&txn.repo, "new", &tid, title),
+                );
             }
             Ok(0)
         }
@@ -334,6 +341,7 @@ pub fn run(
                     &rel_path2,
                     &format!("pushed, renumbered {}→{}", tid, tid2),
                     hint.as_ref(),
+                    crate::features::advice(&txn.repo, "new", &tid2, title),
                 );
             }
             Ok(0)
@@ -353,12 +361,19 @@ fn add_parent(content: String, parent: Option<&str>, path: &std::path::Path) -> 
 /// Emit the `created` success line, routing an optional advisory nudge: human
 /// mode prints prose to stderr; JSON mode carries it in the `hints[]` array.
 /// Advisory only — never touches stdout in human mode, never changes exit code.
-fn emit_created(id: &str, slug: &str, path: &str, detail: &str, hint: Option<&crate::nudge::Hint>) {
+fn emit_created(
+    id: &str,
+    slug: &str,
+    path: &str,
+    detail: &str,
+    hint: Option<&crate::nudge::Hint>,
+    features: Option<serde_json::Value>,
+) {
     use crate::commands::common::{is_json_output, success_msg};
     if is_json_output() {
         let result = format!("created {} {} ({})", id, slug, detail);
         let hints = hint.map(std::slice::from_ref).unwrap_or(&[]);
-        crate::cli::emit_json_created_with_hints(&result, id, path, hints);
+        crate::cli::emit_creation(&result, id, path, hints, features);
     } else {
         println!("{}", success_msg("created", id, slug, detail));
         if let Some(h) = hint {

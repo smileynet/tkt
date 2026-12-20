@@ -285,9 +285,9 @@ pub fn allocate(
     let repo = &txn.repo;
     let branch = git(repo, &["symbolic-ref", "HEAD"])?;
     ensure!(
-        !txn.upstream
+        txn.upstream
             .as_ref()
-            .is_some_and(|u| u.reference == format!("{}/tkt/allocations", u.remote))
+            .is_none_or(|u| u.reference != format!("{}/tkt/allocations", u.remote))
             && branch != LEDGER,
         "ledger branch cannot hold tickets"
     );

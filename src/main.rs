@@ -7,6 +7,7 @@ mod config;
 mod context;
 mod core;
 mod effects;
+mod features;
 mod findings;
 mod fix;
 mod git;

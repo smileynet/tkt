@@ -66,6 +66,12 @@ fn identity(root: &Path) -> Option<String> {
 }
 
 fn main() {
+    // Debug Clap construction can exhaust the default MSVC process stack before dispatch.
+    if env::var("TARGET").is_ok_and(|target| target.ends_with("windows-msvc"))
+        && env::var("PROFILE").as_deref() == Ok("debug")
+    {
+        println!("cargo:rustc-link-arg=/STACK:8388608");
+    }
     let root = env::var_os("CARGO_MANIFEST_DIR").expect("Cargo supplies the package directory");
     let hash = identity(Path::new(&root)).unwrap_or_default();
     println!("cargo:rustc-env=TKT_GIT_HASH={hash}");

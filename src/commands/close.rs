@@ -226,6 +226,15 @@ pub fn run(
         resolution.to_string()
     };
 
+    let full_resolution =
+        if let Some((receipt, head)) = crate::features::check(&ctx.repo, &t.id, &t.title)? {
+            ctx.feature_head
+                .set(head)
+                .expect("one close per invocation");
+            format!("{full_resolution}\n\n{receipt}")
+        } else {
+            full_resolution
+        };
     file.append_resolution(&chrono_date(), &full_resolution, spike_branch.as_deref());
 
     let after_stats = if check_all {

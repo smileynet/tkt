@@ -222,7 +222,7 @@ existing non-cancelled replacement. Active dependents require `--repoint` (with
 obsolete prerequisite edges are dropped and named automatically, preserving
 their bodies and closure evidence. Use dry-run to inspect changes first.
 
-`tkt reopen ID` returns only cancelled work to open and preserves Cancellation
+`tkt reopen ID` by default returns only cancelled work to open and preserves Cancellation
 history. New/batch/edit cannot set cancelled; close refuses it until reopened.
 Cancelled blockers do not satisfy prerequisites; validation flags such edges
 and cancelled files without a record. Audit checks cancellation reason/note;
@@ -500,3 +500,7 @@ they are not a replayable transaction or a promise of a future remote result.
 Remote previews use cached refs and disable implicit lazy fetching and optional
 Git locks. Missing cached objects can therefore fail a preview without fetching.
 An unresolved phase may change after a later fetch, allocation or publication.
+
+## Optional product gates
+
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.

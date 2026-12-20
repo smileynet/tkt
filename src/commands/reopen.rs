@@ -22,7 +22,9 @@ pub fn run(id: &str) -> Result<i32> {
             );
         }
     }
-    if ticket.status != Status::Cancelled {
+    if ticket.status != Status::Cancelled
+        && !(ticket.status == Status::Done && crate::features::enabled(&ctx.repo)?)
+    {
         domain_bail!(Conflict, "cannot reopen {}: it is not cancelled", ticket.id);
     }
 
@@ -48,13 +50,28 @@ pub fn run(id: &str) -> Result<i32> {
             return Ok(0);
         }
         println!(
-            "Would reopen {} {} (cancelled → open)",
+            "Would reopen {} {} ({} → open)",
             ticket.id,
-            slug_from_filename(&ticket.path)
+            slug_from_filename(&ticket.path),
+            ticket.status.as_str()
         );
-        println!("  Would keep Cancellation history");
+        if ticket.status == Status::Cancelled {
+            println!("  Would keep Cancellation history");
+        } else {
+            println!("  Would keep Resolution history");
+        }
         println!("  Would commit and push");
         return Ok(0);
+    }
+    if let Some(features) = crate::features::advice(&ctx.repo, "reopen", &ticket.id, &ticket.title)
+    {
+        if crate::commands::common::is_json_output() {
+            println!(
+                "{}",
+                serde_json::json!({"ok":true,"result":format!("reopened {}",ticket.id),"features":features})
+            );
+            return Ok(0);
+        }
     }
     if is_quiet() {
         print_quiet_json_success(&format!(

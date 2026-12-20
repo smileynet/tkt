@@ -86,6 +86,21 @@ pub fn run(id: &str, agent: Option<&AgentId>, force: bool) -> Result<i32> {
         return Ok(0);
     }
 
+    if let Some(features) = crate::features::advice(&ctx.repo, "claim", &t.id, &t.title) {
+        if is_json_output() {
+            let result = format!(
+                "claimed {} {} ({} in_progress)",
+                t.id,
+                slug_from_filename(&file.path),
+                crate::color::sym_arrow()
+            );
+            println!(
+                "{}",
+                serde_json::json!({"ok":true,"result":result,"features":features})
+            );
+            return Ok(0);
+        }
+    }
     if !is_quiet() || is_json_output() {
         print_success(
             "claimed",

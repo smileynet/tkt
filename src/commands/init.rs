@@ -48,6 +48,7 @@ tkt validate --brief                              # check for issues
 New work defaults to `open`. Use `--status backlog` only for work deliberately deferred out of this cycle — not for discovered work that's actually actionable.
 
 Reach `done` only via `tkt close`; new, batch and edit reject done. Never hand-edit done (it skips the close gates).
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open.
 Before close: promote durable outputs, trash only your disposable scratch/builds (including outside the repo), and record kept items with a reason and lifecycle scope in the Resolution. Record check commands/results and unavailable checks; distinguish observed behavior, human reports and user outcomes.
 Hierarchy: new/batch/edit --parent ID; edit --parent "" clears. Query --parent ID selects children; hierarchy is separate from blocked_by prerequisites.
 Optional native fields parent and assignee are additive: old tickets remain valid. Claim records assignee from invocation identity; eligibility is separate. Project [labels.<namespace>] accepts single_select = true/false and values = ["ready", "needs-info"] (single-line double-quoted array, no trailing comma); validate checks closed values and at-most-one tags, leaving undeclared namespaces free-form.
@@ -127,6 +128,7 @@ Edit: edit <id> --status backlog (park deferred work), --status open (unpark)
 Status: open (frontier, the default) → in_progress → done; backlog = parked, hidden from ready
 New work defaults to open. Use --status backlog only for deliberately deferred work, not actionable discovered work.
 Reach done only via `tkt close`; new, batch and edit reject done. Never hand-edit done (skips close gates).
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open.
 Before close: promote durable outputs, trash only your disposable scratch/builds (including outside the repo), and record kept items with a reason and lifecycle scope in the Resolution. Record check commands/results and unavailable checks; distinguish observed behavior, human reports and user outcomes.
 Hierarchy: new/batch/edit --parent ID; edit --parent "" clears. Query --parent ID selects children; hierarchy is separate from blocked_by prerequisites.
 Optional native fields parent and assignee are additive: old tickets remain valid. Claim records assignee from invocation identity; eligibility is separate. Project [labels.<namespace>] accepts single_select = true/false and values = ["ready", "needs-info"] (single-line double-quoted array, no trailing comma); validate checks closed values and at-most-one tags, leaving undeclared namespaces free-form.
@@ -202,6 +204,7 @@ Command discovery: `tkt capabilities -o json` lists every command, flag and supp
 open (frontier-eligible, the default) → in_progress → done; backlog = parked, invisible to ready
 New work defaults to open. Use --status backlog only for deliberately deferred work.
 Reach done only via `tkt close`; new, batch and edit reject done. Never hand-edit done (skips close gates).
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open.
 Before close: promote durable outputs, trash only your disposable scratch/builds (including outside the repo), and record kept items with a reason and lifecycle scope in the Resolution. Record check commands/results and unavailable checks; distinguish observed behavior, human reports and user outcomes.
 Hierarchy: new/batch/edit --parent ID; edit --parent "" clears. Query --parent ID selects children; hierarchy is separate from blocked_by prerequisites.
 Optional native fields parent and assignee are additive: old tickets remain valid. Claim records assignee from invocation identity; eligibility is separate. Project [labels.<namespace>] accepts single_select = true/false and values = ["ready", "needs-info"] (single-line double-quoted array, no trailing comma); validate checks closed values and at-most-one tags, leaving undeclared namespaces free-form.
@@ -287,6 +290,7 @@ When .tickets/ exists, work the frontier.
 open (frontier, the default) → in_progress → done; backlog = parked, hidden from ready
 New work defaults to open. Use --status backlog only for deliberately deferred work.
 Reach done only via `tkt close`; new, batch and edit reject done. Never hand-edit done (skips close gates).
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open.
 Before close: promote durable outputs, trash only your disposable scratch/builds (including outside the repo), and record kept items with a reason and lifecycle scope in the Resolution. Record check commands/results and unavailable checks; distinguish observed behavior, human reports and user outcomes.
 Hierarchy: new/batch/edit --parent ID; edit --parent "" clears. Query --parent ID selects children; hierarchy is separate from blocked_by prerequisites.
 Optional native fields parent and assignee are additive: old tickets remain valid. Claim records assignee from invocation identity; eligibility is separate. Project [labels.<namespace>] accepts single_select = true/false and values = ["ready", "needs-info"] (single-line double-quoted array, no trailing comma); validate checks closed values and at-most-one tags, leaving undeclared namespaces free-form.
@@ -373,6 +377,7 @@ Command discovery: `tkt capabilities -o json` lists every command, flag and supp
 Status: open (frontier, the default) → in_progress → done; backlog = parked, hidden from ready
 New work defaults to open. Use --status backlog only for deliberately deferred work.
 Reach done only via `tkt close`; new, batch and edit reject done. Never hand-edit done (skips close gates).
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open.
 Before close: promote durable outputs, trash only your disposable scratch/builds (including outside the repo), and record kept items with a reason and lifecycle scope in the Resolution. Record check commands/results and unavailable checks; distinguish observed behavior, human reports and user outcomes.
 Hierarchy: new/batch/edit --parent ID; edit --parent "" clears. Query --parent ID selects children; hierarchy is separate from blocked_by prerequisites.
 Optional native fields parent and assignee are additive: old tickets remain valid. Claim records assignee from invocation identity; eligibility is separate. Project [labels.<namespace>] accepts single_select = true/false and values = ["ready", "needs-info"] (single-line double-quoted array, no trailing comma); validate checks closed values and at-most-one tags, leaving undeclared namespaces free-form.

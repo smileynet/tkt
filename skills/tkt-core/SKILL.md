@@ -275,3 +275,7 @@ inherit active context tags or change that context.
 - [native-hooks.md](references/native-hooks.md) — optional write-nudge trust and recovery
 
 Optional consumer CI can run strict validation and check-only lint after a pinned installation. Host settings determine whether results are required; see [enforcement configuration](references/commands.md#enforcement-config-ticketsconfigtoml). Remote previews use cached refs; final allocation/publication remains unresolved.
+
+## Optional product gates
+
+Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.

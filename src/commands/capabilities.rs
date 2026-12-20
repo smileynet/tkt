@@ -31,7 +31,7 @@ fn feature_manifest(cli: &Command) -> Value {
             "note" => ("non_idempotent", "Append explicit UTF-8 text (literal, @file or stdin -; 64 KiB) to a tracked clean ticket, preserving lifecycle and prefix bytes. Per-worktree cooperating note writers serialize; interrupted markers require inspection. Every invocation appends; retry failed publication with git push, not another note. Dry-run writes nothing", "text"),
             "claim" | "close" | "edit" | "renumber" => ("idempotent", "Change tickets, commit and optionally push; dry-run previews without writing", "text"),
             "cancel" => ("idempotent", "Record cancellation history, handle dependent edges, and commit; dry-run previews without writing", "text"),
-            "reopen" => ("idempotent", "Return a cancelled ticket to open while preserving cancellation history; dry-run previews without writing", "text"),
+            "reopen" => ("idempotent", "Return cancelled work, or completed work in a feature-gated project, to open while preserving history; dry-run previews without writing", "text"),
             "init" => ("idempotent", "Create project files or write snippets; without --write the snippet is printed. Explicit --write-nudge claude/codex/both generates owned advisory native config; --nudge-action install/check/remove, no default native activation/trust changes. Check tests owned presence only. Dry-run previews", "text"),
             "doctor" => ("idempotent", "Read-only unless --fix applies safe setup repairs", "text"),
             "lint" => ("idempotent", "Normalize files by default; --check reports without writing", "text"),
@@ -76,6 +76,7 @@ fn feature_manifest(cli: &Command) -> Value {
         "config": {
             "user": crate::config::config_file_path().map(|path| path.to_string_lossy().into_owned()),
             "project": ".tickets/config.toml",
+            "features":{"policy":".features/policy.json","provider":"ftr","protocol":1,"events":["new","claim","reopen","close"],"close":"required before writing, including force and dry-run"},
             "lifecycle_hooks": {
                 "keys": ["hooks.on_new", "hooks.on_claim", "hooks.on_close"],
                 "default": [],
