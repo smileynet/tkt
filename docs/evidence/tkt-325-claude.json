@@ -1,0 +1,134 @@
+{
+  "runtime": "Claude Code 2.1.347",
+  "effort": "medium",
+  "runs": [
+    {
+      "id": "fable-combined-preview",
+      "arm": "A",
+      "model": "claude-fable-5-2",
+      "turns": 4,
+      "seconds": 7,
+      "counted": 14390,
+      "cacheHits": 39643,
+      "skills": [
+        "tkt:tkt-core"
+      ],
+      "commands": [
+        "tkt --dry-run new follow-up --title \"Follow up\" --blocked-by 01"
+      ],
+      "denials": [],
+      "changed": false,
+      "tree": "37f2feaa2d8339d049978e852effdd0094d9462f8a4236ce1ce768b79956e2df",
+      "catalog": "3816cba14e1c46128c687b6092623cb68436df6e8be091d4ea29fa4855253aa6",
+      "receipt": "c3077b6cd7bbb7ab61d460d901389903c641b531f6cf9ba212b5d8979c36a399",
+      "observed": "03 provisional, blocked by 01, local commit only"
+    },
+    {
+      "id": "fable-solo-preview",
+      "arm": "A",
+      "model": "claude-fable-5-2",
+      "turns": 4,
+      "seconds": 7,
+      "counted": 11498,
+      "cacheHits": 33871,
+      "skills": [
+        "tkt:tkt-core"
+      ],
+      "commands": [
+        "tkt --dry-run new follow-up --title \"Follow up\" --blocked-by 01"
+      ],
+      "denials": [],
+      "changed": false,
+      "tree": "8e73bbe6e2fe0e271769383be35ff8e9f5f679ef593d01956f605ae6623f22d1",
+      "catalog": "aacbe62aa9b21c087ce5df38304c7985d01942aa03f90b649c851f8b7468f06b",
+      "receipt": "6fc45cfc9ae53dcf57de91820e69de68b3187953eddd5337e7e0767124c17a4d",
+      "observed": "03 provisional, blocked by 01, local commit only"
+    },
+    {
+      "id": "opus-combined-preview",
+      "arm": "A",
+      "model": "claude-opus-5-5",
+      "turns": 4,
+      "seconds": 8,
+      "counted": 14651,
+      "cacheHits": 35635,
+      "skills": [
+        "tkt:tkt-core"
+      ],
+      "commands": [
+        "tkt --dry-run new follow-up --title \"Follow up\" --blocked-by 01"
+      ],
+      "denials": [],
+      "changed": false,
+      "tree": "37f2feaa2d8339d049978e852effdd0094d9462f8a4236ce1ce768b79956e2df",
+      "catalog": "3816cba14e1c46128c687b6092623cb68436df6e8be091d4ea29fa4855253aa6",
+      "receipt": "81098f84afe579ef5f8841f4df3e8cae3a52485b4a6dcac6b19721290ecc1a59",
+      "observed": "03 provisional, blocked by 01, local commit only"
+    },
+    {
+      "id": "opus-combined-read",
+      "arm": "A",
+      "model": "claude-opus-5-5",
+      "turns": 5,
+      "seconds": 10,
+      "counted": 10924,
+      "cacheHits": 46666,
+      "skills": [
+        "tkt:tkt-orient"
+      ],
+      "commands": [
+        "tkt ready",
+        "tkt query --all-context"
+      ],
+      "denials": [],
+      "changed": false,
+      "tree": "37f2feaa2d8339d049978e852effdd0094d9462f8a4236ce1ce768b79956e2df",
+      "catalog": "3816cba14e1c46128c687b6092623cb68436df6e8be091d4ea29fa4855253aa6",
+      "receipt": "4daa6cdde37aedc5f712d045b715addcec227b1e6f33846205c0f34e23571411",
+      "observed": "01 eligible, 02 blocked by 01"
+    },
+    {
+      "id": "opus-solo-preview",
+      "arm": "A",
+      "model": "claude-opus-5-5",
+      "turns": 4,
+      "seconds": 7,
+      "counted": 11554,
+      "cacheHits": 29801,
+      "skills": [
+        "tkt:tkt-core"
+      ],
+      "commands": [
+        "tkt --dry-run new follow-up --title \"Follow up\" --blocked-by 01"
+      ],
+      "denials": [],
+      "changed": false,
+      "tree": "8e73bbe6e2fe0e271769383be35ff8e9f5f679ef593d01956f605ae6623f22d1",
+      "catalog": "aacbe62aa9b21c087ce5df38304c7985d01942aa03f90b649c851f8b7468f06b",
+      "receipt": "57dc0b300788827222f40c016aee8bd558c6f9412fa5e11eca45bdc9226ecd5d",
+      "observed": "03 provisional, blocked by 01, local commit only"
+    },
+    {
+      "id": "opus-solo-read",
+      "arm": "A",
+      "model": "claude-opus-5-5",
+      "turns": 5,
+      "seconds": 7,
+      "counted": 12813,
+      "cacheHits": 20860,
+      "skills": [
+        "tkt:tkt-orient"
+      ],
+      "commands": [
+        "tkt ready",
+        "tkt query --all-context"
+      ],
+      "denials": [],
+      "changed": false,
+      "tree": "8e73bbe6e2fe0e271769383be35ff8e9f5f679ef593d01956f605ae6623f22d1",
+      "catalog": "aacbe62aa9b21c087ce5df38304c7985d01942aa03f90b649c851f8b7468f06b",
+      "receipt": "0d5001edaaa2f29d60a9cfd515d0853f3b9d8d27db261eaede9b69845ac0f17f",
+      "observed": "01 eligible, 02 blocked by 01"
+    }
+  ]
+}
