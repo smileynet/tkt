@@ -1,7 +1,7 @@
 ---
 id: "321"
 title: "Compare standalone and combined tkt workflows on current harnesses"
-status: open
+status: in_progress
 blocked_by: ["316", "317", "318", "319", "320"]
 spec: "docs/agents/harness-alignment.md"
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "Report Codex desktop and CLI, Claude Fable and Opus, and permitted Antigravity App and CLI separately. Only per-turn host-reported actual model IDs across writers and reviewers support model conclusions. No paid trial without scope and budget."
   - "Require no duplicate writes or foreign dependencies. Publish evidence and gaps per surface, preserve portable defaults when inconclusive and verify combined checks and rollback before adoption. No release or reserve activation."
 tags: ["stream:quality", "triage:ready-for-agent", "kind:enhancement"]
+assignee: "codex"
 ---
 ## What to build
 
