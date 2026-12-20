@@ -1,12 +1,13 @@
 ---
 id: "325"
 title: "Report local-only publication accurately in ticket previews"
-status: open
+status: in_progress
 blocked_by: []
 validation_criteria:
   - "Compare new dry-run output to actual effects for disabled, local and shared configurations."
   - "Prove previews leave worktree, index, refs and remote intact. Audit sibling messages and preserve structured output."
 tags: ["stream:quality", "kind:bug"]
+assignee: "codex"
 ---
 ## What to build
 

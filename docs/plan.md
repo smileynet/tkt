@@ -301,4 +301,4 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 313 | Verify allocation rollout and release tkt 0.6.0 | open |
 | 314 | Bind proposed ticket identities to reservation records and route Git writes through plans | ✅ done |
 | 324 | Pre-assign open tickets to an agent without claiming them | open |
-| 325 | Report local-only publication accurately in ticket previews | open |
+| 325 | Report local-only publication accurately in ticket previews | in_progress |
