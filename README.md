@@ -396,7 +396,7 @@ A successful fast-forward on the shared branch assigns a number or contiguous ra
 
 ## Optional product gates
 
-Commit .features/policy.json to opt a repository into the ftr protocol. Start with version 1, provider "ftr", close_gate "required" and a targets object such as {"windows":null}. A null candidate intentionally holds product closures. Install a compatible ftr binary alongside tkt or set git config --local tkt.ftrPath to a trusted absolute executable outside the project. The repository cannot supply a shell command. Verify support under config.features in tkt capabilities -o json.
+Commit .features/policy.json to opt a repository into the feat protocol. Start with version 2, provider "feat", close_gate "required" and a targets object such as {"windows":null}. A null candidate intentionally holds product closures. Use the Feat installer for feat-cli alongside tkt or set git config --local tkt.featPath to a trusted absolute executable outside the project. The repository cannot supply a shell command. Verify support under config.features in tkt capabilities -o json.
 
 New tickets get suggested features. Claim and reopen show active requirements, exclusions and pending decisions. In opted-in projects reopen accepts completed work too. Before close writes the ticket or plan, tkt requires a passing result for this ID and HEAD, even during dry run, local-only operation and forced closure. A missing provider, incompatible response, stale proof or unmapped product scope blocks closure. The result is recorded in the resolution. A rejected gated push retains the local commit without automatic rebase. Revalidate on the updated base.
 
@@ -559,3 +559,5 @@ separate authorization after candidate, install and final audit gates.
 ## Detailed behavior
 
 The [command reference](skills/tkt-core/references/commands.md) owns exhaustive flags and behavior for parent progress/scoping, criterion transfer, plans, readiness, configuration, undo, notes, import, reports, hooks and previews. Recovery guides cover [undo](docs/undo.md), [ticket notes](docs/ticket-notes.md), [GitHub import](docs/github-import.md), [reports](docs/done-report.md), [lifecycle hooks](docs/lifecycle-hooks.md), [optional Git hooks](docs/optional-hooks.md), [plan generation](docs/plan-projection.md) and [migration](docs/migration-publication.md). See [role examples](skills/tkt-core/references/roles.md), [native write nudges](skills/tkt-core/references/native-hooks.md), and the [contributor contract](docs/agents/tkt-contract.md) before those specialized workflows.
+
+Use the trusted installed tkt by absolute path with `feature-provider -o json` to resolve Feat in opted-in projects. Use the returned absolute path for automation. The installer registers feat-cli outside the project. Migrate any local tkt.ftrPath to tkt.featPath explicitly. Missing identity or changed bytes require a verified reinstall. Do not try another command from PATH.

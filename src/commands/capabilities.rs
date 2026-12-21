@@ -50,6 +50,7 @@ fn feature_manifest(cli: &Command) -> Value {
             "help" => ("read_only", "Print help for an optional command path, such as help new", "text"),
             "audit" => ("read_only", "JSON findings by default with additive outcome and error/warning/info counts; warning-only results retain status pass and exit zero, with outcome pass_with_warnings; --brief uses text", "json"),
             "query" => ("read_only", "JSON Lines by default; --fields projects named top-level keys in requested order (missing values null), using JSON Lines with -o json or tab-separated JSON values with -o text; --match is a case-insensitive literal title/body substring; repeat --tag for exact all-of tags; --priority uses exact stored-priority matching rather than ready's threshold or unset-to-medium behavior; active tag context filters the corpus unless --all-context; actual narrowing is reported on stderr. Known fields: id, title, status, blocked_by, pending_blockers, env, priority, spec, parent, tags, validation_criteria, requires, agents, assignee. Optional env/priority/spec/parent are omitted when absent. Unknown stored fields are raw strings in frontmatter", "json_lines"),
+            "feature-provider" => ("read_only","Verify installed Feat and print its absolute path and identity", "json"),
             "capabilities" => ("read_only", "One JSON feature manifest regardless of output flags", "json"),
             _ => ("unspecified", "Command behavior must be classified before advertising it", "text"),
         };
@@ -76,7 +77,7 @@ fn feature_manifest(cli: &Command) -> Value {
         "config": {
             "user": crate::config::config_file_path().map(|path| path.to_string_lossy().into_owned()),
             "project": ".tickets/config.toml",
-            "features":{"policy":".features/policy.json","provider":"ftr","protocol":1,"events":["new","claim","reopen","close"],"close":"required before writing, including force and dry-run"},
+            "features":{"policy":".features/policy.json","provider":"feat","resolver":"feature-provider","protocol":1,"events":["new","claim","reopen","close"],"close":"required before writing, including force and dry-run"},
             "lifecycle_hooks": {
                 "keys": ["hooks.on_new", "hooks.on_claim", "hooks.on_close"],
                 "default": [],

@@ -430,6 +430,8 @@ enum Commands {
     },
     /// Machine-readable feature manifest for agent/automation discovery
     Capabilities,
+    /// Resolve and verify the installed Feat provider for this checkout
+    FeatureProvider,
     /// Resolve ID collisions with upstream (upstream always wins)
     Rebase {
         /// Show what would be renumbered without changing anything
@@ -806,6 +808,7 @@ pub fn run() -> i32 {
             Commands::Children { id } => crate::commands::children::run(&id),
             Commands::MoveAc { id, ac, to } => crate::commands::move_ac::run(&id, ac, &to),
             Commands::Hooks { action } => crate::commands::hooks::run(action),
+            Commands::FeatureProvider => crate::features::resolve(),
             Commands::Capabilities => crate::commands::capabilities::run(),
             Commands::Rebase { dry_run } => crate::commands::rebase::run(
                 dry_run || crate::DRY_RUN.load(std::sync::atomic::Ordering::Relaxed),
@@ -929,6 +932,7 @@ fn command_name(cmd: &Commands) -> String {
         Commands::MoveAc { .. } => "move-ac",
         Commands::Hooks { .. } => "hooks",
         Commands::Capabilities => "capabilities",
+        Commands::FeatureProvider => "feature-provider",
         Commands::Rebase { .. } => "rebase",
         Commands::Audit { .. } => "audit",
         Commands::Config { .. } => "config",
@@ -1237,6 +1241,7 @@ fn notable_flags(cmd: &Commands) -> Vec<&'static str> {
         | Commands::MoveAc { .. }
         | Commands::Hooks { .. }
         | Commands::Capabilities
+        | Commands::FeatureProvider
         | Commands::Context { .. }
         | Commands::Migrate { .. }
         | Commands::Renumber { .. }

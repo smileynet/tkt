@@ -159,3 +159,5 @@ Git, lock, process or diagnostic application. See [the effect inventory](docs/mu
 ## Optional product gates
 
 Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.
+
+Use the trusted installed tkt by absolute path with `feature-provider -o json` to resolve Feat in opted-in projects. Use the returned absolute path for automation. The installer registers feat-cli outside the project. Migrate any local tkt.ftrPath to tkt.featPath explicitly. Missing identity or changed bytes require a verified reinstall. Do not try another command from PATH.

@@ -2,6 +2,7 @@
 use crate::{git, DomainError, ErrorKind};
 use anyhow::{ensure, Context, Result};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -20,49 +21,111 @@ pub fn enabled(repo: &Path) -> Result<bool> {
     Ok(!git::git(repo, &["ls-tree", "HEAD", "--", POLICY])?.is_empty())
 }
 
-fn executable(repo: &Path) -> Result<PathBuf> {
-    let configured = git::git(
-        repo,
-        &[
+const APP: &str = "smileynet.feature-register";
+
+fn verified(repo: &Path, path: &Path) -> Result<String> {
+    let state = dirs::home_dir()
+        .context("Missing home")?
+        .join(".local/share/feat");
+    ensure!(
+        !state.join("updating").try_exists()?,
+        "Feat installation incomplete"
+    );
+    ensure!(
+        path.is_absolute() && path.is_file() && !path.is_symlink(),
+        "Expected installed feat-cli at {}",
+        path.display()
+    );
+    let actual = path.canonicalize()?;
+    ensure!(
+        !actual.starts_with(repo.canonicalize()?),
+        "Use a trusted feat-cli outside the checkout"
+    );
+    let records: Vec<Value> = serde_json::from_slice(
+        &std::fs::read(state.join("providers.json"))
+            .context("Use the Feat installer to register feat-cli")?,
+    )?;
+    let digest = format!("{:x}", Sha256::digest(std::fs::read(path)?));
+    ensure!(
+        records.iter().any(|r| r["sha256"] == digest
+            && r["path"]
+                .as_str()
+                .is_some_and(|p| Path::new(p).canonicalize().ok().as_ref() == Some(&actual))),
+        "Unregistered or changed feat-cli"
+    );
+    Ok(digest)
+}
+
+fn provider(repo: &Path) -> Result<(PathBuf, String)> {
+    let output = Command::new("git")
+        .current_dir(repo)
+        .args([
             "config",
             "--local",
             "--no-includes",
-            "--get-all",
-            "tkt.ftrPath",
-        ],
-    );
-    let path = match configured {
-        Ok(path) => {
-            ensure!(path.lines().count() == 1, "Set one local tkt.ftrPath");
-            PathBuf::from(path)
+            "-z",
+            "--get-regexp",
+            "^tkt\\.(ftrpath|featpath)$",
+        ])
+        .output()?;
+    let path = match output.status.code() {
+        Some(1) => std::env::current_exe()?
+            .with_file_name(format!("feat-cli{}", std::env::consts::EXE_SUFFIX)),
+        Some(0) => {
+            let text = String::from_utf8(output.stdout)?;
+            let mut entries = text.split_terminator('\0');
+            let value = entries
+                .next()
+                .and_then(|r| r.strip_prefix("tkt.featpath\n"))
+                .context("Migrate tkt.ftrPath to one absolute tkt.featPath")?;
+            ensure!(entries.next().is_none(), "Conflicting Feat paths");
+            PathBuf::from(value)
         }
-        Err(_) => {
-            std::env::current_exe()?.with_file_name(format!("ftr{}", std::env::consts::EXE_SUFFIX))
-        }
+        _ => anyhow::bail!("Cannot read local Feat configuration"),
     };
-    ensure!(path.is_absolute(), "tkt.ftrPath must be absolute");
-    let path = path.canonicalize().context(
-        "Install ftr beside tkt or set git config --local tkt.ftrPath to its absolute path",
-    )?;
+    let sha = verified(repo, &path)?;
+    let cap = request(repo, &path, &["capabilities", "-o", "json"])?;
     ensure!(
-        !path.starts_with(repo.canonicalize()?) && path.is_file(),
-        "Use a trusted ftr outside the checkout"
+        cap["application"] == APP
+            && cap["protocol"] == 1
+            && cap["register_schema"] == 2
+            && cap["ok"] == true
+            && cap["release"]
+                .as_str()
+                .is_some_and(|v| v.starts_with("0.7."))
+            && cap["cli"]["commands"].as_array().is_some_and(|commands| [
+                "bridge", "gate", "ticket", "snapshot", "bugbash", "validate", "impact"
+            ]
+            .iter()
+            .all(|name| commands.iter().any(|c| c["name"] == *name))),
+        "Incompatible Feat provider"
     );
-    Ok(path)
+    ensure!(
+        verified(repo, &path)? == sha,
+        "Provider changed during verification"
+    );
+    Ok((path, sha))
 }
 
-fn invoke(repo: &Path, event: &str, id: &str, title: &str, head: &str) -> Result<Value> {
-    let mut child = Command::new(executable(repo)?)
+pub fn resolve() -> Result<i32> {
+    let (path, sha) = provider(&git::repo_root_cwd()?)?;
+    println!(
+        "{}",
+        json!({"application":APP,"path":path,"sha256":sha,"protocol":1})
+    );
+    Ok(0)
+}
+
+fn request(repo: &Path, path: &Path, args: &[&str]) -> Result<Value> {
+    let mut child = Command::new(path)
         .current_dir(repo)
-        .args([
-            "bridge", event, "--id", id, "--head", head, "--title", title, "-o", "json",
-        ])
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .context("Could not launch ftr")?;
-    let stdout = child.stdout.take().context("Missing ftr output pipe")?;
+        .context("Could not launch feat")?;
+    let stdout = child.stdout.take().context("Missing feat output pipe")?;
     let reader = std::thread::spawn(move || {
         let mut bytes = Vec::new();
         stdout
@@ -78,22 +141,46 @@ fn invoke(repo: &Path, event: &str, id: &str, title: &str, head: &str) -> Result
         if start.elapsed() > Duration::from_secs(15) {
             let _ = child.kill();
             let _ = child.wait();
-            anyhow::bail!("ftr timed out")
+            anyhow::bail!("feat timed out")
         }
         std::thread::sleep(Duration::from_millis(10));
     };
     while !reader.is_finished() {
         ensure!(
             start.elapsed() < Duration::from_secs(15),
-            "ftr output timed out"
+            "feat output timed out"
         );
         std::thread::sleep(Duration::from_millis(10));
     }
     let bytes = reader
         .join()
-        .map_err(|_| anyhow::anyhow!("Reading ftr output failed"))??;
-    ensure!(bytes.len() <= 1_048_576, "ftr response too large");
-    let reply: Value = serde_json::from_slice(&bytes).context("Invalid ftr JSON")?;
+        .map_err(|_| anyhow::anyhow!("Reading feat output failed"))??;
+    ensure!(bytes.len() <= 1_048_576, "feat response too large");
+    let reply: Value = serde_json::from_slice(&bytes).context("Invalid feat JSON")?;
+    ensure!(
+        status.success()
+            || (status.code() == Some(3)
+                && reply["data"]["outcome"] == "hold"
+                && reply["ok"] == false),
+        "{}",
+        reply["error"].as_str().unwrap_or("Feat failed")
+    );
+    Ok(reply)
+}
+
+fn invoke(repo: &Path, event: &str, id: &str, title: &str, head: &str) -> Result<Value> {
+    let (path, sha) = provider(repo)?;
+    let reply = request(
+        repo,
+        &path,
+        &[
+            "bridge", event, "--id", id, "--head", head, "--title", title, "-o", "json",
+        ],
+    )?;
+    ensure!(
+        verified(repo, &path)? == sha,
+        "Provider changed during bridge"
+    );
     let data = &reply["data"];
     ensure!(
         reply["version"] == 1
@@ -102,13 +189,13 @@ fn invoke(repo: &Path, event: &str, id: &str, title: &str, head: &str) -> Result
             && data["ticket"] == id
             && data["event"] == event
             && data["head"] == head,
-        "Invalid ftr response: {}",
+        "Invalid feat response: {}",
         reply["error"]
             .as_str()
             .unwrap_or("check installed version and policy")
     );
     ensure!(
-        status.success()
+        data["application"] == APP
             && reply["ok"] == true
             && data["outcome"] == if event == "close" { "pass" } else { "inspect" },
         "{}",
@@ -145,7 +232,7 @@ pub fn check(repo: &Path, id: &str, title: &str) -> Result<Option<(String, Strin
     let head = git::git(repo, &["rev-parse", "HEAD"])?;
     let data=invoke(repo,"close",id,title,&head).map_err(|e|DomainError::with_hint(
         ErrorKind::GateFailed,format!("Feature gate blocked {id}: {e:#}"),
-        format!("Inspect ftr ticket {id} and the committed feature policy; resolve scope and verification before retrying.")))?;
+        format!("Inspect feat ticket {id} and the committed feature policy; resolve scope and verification before retrying.")))?;
     ensure!(
         git::git(repo, &["rev-parse", "HEAD"])? == head,
         "HEAD changed during feature validation; retry"
