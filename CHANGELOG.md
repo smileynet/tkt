@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
+
 ### Added
 - **Planned for 0.6.0, outside the 0.5.0 candidate.** Observe the integration branch alongside the publication upstream. Opt into shared Git reservations for new tickets, batches and imports. Inspect interrupted requests with `tkt allocation` and save unnumbered offline work with `tkt draft`. Check proposed merges for conflicting ticket numbers.
 - Filter the frontier with `tkt ready --priority high` to include high and higher priorities. Tickets without a priority count as medium.
