@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// deploy.mjs 1.13.4 (grey-matter) — deploy a skill pack to every agent harness on this machine.
+// deploy.mjs 1.13.5 (grey-matter) — deploy a skill pack to every agent harness on this machine.
 //
 // One deployer for every project that ships skills (proposal 08). The project declares WHAT
 // it ships in .claude-plugin/plugin.json (name, version, `skills` dirs; deploy-only settings
@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.13.4";
+const DEPLOY_VERSION = "1.13.5";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -845,6 +845,18 @@ function projectionMatches(files, project, roots, extra = [], pack = null) {
   return actual.length === expected.size && actual.every((file) => lstatSync(file).isFile() && expected.has(file) && expected.get(file).equals(readFileSync(file)));
 }
 
+function isAgyLockError(text = "", code = "") {
+  return ["EACCES", "EPERM", "EBUSY", "ENOTEMPTY"].includes(code) ||
+    /access is denied|being used by another process|EACCES|EPERM|EBUSY/i.test(text);
+}
+
+function agyLockHandoff(pack, out, dest, hasAgy) {
+  console.log(`  warning: agy plugin ${pack.name} could not be replaced (directory locked by a running Antigravity process)`);
+  console.log(`  close Antigravity and run from a terminal on this machine:`);
+  console.log(`    ${hasAgy ? `agy plugin install ${out}` : `node scripts/deploy.mjs agy install`}`);
+  console.log(`  staged bundle is validated at ${tilde(out)}; existing install at ${tilde(dest)} was left intact`);
+}
+
 // Flat skills preserve native command names; linked resources are projected with them.
 function agyDeploy(pack, args) {
   if (args.cmd !== "build") {
@@ -905,7 +917,14 @@ function agyDeploy(pack, args) {
   const dest = join(HOME, ".gemini", "config", "plugins", pack.name);
   if (sameAppContent(out, dest, new Set([manifestName(pack)]))) { console.log(`  agy plugin ${pack.name} is up to date`); return; }
   if (hasAgy) {
-    execFileSync("agy", ["plugin", "install", out], { stdio: "inherit" });
+    const res = spawnSync("agy", ["plugin", "install", out], { encoding: "utf8" });
+    if (res.stdout) process.stdout.write(res.stdout);
+    if (res.stderr) process.stderr.write(res.stderr);
+    if (res.error || res.status !== 0) {
+      const detail = `${res.stderr || ""}\n${res.stdout || ""}\n${res.error?.message || ""}`;
+      if (isAgyLockError(detail, res.error?.code)) { agyLockHandoff(pack, out, dest, true); return; }
+      throw new PackError(`agy plugin install failed for ${pack.name}: ${(res.stderr || res.stdout || res.error?.message || `exit ${res.status}`).trim()}`);
+    }
   } else {
     const marker = join(dest, manifestName(pack));
     const owned = !lstatSync(dest, { throwIfNoEntry: false })?.isSymbolicLink() && readJson(marker)?.agyPlugin === pack.name;
@@ -913,10 +932,15 @@ function agyDeploy(pack, args) {
       console.log(`  refused ${tilde(dest)} (exists, not installed by ${pack.name}; --force to override)`);
       return;
     }
-    rmSync(dest, { recursive: true, force: true });
-    cpSync(out, dest, { recursive: true });
-    writeFileSync(marker, JSON.stringify({ agyPlugin: pack.name, version: pack.version }, null, 2) + "\n");
-    console.log(`  copied to ${tilde(dest)} (agy not on PATH)`);
+    try {
+      rmSync(dest, { recursive: true, force: true });
+      cpSync(out, dest, { recursive: true });
+      writeFileSync(marker, JSON.stringify({ agyPlugin: pack.name, version: pack.version }, null, 2) + "\n");
+      console.log(`  copied to ${tilde(dest)} (agy not on PATH)`);
+    } catch (err) {
+      if (isAgyLockError(err?.message, err?.code)) { agyLockHandoff(pack, out, dest, false); return; }
+      throw err;
+    }
   }
 }
 

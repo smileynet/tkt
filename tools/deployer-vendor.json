@@ -3,5 +3,5 @@
   "owner": "smileynet/grey-matter-deployer",
   "source": "https://github.com/smileynet/grey-matter",
   "file": "tools/deploy.mjs",
-  "sha256": "886697084fb288a19f53e442e47a3c871da04ed765814d954213e2fbdb0a73af"
+  "sha256": "ea013221fd158b8ed46d4030be000de045255cc733e1572b5136ebd0e311ceef"
 }
