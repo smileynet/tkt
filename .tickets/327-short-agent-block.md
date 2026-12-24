@@ -1,0 +1,22 @@
+---
+id: "327"
+title: "Write a short tkt block into AGENTS.md and keep the manual elsewhere"
+status: open
+blocked_by: []
+validation_criteria:
+  - "A fresh tkt init adds under 1,500 characters to AGENTS.md, and the full manual is reachable from it."
+  - "Running init --write again in a repository with a relocated manual leaves AGENTS.md short."
+  - "Upgrading a repository with the long block keeps all text outside the markers."
+---
+In one repository the block `tkt init` writes takes 16,070 of the 20,088 characters in AGENTS.md. Every agent loads all of it at the start of every session, including agents that never touch a ticket.
+
+The owner, 2026-12-24: "File a ticket with tkt to reduce this verbosity in the deployed template".
+
+Must do:
+
+- Write a short block by default: what tkt is, the few rules an agent breaks without it (claim first, close with evidence, never edit status by hand), and a pointer to the full manual.
+- Put the full manual somewhere loaded only when needed: a separate file, the tkt skill or `tkt` itself. Keep one copy.
+- `tkt init --write` in a repository that already moved the manual updates it there and does not put the long block back into AGENTS.md. Today `tkt init --agent-only --write docs/agents/tkt-reference.md` can write the manual elsewhere, but nothing remembers that choice.
+- Update the long block already deployed in existing repositories, keeping any text outside the markers.
+
+Related: 226 restructured this repository's own AGENTS.md. This is about the block other projects receive.
