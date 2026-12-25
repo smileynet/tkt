@@ -1,7 +1,7 @@
 ---
 id: "337"
 title: "Say when reopening a ticket leaves it assigned"
-status: backlog
+status: open
 blocked_by: []
 priority: low
 validation_criteria:
