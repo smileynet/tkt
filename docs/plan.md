@@ -321,3 +321,4 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 338 | Name the right commit when a push conflict stops a rebase | backlog |
 | 339 | Say when an edit changes nothing | backlog |
 | 340 | Bring the full test run under a minute on Windows | backlog |
+| 341 | Fix the small findings from the 0.6.0 audit | backlog |
