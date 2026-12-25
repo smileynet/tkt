@@ -1,13 +1,14 @@
 ---
 id: "333"
 title: "Say which branch a ticket change landed on"
-status: open
+status: in_progress
 blocked_by: []
 priority: medium
 validation_criteria:
   - "A note from a worktree on another branch names that branch and says it is not on the default one."
   - "A note on the default branch prints nothing new."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 `tkt note` writes to the branch that is checked out. From a worktree, a session's notes landed on its own branch, and the others never saw them. The session had to build a separate notes branch.
 
