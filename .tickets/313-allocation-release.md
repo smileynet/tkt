@@ -35,3 +35,14 @@ By: claude
 0.6.0 local draft, 2026-12-25: commit b8f2248f3d3ce42664b729ade7bd3beaee2f2ca5 from main 9cefd0e, branch codex/release-tkt-0.6.0-9cefd0e8, not pushed, tagged or staged. Files and logs: D:/code/tkt-release-0.6.0.
 Passed on Windows x64: product gate (580 Rust tests, 1 ignored helper; 80 tooling tests, 7 skipped), then 15 of 15 workflow fixtures against the candidate exe, which covers six of the seven skips. Codex 0.179.0, Claude Code 2.1.347 and Antigravity 1.6.4 install and load their packages in throwaway homes. The feat session reports tests/paired.py and its live tracker test pass with this exe.
 Still open: Kimi package check (validator not on this PC), upgrade from 0.4.0, macOS and Linux native checks, five-target build, carrier audit, reservation rollout checks, staging, publication.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 63916-1798220340008343300 -->
+2026-12-25, candidate b8f2248 (branch now on GitHub; not tagged or published).
+Hosted build: https://github.com/smileynet/tkt/actions/runs/51822351340 attempt 1 passed for all five targets. Sealed artifact 17863360955, digest sha256:9d5aae6527f13b2156613c9a75d40f64ee66dac0f058eb4de06a0d44880bba66, seal sha256 88504615a2b4cc9ddbc58fde7e6775626275eae63e2fde1fdcadbe323b179358, expires 2027-03-25. All 16 listed files match their hashes. Copy: D:/code/tkt-release-0.6.0/stage-51822351340.
+Upgrade from 0.4.0 on Windows x64, with 0.4.0 built from tag v0.4.0 and throwaway projects: ticket IDs and every existing field unchanged on a 5-ticket project and on this repo's 205 tickets at v0.4.0; reads changed no files; edit, claim, close, note, assign, cancel and plan repair worked on the old project; 0.4.0 user settings were read; init --write refreshed the old AGENTS.md block, kept text around it, and a repeat run changed nothing.
+Differences an upgrader can hit, not found in the changelog: (1) 0.4.0 cannot read a ticket cancelled by 0.6.0: it skips it with a warning and its validate fails, so everyone on a project should upgrade together. (2) validate --strict on the 205 tickets went from pass to fail (13 dangling-body-reference, 6 missing-resolution). (3) An invalid setting such as priority.warn_unknown=maybe, which 0.4.0 accepted, now stops commands until fixed. (4) On Windows, Git Bash copies the 0.4.0 skill folders instead of linking them by default, so migrate-legacy-skills safely removes nothing and those copies need removing by hand; with real links it removed all three.
+Still open: Kimi package check, native plugin checks and upgrade on macOS and Linux, installer scripts, carrier audit, reservation rollout checks, staging, publication.
