@@ -63,6 +63,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/plugin install tkt@tkt`
 
 ### Changed
+- **Upgrade everyone on a project together.** 0.4.0 cannot read tickets retired with `tkt cancel`: it skips them with a warning and its `validate` fails.
+- `tkt validate --strict` has new checks, so a project that passed with 0.4.0 can now fail. Rerun it before relying on it in scripts.
+- Commands stop on an invalid setting that 0.4.0 accepted, and name the setting, its file and the allowed values.
+- On Windows, the 0.4.0 skill may be a copied folder, which the cleanup command leaves in place. The upgrade section of the README says which folders to remove.
 - **Breaking:** `tkt close --force` past an unmet gate now needs `--resolution` saying why. The ticket records which gates it passed, and `tkt audit` lists it as `forced-closure`.
 - `tkt init --write` now puts a block under 1,500 characters in agent instruction files instead of about 16,000. The full rules are in `tkt manual`. Running it again shortens an existing block, keeps your own text and refreshes a manual you moved to another file.
 - Plugin manifests share a source and declare their skills directory. Workflow skills include Codex metadata and a simplification review before closure. Antigravity gains hook and rule support.

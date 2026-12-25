@@ -87,6 +87,24 @@ tkt --version
 
 **Requirement:** `git` on PATH.
 
+### Upgrading from v0.4.0
+
+Install the new version by any method above. Existing tickets and valid settings are
+kept. Check four things:
+
+- **Upgrade everyone on a project together.** v0.4.0 cannot read a ticket retired with
+  `tkt cancel`. It skips that ticket with a warning, and its `validate` fails.
+- **Rerun `tkt validate --strict` before relying on it in scripts.** New checks can fail
+  a project that passed before, for example on references to tickets that do not exist
+  or closed tickets without a resolution.
+- **Fix any setting tkt now rejects.** v0.4.0 accepted invalid values such as
+  `priority.warn_unknown = "maybe"`. Commands now stop and name the setting, its file
+  and the values allowed. Edit that file to correct it.
+- **Replace the old skill** as described next.
+
+Run `tkt init --write` to refresh the tkt section of `AGENTS.md`. Text outside the tkt
+markers is kept.
+
 ### Upgrading skills from v0.4.0
 
 The v0.4.0 installer linked one skill named `tkt` into the Kiro, Claude and Codex
@@ -104,6 +122,10 @@ Use the old link target, even if you upgraded that checkout and `skills/tkt` no
 longer exists. The command defaults to a preview and removes only matching symlinks;
 it preserves their targets. A regular directory, a link to another source, or a root
 outside your home stops cleanup before any changes. Review those cases manually.
+On Windows, Git Bash usually copied the skill instead of linking it, so the command
+reports `not a legacy symlink` and removes nothing. Check that `.kiro/skills/tkt`,
+`.claude/skills/tkt` and `.codex/skills/tkt` in your home folder hold no changes of
+your own, then delete those three folders.
 Then install the plugin below or run `node tools/deploy.mjs` once for bare skills.
 Restart chats to discard previously loaded skills. This migration does not change
 legacy steering files or install the Rust CLI.
