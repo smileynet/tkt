@@ -1,7 +1,7 @@
 ---
 id: "331"
 title: "Support a plan that lists only the next few tickets"
-status: open
+status: in_progress
 blocked_by: []
 priority: medium
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "In a partial plan, --fix updates a changed status and adds no row."
   - "A project without the setting behaves as before."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 One project keeps `docs/plan.md` as a hand-ordered list of the next ten. `sync-plan --check` then reports `missing-plan-row` for every other open ticket, and `--fix` appended 210 rows.
 
