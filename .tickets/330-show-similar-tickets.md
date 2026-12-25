@@ -22,3 +22,10 @@ Must do:
 A working stand-in is `ops/find.py` in the we-built-this-city repository. It scores shared words, title words three times.
 
 From an audit of one game project on 2026-12-25: nine sessions' reports, and tries in a throwaway repository. The owner asked for these tickets the same day and has not chosen between designs.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 55452-1798216637374844000 -->
+Scope as built: titles only, rarer words weighing more, at least two shared words and half of the weighted words. On we-built-this-city this would have spoken up on 36 of 651 filings. It finds 653/658 but not 588/651, which share no title words, so repeats told in other words still need a search. Closed tickets count at any age, not only recent ones.
