@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.13.5";
+const DEPLOY_VERSION = "1.14.0";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -185,6 +185,16 @@ const HARNESSES = () => [
     project: [".qwen", ".agents"], plugin: qwenPlugin },
 ];
 
+// Apps this run left on an older copy, printed after every pack is installed. The run still
+// exits 0: the other apps are current, and what is left needs the owner, not a failed deploy.
+const leftBehind = [];
+const rerun = () => ["node", ...process.argv.slice(1)].map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(" ");
+function printLeftBehind() {
+  if (!leftBehind.length) return;
+  console.log("\nstill on an older copy:");
+  for (const { app, reason, finish } of leftBehind) console.log(`  ${app}: ${reason}\n    ${finish}`);
+}
+
 // Claude Code: installed_plugins.json lists `<name>@<marketplace>` ids with their install path.
 const claudeCoverage = new Map();
 function claudePlugin(pack) {
@@ -263,6 +273,14 @@ function zcodePlugin(pack) {
 }
 
 // Refresh before pruning copies: a failed plugin update must leave the old deployment intact.
+function codexCacheUpToDate(pack, at) {
+  const files = [...agyResources(pack), join(pack.dir, ".codex-plugin", "plugin.json")];
+  const cachedNames = discoverPluginSkills(at, readJson(join(at, ".codex-plugin", "plugin.json")) ?? {});
+  return JSON.stringify(cachedNames.slice().sort()) === JSON.stringify(pack.skills.map((s) => s.name).sort()) &&
+      files.every((file) => isFile(join(at, relative(pack.dir, file))) && readFileSync(file).equals(readFileSync(join(at, relative(pack.dir, file))))) &&
+      pack.skills.every((skill) => isDir(join(at, relative(pack.dir, skill.src))) && treeHash(skill.src) === treeHash(join(at, relative(pack.dir, skill.src))));
+}
+
 function refreshCodex(pack, args) {
   const label = codexPlugin(pack);
   if (!label) return;
@@ -270,6 +288,9 @@ function refreshCodex(pack, args) {
   if (args.dryRun) { console.log(`\nwould refresh Codex plugin ${id}`); return; }
   if (spawnSync("codex", ["--version"], { stdio: "ignore" }).error) {
     console.log(`  codex not on PATH: plugin refresh skipped (${id} stays as installed)`);
+    if (!codexCacheUpToDate(pack, join(CODEX_HOME(), "plugins", "cache", id.split("@")[1], pack.name, pack.version))) {
+      leftBehind.push({ app: `Codex (${pack.name})`, reason: "codex is not on PATH", finish: `codex plugin add ${id}` });
+    }
     return;
   }
   const listing = JSON.parse(execFileSync("codex", ["plugin", "list", "--json"], { encoding: "utf8" }));
@@ -278,11 +299,7 @@ function refreshCodex(pack, args) {
     throw new Error(`${id} must use this checkout as its local marketplace before deploy: codex plugin marketplace add ${pack.dir}`);
   }
   const at = installed.installedPath || join(CODEX_HOME(), "plugins", "cache", installed.marketplaceName, installed.name, installed.version);
-  const files = [...agyResources(pack), join(pack.dir, ".codex-plugin", "plugin.json")];
-  const cachedNames = discoverPluginSkills(at, readJson(join(at, ".codex-plugin", "plugin.json")) ?? {});
-  if (JSON.stringify(cachedNames.slice().sort()) === JSON.stringify(pack.skills.map((s) => s.name).sort()) &&
-      files.every((file) => isFile(join(at, relative(pack.dir, file))) && readFileSync(file).equals(readFileSync(join(at, relative(pack.dir, file))))) &&
-      pack.skills.every((skill) => isDir(join(at, relative(pack.dir, skill.src))) && treeHash(skill.src) === treeHash(join(at, relative(pack.dir, skill.src))))) {
+  if (codexCacheUpToDate(pack, at)) {
     console.log(`  Codex plugin ${id} is up to date`);
     return;
   }
@@ -360,6 +377,9 @@ function refreshZcode(pack, args) {
   const cli = zcodeCli();
   if (!cli || !isFile(cli)) {
     console.log(`  zcode CLI not found (set ZCODE_CLI): plugin refresh skipped (${id} stays as installed)`);
+    if (!zcodeCacheUpToDate(pack, id, marketplace)) {
+      leftBehind.push({ app: `ZCode (${pack.name})`, reason: "its command was not found", finish: `set ZCODE_CLI to ZCode's zcode.cjs, then run: ${rerun()}` });
+    }
     return;
   }
   if (zcodeCacheUpToDate(pack, id, marketplace)) {
@@ -387,7 +407,9 @@ function refreshZcode(pack, args) {
     execFileSync(process.execPath, [cli, "plugins", "enable", id], { stdio: "inherit" });
   } catch (error) {
     console.log(`  warning: ZCode plugin refresh did not finish (${String(error.message).split("\n")[0]})`);
-    console.log(`  then run it yourself from a terminal on this machine:\n    node ${cli} plugins marketplace update ${marketplace} && node ${cli} plugins update ${id} && node ${cli} plugins enable ${id}`);
+    const finish = `node ${cli} plugins marketplace update ${marketplace} && node ${cli} plugins update ${id} && node ${cli} plugins enable ${id}`;
+    console.log(`  then run it yourself from a terminal on this machine:\n    ${finish}`);
+    leftBehind.push({ app: `ZCode (${pack.name})`, reason: "its refresh did not finish", finish });
     return;
   }
   // Superseded version cache dirs linger after upgrades; keep only the newest.
@@ -422,6 +444,14 @@ function refreshDsh(pack, args) {
   if (args.noDsh || !dshPlugin(pack)) return;
   if (args.dryRun) { console.log(`\nwould refresh DSH bundle ${dshBundleName(pack)}`); return; }
   dshDeploy(pack, { ...args, out: null, cmd: "build" });
+  const out = join(pack.dir, "dist", "dsh-plugin"), pkg = dshBundleName(pack);
+  for (const profile of dshProfileDirs()) {
+    // A linked bundle reads the build just written; a copied one stays as it was.
+    const at = join(profile.dir, "node_modules", ...pkg.split("/"));
+    if (isDir(at) && !sameAppContent(out, at, new Set(["node_modules"]))) {
+      leftBehind.push({ app: `DSH profile ${profile.name} (${pack.name})`, reason: "it holds its own copy of the bundle", finish: `dsh plugin --profile ${profile.name} add ${out}` });
+    }
+  }
 }
 
 // Qwen Code: extensions live under $QWEN_HOME/extensions/<name>/ (linked or copied) with
@@ -452,9 +482,14 @@ function qwenPlugin(pack) {
 }
 function refreshQwen(pack, args) {
   if (args.noQwen || !qwenPlugin(pack)) return;
-  if (isFile(join(pack.dir, "qwen-extension.json"))) return; // Native root checkout linked directly.
-  if (args.dryRun) { console.log(`\nwould refresh Qwen extension ${pack.name}`); return; }
-  qwenDeploy(pack, { ...args, out: null, cmd: "build" });
+  const native = isFile(join(pack.dir, "qwen-extension.json"));
+  if (args.dryRun) { if (!native) console.log(`\nwould refresh Qwen extension ${pack.name}`); return; }
+  if (!native) qwenDeploy(pack, { ...args, out: null, cmd: "build" });
+  const target = native ? pack.dir : join(pack.dir, "dist", "qwen-extension"), at = qwenExtensionDir(pack.name);
+  // A link reads the target directly; the whole checkout is never compared with a copy of it.
+  if (real(at) !== real(target) && (native || !sameAppContent(target, at, new Set([".qwen-extension-install.json"])))) {
+    leftBehind.push({ app: `Qwen (${pack.name})`, reason: "its extension is not linked to this checkout", finish: `qwen extensions link ${target}` });
+  }
 }
 
 // A plugin harness must not inherit another harness's bare copies through a root symlink.
@@ -704,6 +739,10 @@ function preflightInstall(pack, args) {
     const reason = antigravityBlock();
     if (reason) {
       console.warn("Antigravity skipped: " + reason);
+      // A work machine is a deliberate stop; the other reasons leave a personal install stale.
+      if (reason !== "work machine" && isDir(join(HOME, ".gemini", "config", "plugins", pack.name))) {
+        leftBehind.push({ app: `Antigravity (${pack.name})`, reason, finish: `set the machine policy (docs/agents/distribution-maintenance.md), then run: ${rerun()}` });
+      }
       args.noAgy = true;
     }
   }
@@ -853,7 +892,9 @@ function isAgyLockError(text = "", code = "") {
 function agyLockHandoff(pack, out, dest, hasAgy) {
   console.log(`  warning: agy plugin ${pack.name} could not be replaced (directory locked by a running Antigravity process)`);
   console.log(`  close Antigravity and run from a terminal on this machine:`);
-  console.log(`    ${hasAgy ? `agy plugin install ${out}` : `node scripts/deploy.mjs agy install`}`);
+  const finish = hasAgy ? `agy plugin install ${out}` : `node scripts/deploy.mjs agy install`;
+  console.log(`    ${finish}`);
+  leftBehind.push({ app: `Antigravity (${pack.name})`, reason: "it is open and locks its plugin folder; close it first", finish });
   console.log(`  staged bundle is validated at ${tilde(out)}; existing install at ${tilde(dest)} was left intact`);
 }
 
@@ -930,6 +971,7 @@ function agyDeploy(pack, args) {
     const owned = !lstatSync(dest, { throwIfNoEntry: false })?.isSymbolicLink() && readJson(marker)?.agyPlugin === pack.name;
     if (exists(dest) && !owned && !args.force) {
       console.log(`  refused ${tilde(dest)} (exists, not installed by ${pack.name}; --force to override)`);
+      leftBehind.push({ app: `Antigravity (${pack.name})`, reason: `${tilde(dest)} was not installed by this tool`, finish: `check that folder, then run: ${rerun()} --force` });
       return;
     }
     try {
@@ -1007,6 +1049,14 @@ export function runKirocrew(bin, appArgs, { plat = platform(), env = process.env
   });
 }
 
+function kirocrewMissing(pack, out) {
+  console.log("  kirocrew not on PATH; built only. Install: kirocrew app install " + out);
+  const at = join(KIROCREW_HOME(), "apps", pack.name);
+  if (isDir(at) && !sameAppContent(out, at)) {
+    leftBehind.push({ app: `Kiro Crew (${pack.name})`, reason: "kirocrew is not on PATH", finish: `kirocrew app uninstall ${pack.name} && kirocrew app install ${out} && kirocrew app enable ${pack.name}` });
+  }
+}
+
 function kirocrewDeploy(pack, args) {
   const out = args.out ?? join(pack.dir, "dist", "kirocrew-app");
   const errors = lint(pack);
@@ -1025,10 +1075,10 @@ function kirocrewDeploy(pack, args) {
   else writeFileSync(join(out, "app.json"), JSON.stringify(kirocrewAppManifest(pack), null, 2) + "\n");
   if (args.cmd !== "install") return;
   const bin = resolveKirocrewBin();
-  if (!bin) { console.log("  kirocrew not on PATH; built only. Install: kirocrew app install " + out); return; }
+  if (!bin) return kirocrewMissing(pack, out);
   const kc = (...a) => runKirocrew(bin, a);
   const probe = kc("list");
-  if (probe.error?.code === "ENOENT") { console.log("  kirocrew not on PATH; built only. Install: kirocrew app install " + out); return; }
+  if (probe.error?.code === "ENOENT") return kirocrewMissing(pack, out);
   const info = kc("info", pack.name);
   let state = null;
   if (info.status === 0) { try { state = JSON.parse(info.stdout.slice(info.stdout.indexOf("{"))); } catch { state = {}; } }
@@ -1075,6 +1125,7 @@ function kirocrewRefusal(pack, step, output, remaining) {
     console.log(`  trust ${pack.name} first: Settings -> Security -> Third-party apps, add "${pack.name}" (leave "Trust every third-party app" off)`);
   }
   console.log(`  then run it yourself from a terminal on this machine:\n    ${cmd}`);
+  leftBehind.push({ app: `Kiro Crew (${pack.name})`, reason: `kirocrew app ${step[0]} did not finish`, finish: cmd });
 }
 
 // Parse basic SKILL.md frontmatter (name, description, whenToUse, invocation flags) with zero dependencies.
@@ -1770,7 +1821,11 @@ if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.arg
       process.exit(1);
     }
     const active = portfolio.packs.filter((p) => !p.inventoryOnly);
-    for (const item of active) preflightInstall(item, args);
-    for (const item of active) doInstall(item, { ...args, portfolio: null, preflighted: true });
-  } else doInstall(pack, args);
+    try {
+      for (const item of active) preflightInstall(item, args);
+      for (const item of active) doInstall(item, { ...args, portfolio: null, preflighted: true });
+    } finally { printLeftBehind(); }
+  } else {
+    try { doInstall(pack, args); } finally { printLeftBehind(); }
+  }
 }
