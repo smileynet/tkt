@@ -41,6 +41,6 @@ artifacts: stage again and repeat review after retention expires. The prepared C
 transport and durable intent barrier are implemented and mock/native-tested. Ticket
 68 accepted scoped Linux parent-loss/product evidence and integrated independent
 review. Fresh final-candidate, install/upgrade, platform and audit gates remain;
-source-version probes do not validate the approved 0.5.0 candidate.
+source-version probes do not validate the 0.6.0 candidate.
 See [release maintenance](releasing.md) for the manual workflow, staging carrier and
 local dispatch/observation boundaries. Staging itself still performs no publication.

@@ -104,7 +104,7 @@ publisher step and read by its delayed credential callback. Preparation subproce
 receive sanitized environments. Do not configure settings/secrets or execute
 publication as part of staging. Ticket 68 accepted scoped Linux parent-loss and
 product-gate evidence and integrated Standards/Spec review. The product probe used
-0.4.0 source, not the final 0.5.0 candidate; no production publication has run.
+0.4.0 source, not a 0.6.0 candidate; no production publication has run.
 
 The shared publication-toolchain action supplies Node 22, Cargo/Rust 1.99.1 with
 rustfmt/clippy, mise 2026.10.18, cargo-dist 0.32.0 and bubblewrap. The read-only

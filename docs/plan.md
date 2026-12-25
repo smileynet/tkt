@@ -11,11 +11,11 @@ readiness and unknowns. There is no active tag context. Dashboard work (#228 and
 
 v0.4.0 is historical completed work (#146, local tag `v0.4.0`); the old prepublication
 warning is retired. Later release readiness is governed by [release maintenance](releasing.md):
-the owner requested 0.5.0 through publication on December 12, 2026. Verification,
-staging and the final audit must pass first. The release excludes #90, #147,
-#184, #269, #270 and #288. Kimi live update timing remains unverified.
+on December 25, 2026 the owner dropped the unpublished 0.5.0 and moved straight to
+0.6.0, the first release after 0.4.0. Verification, staging and the final audit must
+pass first. Kimi live update timing remains unverified.
 
-## 0.5.0 release
+## Work prepared for 0.5.0, released in 0.6.0
 
 | ID | Work | Status |
 |---:|---|---|
@@ -28,16 +28,30 @@ staging and the final audit must pass first. The release excludes #90, #147,
 | 301 | Audit and stage reviewed artifacts | cancelled (superseded) |
 | 302 | Publish and verify release channels | cancelled (superseded) |
 
-## Follow-up outside 0.5.0
+## 0.6.0 release
 
-The 0.5.0 candidate remains `f48e54b`. Its [build](https://github.com/smileynet/tkt/actions/runs/48999981573) passed. Native install and upgrade evidence is incomplete. See ticket 300 before staging or publishing. Kimi live validation must wait until December 20 at the earliest.
-
-The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation, reservations, recovery, ranges, offline drafts, guidance and merge enforcement. Ticket 313 tracks rollout after 302. Keep each repository on one designated creator until all writers have upgraded and branch protection is verified.
+The 0.5.0 candidate `f48e54b` and its receipts are retired and prove nothing about 0.6.0. Ticket 313 owns the release: every check runs fresh on the 0.6.0 candidate. Tickets 306–312 and 314 cover branch observation, reservations, recovery, ranges, offline drafts, guidance and merge enforcement; 322–335 cover setup, ownership and proof. Keep each repository on one designated creator until all writers have upgraded and branch protection is verified.
 
 | ID | Work | Status |
 |---:|---|---|
 | 306 | [Prevent branch allocations from reusing numbers on main](agents/ticket-number-allocation.md) | ✅ done |
 
+
+## Setup, ownership and proof
+
+From an audit of one game project on December 25, 2026.
+
+| ID | Work | Status |
+|---:|---|---|
+| 327 | Install short agent instructions | ✅ done |
+| 328 | Keep the user's own settings through init | ✅ done |
+| 329 | Show closes without proof | ✅ done |
+| 330 | Name similar tickets when filing | ✅ done |
+| 331 | Support a plan of the next few tickets | ✅ done |
+| 332 | Let a project require a name | ✅ done |
+| 333 | Say which branch a change landed on | ✅ done |
+| 334 | Release idle claims | ✅ done |
+| 335 | Smooth three command-line stumbles | ✅ done |
 
 ## Workflow compatibility
 
