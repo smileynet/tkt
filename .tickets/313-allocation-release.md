@@ -115,3 +115,10 @@ By: claude
 
 <!-- tkt-note:v1 82188-1798227619658425800 -->
 2026-12-25: the grey-matter session aligned its skills and release docs with 0.6.0 (grey-matter 320, commit fec1ad7 on its main) and reports no blocking tkt bugs. It tested f00fedf, not 93c79fa; src, skills and dependencies are the same. verify-tkt-usage passed with 0 findings. Its reopened-owner suggestion is filed as a backlog ticket; quiet init printing the snippet is documented behaviour.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 69388-1798233093318125300 -->
+Owner decision, 2026-12-25: asked which of 90, 147, 184, 269, 270 and 288 must ship in 0.6.0, the owner answered 'Add #90'. The other five wait until after 0.6.0, with the follow-ups 336, 338, 339 and 340. Through the feat session the owner also chose that tkt accept any compatible feat, including 0.8.0.
