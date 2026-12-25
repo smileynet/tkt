@@ -67,7 +67,7 @@ impl Fixture {
             serde_json::json!([
                 std::env::current_exe().unwrap().to_str().unwrap(),
                 "--exact",
-                "hook_child",
+                "lifecycle_hooks::hook_child",
                 "--nocapture"
             ])
         } else {
@@ -343,20 +343,12 @@ fn rejected_allocation_only_emits_the_final_ticket() {
         &other,
         &["push", "-q", "origin", "HEAD:refs/heads/prepared"],
     );
-    let bin = f._temp.path().join("git-probe");
-    std::fs::create_dir(&bin).unwrap();
+    let bin = crate::support::git_cas_probe().to_owned();
     let git_name = if cfg!(windows) { "git.exe" } else { "git" };
     let real_git = std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .map(|path| path.join(git_name))
         .find(|path| path.is_file())
         .unwrap();
-    let compiled = command("rustc")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/git_cas_probe.rs"))
-        .arg("-o")
-        .arg(bin.join(git_name))
-        .output()
-        .unwrap();
-    assert!(compiled.status.success(), "{compiled:?}");
     let race = f._temp.path().join("race.txt");
     let old = git(&f.root, &["rev-parse", "refs/remotes/origin/main"]);
     std::fs::write(
@@ -502,20 +494,12 @@ fn unrelated_head_advance_after_push_never_becomes_the_event_revision() {
     git(&f.root, &["add", "."]);
     git(&f.root, &["commit", "-qm", "push configuration"]);
     git(&f.root, &["push", "-q"]);
-    let bin = f._temp.path().join("git-probe");
-    std::fs::create_dir(&bin).unwrap();
+    let bin = crate::support::git_cas_probe().to_owned();
     let git_name = if cfg!(windows) { "git.exe" } else { "git" };
     let real_git = std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .map(|path| path.join(git_name))
         .find(|path| path.is_file())
         .unwrap();
-    let compiled = command("rustc")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/git_cas_probe.rs"))
-        .arg("-o")
-        .arg(bin.join(git_name))
-        .output()
-        .unwrap();
-    assert!(compiled.status.success(), "{compiled:?}");
     let race = f._temp.path().join("race.txt");
     std::fs::write(&race, "unused\nunused\nunused\nafter_push\n").unwrap();
     let path = std::env::join_paths(
@@ -564,20 +548,12 @@ fn unrelated_head_advance_before_capture_never_becomes_the_event_revision() {
     git(&f.root, &["add", "."]);
     git(&f.root, &["commit", "-qm", "push configuration"]);
     git(&f.root, &["push", "-q"]);
-    let bin = f._temp.path().join("git-probe");
-    std::fs::create_dir(&bin).unwrap();
+    let bin = crate::support::git_cas_probe().to_owned();
     let git_name = if cfg!(windows) { "git.exe" } else { "git" };
     let real_git = std::env::split_paths(&std::env::var_os("PATH").unwrap())
         .map(|path| path.join(git_name))
         .find(|path| path.is_file())
         .unwrap();
-    let compiled = command("rustc")
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/git_cas_probe.rs"))
-        .arg("-o")
-        .arg(bin.join(git_name))
-        .output()
-        .unwrap();
-    assert!(compiled.status.success(), "{compiled:?}");
     let race = f._temp.path().join("race.txt");
     std::fs::write(&race, "unused\nunused\nunused\nafter_commit\n").unwrap();
     let path = std::env::join_paths(

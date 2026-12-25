@@ -88,6 +88,44 @@ impl Fixture {
         assert!(output.status.success(), "{output:?}");
         git(&self.root, &["rev-parse", "HEAD"])
     }
+    /// Tickets 0001 to `count` in each commit's state. One import instead of thousands of
+    /// loose objects.
+    fn import_commits(&self, count: usize, commits: &[(i64, &str, &str)]) {
+        git(&self.root, &["add", "."]);
+        git(&self.root, &["commit", "-qm", "base"]);
+        let mut previous = git(&self.root, &["rev-parse", "HEAD"]);
+        let mut input = Vec::new();
+        for (index, (unix, status, body)) in commits.iter().enumerate() {
+            write!(input, "commit refs/heads/main\nmark :{}\ncommitter Report fixture <fixture@example.invalid> {unix} +0000\ndata 7\nfixture\nfrom {previous}\n", index + 1).unwrap();
+            for number in 1..=count {
+                let id = format!("{number:04}");
+                let text = text(&id, status, body, "stream:alpha");
+                write!(
+                    input,
+                    "M 100644 inline .tickets/{id}-work.md\ndata {}\n{text}\n",
+                    text.len()
+                )
+                .unwrap();
+            }
+            previous = format!(":{}", index + 1);
+        }
+        self.fast_import(&input);
+    }
+    fn fast_import(&self, input: &[u8]) {
+        let mut child = command("git")
+            .arg("-C")
+            .arg(&self.root)
+            .args(["fast-import", "--quiet"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all(input).unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success(), "{out:?}");
+        git(&self.root, &["reset", "--hard", "HEAD"]);
+    }
     fn cli(&self, args: &[&str]) -> Command {
         let mut command = command(env!("CARGO_BIN_EXE_tkt"));
         command
@@ -403,19 +441,7 @@ fn per_ticket_history_limit_is_unknown_instead_of_using_a_recent_metadata_date()
         write!(input,"blob\nmark :{blob}\ndata {}\n{}\ncommit refs/heads/main\nmark :{commit}\ncommitter Report fixture <fixture@example.invalid> {unix} +0000\ndata 7\nfixture\nfrom {previous}\nM 100644 :{blob} .tickets/01-work.md\n\n",body.len(),body).unwrap();
         previous = format!(":{commit}");
     }
-    let mut child = command("git")
-        .arg("-C")
-        .arg(&f.root)
-        .args(["fast-import", "--quiet"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child.stdin.take().unwrap().write_all(&input).unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(out.status.success(), "{out:?}");
-    git(&f.root, &["reset", "--hard", "HEAD"]);
+    f.fast_import(&input);
     let before = snapshot(&f.root);
     let (report, _) = f.report(&["--week"]);
     assert_eq!(row(&report, "01")["unknown_reason"], "ticket_history_limit");
@@ -426,17 +452,13 @@ fn per_ticket_history_limit_is_unknown_instead_of_using_a_recent_metadata_date()
 #[test]
 fn report_lookup_budget_retains_remaining_rows_with_unknown_dates() {
     let f = Fixture::new();
-    for number in 1..=3000 {
-        let id = format!("{number:04}");
-        f.state(&id, "open", "Initial record");
-    }
-    f.commit(f.now - 3600, "+0000");
-    for number in 1..=3000 {
-        let id = format!("{number:04}");
-        f.state(&id, "done", "Completed record");
-    }
-    f.commit(f.now - 60, "+0000");
-    git(&f.root, &["gc", "--quiet"]);
+    f.import_commits(
+        3000,
+        &[
+            (f.now - 3600, "open", "Initial record"),
+            (f.now - 60, "done", "Completed record"),
+        ],
+    );
     let before = snapshot(&f.root);
     let (report, _) = f.report(&[]);
     assert_eq!(report["count"], 3000);
@@ -529,12 +551,7 @@ fn oversized_history_reports_its_limit_without_changing_files() {
 #[test]
 fn oversized_tree_listing_never_produces_dates_from_a_partial_map() {
     let f = Fixture::new();
-    for number in 1..=4097 {
-        let id = format!("{number:04}");
-        f.state(&id, "done", "Initial closed record");
-    }
-    f.commit(f.now - 60, "+0000");
-    git(&f.root, &["gc", "--quiet"]);
+    f.import_commits(4097, &[(f.now - 60, "done", "Initial closed record")]);
     let before = snapshot(&f.root);
     let (report, _) = f.report(&["--week"]);
     assert_eq!(report["count"], 4097);

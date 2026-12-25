@@ -463,7 +463,7 @@ impl Fixture {
                 .to_string_lossy()
                 .into_owned(),
             "--exact".into(),
-            "preview_hook_probe".into(),
+            "mutation_preview::preview_hook_probe".into(),
             "--ignored".into(),
         ])
         .unwrap();

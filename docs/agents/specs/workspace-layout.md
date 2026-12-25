@@ -26,6 +26,8 @@ src/
 ├── transaction.rs   — GitTransaction (allocation: fetch→scan→commit→push→retry)
 └── git.rs           — git subprocess wrapper (fetch, commit, push, remote scanning)
 tests/
+├── all.rs           — builds every test file as one program; list new files here
+├── support/         — shared test setup (repository templates, race-injecting git)
 ├── integration.rs   — integration tests (tempdir repos, race scenarios, telemetry, debug)
 └── parity/          — historical fixture inputs, exercised by Rust integration tests (no Python runner)
 skills/                — cross-harness skills (deployed as copy to ~/.{kiro,codex,claude,agents}/skills/ and packaged into ~/.gemini/config/plugins/tkt/)

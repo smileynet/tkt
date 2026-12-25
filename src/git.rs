@@ -1,6 +1,7 @@
-use std::path::Path;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{LazyLock, Mutex};
 
 use anyhow::{bail, Context, Result};
 
@@ -12,6 +13,37 @@ pub fn git(repo: &Path, args: &[&str]) -> Result<String> {
 }
 
 pub fn git_bytes(repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
+    type Answers = HashMap<(PathBuf, Vec<String>), Vec<u8>>;
+    static ANSWERS: LazyLock<Mutex<Answers>> = LazyLock::new(Mutex::default);
+    if !is_settled(args) {
+        return run_git(repo, args);
+    }
+    let key = (
+        repo.to_owned(),
+        args.iter().map(ToString::to_string).collect(),
+    );
+    if let Some(answer) = ANSWERS.lock().unwrap().get(&key) {
+        return Ok(answer.clone());
+    }
+    let answer = run_git(repo, args)?;
+    ANSWERS.lock().unwrap().insert(key, answer.clone());
+    Ok(answer)
+}
+
+/// Questions whose answer cannot change while one command runs. Starting Git is slow on
+/// Windows, and a claim used to ask some of these four times.
+fn is_settled(args: &[&str]) -> bool {
+    let is_id = |arg: &&str| arg.len() >= 40 && arg.bytes().all(|b| b.is_ascii_hexdigit());
+    match args {
+        ["rev-parse", "--show-toplevel"] | ["remote"] => true,
+        ["ls-tree", "-r", "-z", tree, "--", _] => is_id(tree),
+        ["cat-file", "blob", blob] => is_id(blob),
+        ["diff-tree", .., before, after] => is_id(before) && is_id(after),
+        _ => false,
+    }
+}
+
+fn run_git(repo: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let mut command = Command::new("git");
     if matches!(
         crate::effects::Mode::current(),

@@ -56,7 +56,10 @@ impl Fixture {
             .prefix("tkt-github-import-")
             .tempdir()
             .unwrap();
-        let root = temp.path().join("repo");
+        static TEMPLATE: std::sync::OnceLock<crate::support::Template> = std::sync::OnceLock::new();
+        TEMPLATE
+            .get_or_init(|| crate::support::Template::capture(|dir| {
+        let root = dir.join("repo");
         std::fs::create_dir(&root).unwrap();
         git(&root, &["init", "-q", "-b", "main"]);
         // Byte snapshots must not race Git's background object maintenance.
@@ -71,21 +74,27 @@ impl Fixture {
         std::fs::write(root.join("README.md"), "Owner source\n").unwrap();
         git(&root, &["add", "."]);
         git(&root, &["commit", "-qm", "seed"]);
+            }))
+            .write(temp.path());
+        let root = temp.path().join("repo");
         let bin = temp.path().join("bin");
         std::fs::create_dir(&bin).unwrap();
-        let node = command("node")
-            .args(["--print", "process.execPath"])
-            .output()
-            .unwrap();
-        assert!(
-            node.status.success(),
-            "Node fixture infrastructure: {node:?}"
-        );
-        let node = PathBuf::from(String::from_utf8(node.stdout).unwrap().trim());
+        static NODE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+        let node = NODE.get_or_init(|| {
+            let node = command("node")
+                .args(["--print", "process.execPath"])
+                .output()
+                .unwrap();
+            assert!(
+                node.status.success(),
+                "Node fixture infrastructure: {node:?}"
+            );
+            PathBuf::from(String::from_utf8(node.stdout).unwrap().trim())
+        });
         #[cfg(windows)]
-        std::os::windows::fs::symlink_file(&node, bin.join("gh.exe")).unwrap();
+        std::os::windows::fs::symlink_file(node, bin.join("gh.exe")).unwrap();
         #[cfg(unix)]
-        std::os::unix::fs::symlink(&node, bin.join("gh")).unwrap();
+        std::os::unix::fs::symlink(node, bin.join("gh")).unwrap();
         let preload = temp.path().join("fake-gh.cjs");
         std::fs::write(&preload,r#"
 const fs=require('node:fs');
@@ -127,6 +136,9 @@ process.stdout.write(data.pages.map(page=>JSON.stringify(page)).join('\n'));proc
     fn cli(&self, args: &[&str]) -> Command {
         let mut command = command(env!("CARGO_BIN_EXE_tkt"));
         let mut path = vec![self.bin.clone()];
+        if self.real_git.is_some() {
+            path.push(crate::support::git_cas_probe().to_owned());
+        }
         path.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap()));
         command
             .current_dir(&self.root)
@@ -187,17 +199,6 @@ process.stdout.write(data.pages.map(page=>JSON.stringify(page)).join('\n'));proc
             .map(|dir| dir.join(name))
             .find(|file| file.is_file());
         assert!(self.real_git.is_some(), "Git fixture infrastructure");
-        let output = command("rustc")
-            .args(["--edition=2021"])
-            .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/support/git_cas_probe.rs"))
-            .arg("-o")
-            .arg(self.bin.join(name))
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "Git CAS probe compilation: {output:?}"
-        );
     }
 }
 fn issue(id: u64, number: u64, state: &str) -> Value {

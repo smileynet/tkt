@@ -181,7 +181,8 @@ export async function verifyNative({ artifacts, out, execute = false, codex = "c
   } finally {
     result.finished = new Date().toISOString();
     try { writeFileSync(join(out, "native-evidence.json"), encode(result)); }
-    finally { rmSync(temporary, { recursive: true, force: true }); }
+    // Codex on Windows can hold its home open briefly after exiting.
+    finally { rmSync(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); }
   }
   return result;
 }

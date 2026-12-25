@@ -10,4 +10,4 @@ full JSON fields and quote escaping against the current product contract. It doe
 not compare implementation output to Python or preserve obsolete output schemas.
 
 Run the maintained gate with `mise run check`. For this fixture regression alone,
-run `cargo test --test integration test_historical_fixture_contract`.
+run `cargo test --test all test_historical_fixture_contract`.

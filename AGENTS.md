@@ -31,6 +31,7 @@ cargo build                    # debug build
 cargo build --release          # release build (stripped, LTO)
 bash tools/install-local.sh  # deploy CLI to ~/.local/bin (shows git hash in --version)
 cargo test                     # all tests
+cargo test --test all note::    # one file, tests/note.rs; list new files in tests/all.rs
 cargo test -- --nocapture      # with output
 cargo clippy                   # lint (must be 0 warnings)
 cargo fmt --check              # format (must produce no diff)

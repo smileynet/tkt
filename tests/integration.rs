@@ -45,9 +45,12 @@ fn git(dir: &Path, args: &[&str]) -> String {
 
 /// Set up a bare remote + clone with a seeded .tickets/ directory.
 fn setup_repo() -> (TempDir, PathBuf) {
+    static TEMPLATE: std::sync::OnceLock<crate::support::Template> = std::sync::OnceLock::new();
     let tmp = TempDir::new().unwrap();
-    let remote = tmp.path().join("remote.git");
-    let clone = tmp.path().join("work");
+    TEMPLATE
+        .get_or_init(|| crate::support::Template::capture(|dir| {
+    let remote = dir.join("remote.git");
+    let clone = dir.join("work");
 
     // Create bare remote
     Command::new("git")
@@ -67,6 +70,12 @@ fn setup_repo() -> (TempDir, PathBuf) {
     git(&clone, &["config", "user.email", "test@test"]);
     git(&clone, &["config", "user.name", "test"]);
     git(&clone, &["config", "core.autocrlf", "false"]);
+    // Git's background upkeep would be a third of the programs these tests start.
+    for repo in [&remote, &clone] {
+        git(repo, &["config", "maintenance.auto", "false"]);
+        git(repo, &["config", "gc.auto", "0"]);
+        git(repo, &["config", "receive.autogc", "false"]);
+    }
 
     // Create .tickets/ with a seed ticket
     std::fs::create_dir_all(clone.join(".tickets")).unwrap();
@@ -79,6 +88,9 @@ fn setup_repo() -> (TempDir, PathBuf) {
     git(&clone, &["commit", "-qm", "seed"]);
     git(&clone, &["push", "-q", "origin", "HEAD:main"]);
 
+        }))
+        .write(tmp.path());
+    let clone = tmp.path().join("work");
     (tmp, clone)
 }
 

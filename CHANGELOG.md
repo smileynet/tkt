@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/plugin install tkt@tkt`
 
 ### Changed
+- Commands that change tickets start fewer Git programs, so they finish sooner on Windows.
 - **Upgrade everyone on a project together.** 0.4.0 cannot read tickets retired with `tkt cancel`: it skips them with a warning and its `validate` fails.
 - `tkt validate --strict` has new checks, so a project that passed with 0.4.0 can now fail. Rerun it before relying on it in scripts.
 - Commands stop on an invalid setting that 0.4.0 accepted, and name the setting, its file and the allowed values.
