@@ -229,12 +229,13 @@ pub fn run(
         domain_bail!("nothing to edit — pass at least one field option");
     }
 
-    let plan_changed = if changed.contains(&"status") {
+    let plan = if changed.contains(&"status") {
         super::sync_plan::update_status(&ctx.repo, id, Status::parse(file.get("status").unwrap())?)?
     } else {
-        false
+        None
     };
-    file.write()?;
+    let plan_changed = plan.is_some();
+    crate::effects::replace_together(plan.into_iter().chain([file.write_effect()]).collect())?;
     let rel_path = ctx.rel_path(&file.path);
     let mut paths = vec![rel_path.as_str()];
     if plan_changed {

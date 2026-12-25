@@ -188,7 +188,7 @@ otherwise; valid rows and successful exit semantics are preserved.
 | `TKT_DEBUG=json` | Debug output as JSON Lines on stderr |
 | `TKT_ASCII=1` | ASCII-only symbols (✓→[ok], ✗→[err], ⚠→[warn]) |
 | `NO_COLOR=1` | Disable ANSI color |
-| `TKT_ADVICE=0` | Disable advisory hints (similar tickets, the batch nudge, branch and anonymous-author notices); `off`/`false` also accepted |
+| `TKT_ADVICE=0` | Disable advisory hints (similar tickets, the batch nudge, reopened tickets that keep an owner, branch and anonymous-author notices); `off`/`false` also accepted |
 | `CREW_ENV` | Filter frontier by env (corp/personal) |
 | `DO_NOT_TRACK=1` | Disable telemetry and update-check requests/cache refresh |
 | `TKT_NO_USER_CONFIG=1` | Skip user config file (for testing — prevents ambient config leaking into child processes) |

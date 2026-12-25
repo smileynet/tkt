@@ -216,6 +216,32 @@ impl Phase<'_> {
     }
 }
 
+/// Replace the files of one change. If a write fails, put the earlier ones back: a plan row
+/// left ahead of its ticket is wrong, and blocks the retry.
+pub fn replace_together(effects: Vec<FileEffect>) -> Result<()> {
+    let mut undo = Vec::new();
+    for effect in effects {
+        let reverse = match &effect {
+            FileEffect::ReplaceSnapshot { path, before, text } => FileEffect::ReplaceSnapshot {
+                path: path.clone(),
+                before: text.clone(),
+                text: before.clone(),
+            },
+            _ => anyhow::bail!("only replacements can be undone together"),
+        };
+        if let Err(error) = FilePlan(vec![effect]).execute(Mode::current()) {
+            for reverse in undo.into_iter().rev() {
+                if let Err(left) = FilePlan(vec![reverse]).execute(Mode::current()) {
+                    eprintln!("  warning: could not put back an earlier change: {left}");
+                }
+            }
+            return Err(error);
+        }
+        undo.push(reverse);
+    }
+    Ok(())
+}
+
 pub fn replace_state(path: &std::path::Path, text: String) -> Result<()> {
     let mut effects = Vec::new();
     if let Some(parent) = path.parent() {
@@ -352,7 +378,7 @@ fn remove_owned(path: &std::path::Path, expected: &str) -> Result<()> {
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
     let staged = path.with_file_name(format!(".tkt-removed-{}-{nonce}", std::process::id()));
-    std::fs::rename(path, &staged).map_err(|e| file_error("stage owned removal", path, e))?;
+    crate::core::rename(path, &staged).map_err(|e| file_error("stage owned removal", path, e))?;
     let actual = read_text(&staged).map_err(|error| {
         DomainError::with_hint(
             error
@@ -517,6 +543,25 @@ mod tests {
         assert!(!source.exists());
         assert_eq!(std::fs::read(destination).unwrap(), b"converted");
         assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn files_replaced_together_go_back_when_a_later_one_fails() {
+        let temp = tempfile::tempdir().unwrap();
+        let (plan, ticket) = (temp.path().join("plan"), temp.path().join("ticket"));
+        std::fs::write(&plan, "row: open").unwrap();
+        std::fs::write(&ticket, "changed meanwhile").unwrap();
+        let change = |ticket_before: &str| {
+            replace_together(vec![
+                FileEffect::write(plan.clone(), Some("row: open".into()), "row: wip".into()),
+                FileEffect::write(ticket.clone(), Some(ticket_before.into()), "wip".into()),
+            ])
+        };
+        assert!(change("open").is_err());
+        assert_eq!(std::fs::read_to_string(&plan).unwrap(), "row: open");
+        change("changed meanwhile").unwrap();
+        assert_eq!(std::fs::read_to_string(&plan).unwrap(), "row: wip");
+        assert_eq!(std::fs::read_to_string(&ticket).unwrap(), "wip");
     }
 
     #[test]

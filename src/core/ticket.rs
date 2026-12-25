@@ -700,11 +700,15 @@ impl TicketFile {
     }
 
     pub fn write_plan(&self) -> crate::effects::FilePlan {
-        crate::effects::FilePlan(vec![crate::effects::FileEffect::ReplaceSnapshot {
+        crate::effects::FilePlan(vec![self.write_effect()])
+    }
+
+    pub fn write_effect(&self) -> crate::effects::FileEffect {
+        crate::effects::FileEffect::ReplaceSnapshot {
             path: self.path.clone(),
             before: self.original.clone(),
             text: self.serialize(),
-        }])
+        }
     }
 }
 

@@ -95,6 +95,29 @@ impl GitTransaction {
             None
         };
 
+        // Publishing would mean undoing the new ticket's commit for a rebase Git then refuses.
+        if let Some(upstream) = upstream.as_ref().filter(|_| {
+            remote
+                && fetch
+                && matches!(crate::effects::Mode::current(), crate::effects::Mode::Apply)
+        }) {
+            let behind = format!("HEAD..{}", upstream.reference);
+            if git::git(&repo, &["rev-list", "-1", &behind]).is_ok_and(|new| !new.is_empty())
+                && git::rebase_blocked(&repo)?
+            {
+                return Err(crate::DomainError::with_hint(
+                    crate::ErrorKind::Conflict,
+                    format!(
+                        "this checkout is behind {} and has uncommitted changes, so a new ticket cannot be pushed",
+                        upstream.reference
+                    ),
+                    "commit or stash them, run `git pull --rebase`, then retry; or use --no-push"
+                        .into(),
+                )
+                .into());
+            }
+        }
+
         Ok(Self {
             repo,
             dir: dir.to_path_buf(),
@@ -161,6 +184,12 @@ impl GitTransaction {
         match self.push_once(None)? {
             PushAttempt::Done(outcome) => Ok(PublishResult::Done(outcome)),
             PushAttempt::Rejected => {
+                if git::rebase_blocked(&self.repo)? {
+                    return Err(git::local_commit_push_error(
+                        &self.repo,
+                        "the remote moved on and uncommitted changes block a rebase; commit or stash them and run `git pull --rebase`",
+                    ));
+                }
                 git::undo_commit(&self.repo)?;
                 git::pull_rebase(
                     &self.repo,

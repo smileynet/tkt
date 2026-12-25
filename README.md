@@ -90,7 +90,7 @@ tkt --version
 ### Upgrading from v0.4.0
 
 Install the new version by any method above. Existing tickets and valid settings are
-kept. Check four things:
+kept. Check five things:
 
 - **Upgrade everyone on a project together.** v0.4.0 cannot read a ticket retired with
   `tkt cancel`. It skips that ticket with a warning, and its `validate` fails.
@@ -100,6 +100,9 @@ kept. Check four things:
 - **Fix any setting tkt now rejects.** v0.4.0 accepted invalid values such as
   `priority.warn_unknown = "maybe"`. Commands now stop and name the setting, its file
   and the values allowed. Edit that file to correct it.
+- **Turn commit hooks back on if you rely on them.** Ticket commits now skip them, so
+  a secret scanner or other pre-commit check no longer runs. To run them, set
+  `hooks = "run"` under `[commit]` in `.tickets/config.toml`.
 - **Replace the old skill** as described next.
 
 Run `tkt init --write` to refresh the tkt section of `AGENTS.md`. Text outside the tkt
@@ -536,7 +539,7 @@ Structured output everywhere: `tkt ready --json`, `tkt query`, `tkt validate --b
 | `CREW_ENV` | Filter frontier by environment (legacy; prefer `machine.capabilities` config for new projects) |
 | `TKT_ASCII=1` | ASCII-only symbols (✓→\[ok\], ✗→\[err\]) |
 | `NO_COLOR=1` | Disable ANSI color |
-| `TKT_ADVICE=0` | Disable advisory hints (similar tickets, the batch nudge, branch and anonymous-author notices) |
+| `TKT_ADVICE=0` | Disable advisory hints (similar tickets, the batch nudge, reopened tickets that keep an owner, branch and anonymous-author notices) |
 | `TKT_DEBUG=1\|true\|log\|file` | Debug output to the local debug log |
 | `TKT_DEBUG=stderr\|human` | Human-readable debug output to stderr |
 | `TKT_DEBUG=json` | Debug output as JSON Lines on stderr |
@@ -566,7 +569,7 @@ skip warnings differ from an empty corpus; exit 0 does not establish corpus heal
 ## Local dashboard
 
 Share the delivery dashboard on an explicit LAN interface with
-`node tools/serve-dashboard.mjs --host 192.168.0.187 --port 8765`.
+`node tools/serve-dashboard.mjs --host YOUR_LAN_ADDRESS --port 8765`.
 See [LAN hosting](docs/dashboard-lan.md) for the address, served-file scope and
 process lifecycle. The default interface is loopback when `--host` is omitted.
 

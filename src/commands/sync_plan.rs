@@ -55,7 +55,11 @@ pub(super) fn plan_status_value(ticket: &Ticket) -> String {
     }
 }
 
-pub(crate) fn update_status(repo: &std::path::Path, id: &str, status: Status) -> Result<bool> {
+pub(crate) fn update_status(
+    repo: &std::path::Path,
+    id: &str,
+    status: Status,
+) -> Result<Option<crate::effects::FileEffect>> {
     let value = if status == Status::Done {
         "✅ done".to_string()
     } else {
@@ -64,19 +68,24 @@ pub(crate) fn update_status(repo: &std::path::Path, id: &str, status: Status) ->
     update_status_cells(repo, &[id], &value)
 }
 
-pub(crate) fn update_cancellation(repo: &std::path::Path, id: &str, reason: &str) -> Result<bool> {
+pub(crate) fn update_cancellation(
+    repo: &std::path::Path,
+    id: &str,
+    reason: &str,
+) -> Result<Option<crate::effects::FileEffect>> {
     update_status_cells(repo, &[id], &format!("cancelled ({reason})"))
 }
 
-/// One write for every id: a second call would find the plan already changed.
+/// The plan edit for a status change, if any, to write together with the tickets.
+/// One edit covers every id: a second would find the plan already changed.
 pub(crate) fn update_status_cells(
     repo: &std::path::Path,
     ids: &[&str],
     value: &str,
-) -> Result<bool> {
+) -> Result<Option<crate::effects::FileEffect>> {
     let path = repo.join("docs/plan.md");
     if !path.is_file() {
-        return Ok(false);
+        return Ok(None);
     }
     if !git::git(
         repo,
@@ -97,15 +106,13 @@ pub(crate) fn update_status_cells(
         rewrite_status_cell(&plan, id, value)
     });
     if updated == text {
-        return Ok(false);
+        return Ok(None);
     }
-    crate::effects::FilePlan(vec![crate::effects::FileEffect::ReplaceSnapshot {
+    Ok(Some(crate::effects::FileEffect::ReplaceSnapshot {
         path,
         before: text,
         text: updated,
-    }])
-    .execute(crate::effects::Mode::current())?;
-    Ok(true)
+    }))
 }
 
 pub(crate) fn rewrite_status_cell(text: &str, id: &str, value: &str) -> String {

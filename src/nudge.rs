@@ -133,7 +133,8 @@ pub(crate) fn still_assigned(id: &str, assignee: &crate::core::AgentId) -> Optio
             "{id} is still assigned to {}, so `ready` hides it from other agents",
             assignee.as_str()
         ),
-        suggested_command: format!("tkt unassign {id}"),
+        // Without --force, only the owner may clear it.
+        suggested_command: format!("tkt unassign {id} --force"),
         disable: "set TKT_ADVICE=0 to silence, or use -q",
     })
 }

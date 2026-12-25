@@ -431,6 +431,22 @@ pub fn push_with_retry(repo: &Path, upstream: &Upstream) -> Result<()> {
     }
 }
 
+/// Whether uncommitted changes to tracked files would make Git refuse `pull_rebase`.
+pub fn rebase_blocked(repo: &Path) -> Result<bool> {
+    let autostash = git(repo, &["config", "--type=bool", "rebase.autoStash"]);
+    Ok(!autostash.is_ok_and(|value| value == "true")
+        && !git(
+            repo,
+            &[
+                "--no-optional-locks",
+                "status",
+                "--porcelain",
+                "--untracked-files=no",
+            ],
+        )?
+        .is_empty())
+}
+
 /// Pull with rebase (quiet).
 pub fn pull_rebase(repo: &Path, upstream: &Upstream) -> Result<()> {
     git(

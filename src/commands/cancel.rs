@@ -159,10 +159,20 @@ pub fn run(
         rewritten.push((dependent.id.as_str(), dependent_file));
     }
 
-    let plan_changed = super::sync_plan::update_cancellation(&ctx.repo, &ticket.id, reason)?;
+    let plan = super::sync_plan::update_cancellation(&ctx.repo, &ticket.id, reason)?;
+    let plan_changed = plan.is_some();
+    crate::effects::replace_together(
+        plan.into_iter()
+            .chain(
+                rewritten
+                    .iter()
+                    .map(|(_, dependent)| dependent.write_effect()),
+            )
+            .chain([file.write_effect()])
+            .collect(),
+    )?;
     let mut paths = Vec::with_capacity(rewrite.len() + 2);
     for (dependent_id, dependent_file) in rewritten {
-        dependent_file.write()?;
         paths.push(ctx.rel_path(&dependent_file.path));
         if !is_quiet() && !is_dry_run() {
             println!(
@@ -172,7 +182,6 @@ pub fn run(
             );
         }
     }
-    file.write()?;
     paths.push(ctx.rel_path(&file.path));
     if plan_changed {
         paths.push("docs/plan.md".to_string());

@@ -123,13 +123,34 @@ pub fn atomic_write(path: &Path, contents: &str) -> anyhow::Result<()> {
         return Err(io_error(path, &e));
     }
 
-    if let Err(e) = std::fs::rename(&tmp_path, path) {
+    if let Err(e) = rename(&tmp_path, path) {
         // Best-effort cleanup of the temp file; report the original cause.
         let _ = std::fs::remove_file(&tmp_path);
         return Err(io_error(path, &e));
     }
 
     Ok(())
+}
+
+/// Rename, waiting out programs that briefly hold a file. Virus scanners and indexers open
+/// files just after they change, and Windows refuses to replace or move them meanwhile.
+pub(crate) fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    const ACCESS_DENIED: i32 = 5;
+    const SHARING_VIOLATION: i32 = 32;
+    let mut wait = std::time::Duration::from_millis(10);
+    loop {
+        match std::fs::rename(from, to) {
+            Err(e)
+                if cfg!(windows)
+                    && matches!(e.raw_os_error(), Some(ACCESS_DENIED | SHARING_VIOLATION))
+                    && wait.as_millis() < 1000 =>
+            {
+                std::thread::sleep(wait);
+                wait *= 2;
+            }
+            result => return result,
+        }
+    }
 }
 
 /// Build the actionable `DomainError { Io }` for a failed ticket write.
@@ -212,6 +233,39 @@ mod tests {
         );
         std::fs::remove_dir_all(dir).unwrap();
     }
+
+    #[test]
+    #[cfg(windows)]
+    fn atomic_write_waits_for_a_briefly_held_file_but_not_forever() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 1;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("ticket.md");
+        std::fs::write(&path, "old").unwrap();
+        let hold = || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(FILE_SHARE_READ)
+                .open(&path)
+                .unwrap()
+        };
+
+        let held = hold();
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            drop(held);
+        });
+        atomic_write(&path, "new").unwrap();
+        release.join().unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+
+        let held = hold();
+        assert!(atomic_write(&path, "refused").is_err());
+        drop(held);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
     #[test]
     #[cfg(windows)]
     fn new_file_publication_errors_keep_the_io_domain_kind() {

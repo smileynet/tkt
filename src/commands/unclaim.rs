@@ -4,7 +4,7 @@ use anyhow::Result;
 
 use super::note::{last_note, with_note};
 use crate::commands::common::{domain_bail, is_dry_run, is_json_output, is_quiet};
-use crate::core::{AgentId, Status, Ticket};
+use crate::core::{AgentId, Status, Ticket, TicketFile};
 use crate::git;
 use crate::mutation::MutationContext;
 
@@ -90,12 +90,15 @@ fn release(ctx: &MutationContext, claims: &[Claim], caller: Option<&AgentId>) ->
         files.push(file);
     }
     let ids: Vec<&str> = claims.iter().map(|c| c.ticket.id.as_str()).collect();
-    if super::sync_plan::update_status_cells(&ctx.repo, &ids, Status::Open.as_str())? {
+    let plan = super::sync_plan::update_status_cells(&ctx.repo, &ids, Status::Open.as_str())?;
+    if plan.is_some() {
         paths.push("docs/plan.md".into());
     }
-    for file in &files {
-        file.write()?;
-    }
+    crate::effects::replace_together(
+        plan.into_iter()
+            .chain(files.iter().map(TicketFile::write_effect))
+            .collect(),
+    )?;
     let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
     ctx.publish(
         &paths,

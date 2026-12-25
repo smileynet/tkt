@@ -72,7 +72,8 @@ named entry, including a symlink, without following it.
 
 These are phase-local checks, not a cross-file transaction or external-editor lock.
 Preparation failures now stop a phase before earlier writes; later I/O failures
-can still leave earlier publications. Ancestor links remain filesystem-resolved.
+can still leave earlier publications. Commands that change a ticket with its plan row,
+or several tickets, use `replace_together`, which puts the earlier files back. Ancestor links remain filesystem-resolved.
 
 Child #261 adds concrete typed dispatcher phases for Git publication/fetch/recovery,
 allocation commit/retry, undo, collision rebase, lifecycle notifications, operation

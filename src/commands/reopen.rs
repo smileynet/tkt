@@ -31,8 +31,9 @@ pub fn run(id: &str) -> Result<i32> {
 
     let mut file = ticket.file.clone();
     file.set_status(Status::Open);
-    let plan_changed = super::sync_plan::update_status(&ctx.repo, &ticket.id, Status::Open)?;
-    file.write()?;
+    let plan = super::sync_plan::update_status(&ctx.repo, &ticket.id, Status::Open)?;
+    let plan_changed = plan.is_some();
+    crate::effects::replace_together(plan.into_iter().chain([file.write_effect()]).collect())?;
     let rel_path = ctx.rel_path(&file.path);
     let mut paths = vec![rel_path.as_str()];
     if plan_changed {

@@ -60,8 +60,9 @@ pub fn run(id: &str, agent: Option<&AgentId>, force: bool) -> Result<i32> {
     if agent.is_some() {
         file.set_assignee(agent);
     }
-    let plan_changed = super::sync_plan::update_status(&ctx.repo, &t.id, Status::InProgress)?;
-    file.write()?;
+    let plan = super::sync_plan::update_status(&ctx.repo, &t.id, Status::InProgress)?;
+    let plan_changed = plan.is_some();
+    crate::effects::replace_together(plan.into_iter().chain([file.write_effect()]).collect())?;
 
     let rel_path = ctx.rel_path(&file.path);
     let mut paths = vec![rel_path.as_str()];

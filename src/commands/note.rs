@@ -5,7 +5,7 @@ use anyhow::Result;
 
 use crate::commands::common::{check_identity, is_dry_run, is_json_output, is_quiet};
 use crate::core::{AgentId, Ticket};
-use crate::effects::{read_text, FileEffect, FilePlan, Mode};
+use crate::effects::{read_text, FileEffect};
 use crate::mutation::MutationContext;
 use crate::{git, DomainError, ErrorKind};
 
@@ -165,7 +165,7 @@ pub fn run(ids: &[String], source: &str, actor: Option<&AgentId>) -> Result<i32>
         paths.push(relative);
     }
     check_identity(&ctx.config, actor)?;
-    FilePlan(effects).execute(Mode::current())?;
+    crate::effects::replace_together(effects)?;
     let names: Vec<&str> = targets.iter().map(|target| target.id.as_str()).collect();
     let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
     ctx.publish(

@@ -132,13 +132,17 @@ fn reopening_a_claimed_ticket_names_the_owner_it_keeps() {
     let reopened = edit("01", "open", &[]);
     let hint = String::from_utf8(reopened.stderr).unwrap();
     assert!(hint.contains("01 is still assigned to codex"), "{hint}");
-    assert!(hint.contains("tkt unassign 01"), "{hint}");
+    assert!(hint.contains("tkt unassign 01 --force"), "{hint}");
     let kept = std::fs::read_to_string(path.join(".tickets/01-test.md")).unwrap();
     assert!(kept.contains("status: open") && kept.contains("assignee: \"codex\""));
 
     let json = rows(&edit("02", "backlog", &["-o", "json"]).stdout);
     assert_eq!(json[0]["hints"][0]["code"], "still-assigned");
-    assert_eq!(json[0]["hints"][0]["suggested_command"], "tkt unassign 02");
+    assert_eq!(
+        json[0]["hints"][0]["suggested_command"],
+        "tkt unassign 02 --force"
+    );
+    ok(path, &["unassign", "02", "--force"], None);
 
     let quiet = edit("03", "open", &["-q"]);
     assert!(quiet.stdout.is_empty() && quiet.stderr.is_empty());

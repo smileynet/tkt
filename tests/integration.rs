@@ -465,6 +465,86 @@ fn test_plan_dirty_rejected_and_absent_unchanged() {
 }
 
 #[test]
+#[cfg(windows)]
+fn a_failed_ticket_write_leaves_the_plan_and_other_tickets_alone() {
+    let (_tmp, clone) = setup_repo();
+    assert_eq!(
+        run_tkt(&clone, &["new", "locked", "--title", "Locked"]).0,
+        0
+    );
+    std::fs::create_dir_all(clone.join("docs")).unwrap();
+    std::fs::write(clone.join("docs/plan.md"), "| 02 | Locked | open |\n").unwrap();
+    git(&clone, &["add", "docs/plan.md"]);
+    git(&clone, &["commit", "-qm", "plan"]);
+    let ticket = clone.join(".tickets/02-locked.md");
+    let lock = |locked: bool| {
+        let mut permissions = std::fs::metadata(&ticket).unwrap().permissions();
+        permissions.set_readonly(locked);
+        std::fs::set_permissions(&ticket, permissions).unwrap();
+    };
+    for args in [
+        vec!["claim", "02"],
+        vec!["note", "01", "02", "--append", "Both or neither"],
+        vec![
+            "cancel",
+            "02",
+            "--reason",
+            "obsolete",
+            "--note",
+            "No longer needed",
+        ],
+    ] {
+        lock(true);
+        let (code, out) = run_tkt(&clone, &args);
+        assert_eq!(code, 2, "{out}");
+        lock(false);
+        assert_eq!(
+            git(&clone, &["status", "--porcelain", "-uno"]),
+            "",
+            "{args:?}"
+        );
+        let (code, out) = run_tkt(&clone, &args);
+        assert_eq!(code, 0, "{out}");
+    }
+}
+
+#[test]
+fn new_keeps_the_ticket_when_uncommitted_work_blocks_the_rebase() {
+    let (tmp, clone) = setup_repo();
+    let other = tmp.path().join("other");
+    git(tmp.path(), &["clone", "-q", "remote.git", "other"]);
+    git(&other, &["config", "user.email", "test@test"]);
+    git(&other, &["config", "user.name", "test"]);
+    git(&clone, &["config", "rebase.autoStash", "false"]);
+    std::fs::write(clone.join("notes.txt"), "one\n").unwrap();
+    git(&clone, &["add", "notes.txt"]);
+    git(&clone, &["commit", "-qm", "notes"]);
+    git(&clone, &["push", "-q"]);
+    git(&other, &["pull", "-q"]);
+    assert_eq!(
+        run_tkt(&other, &["new", "theirs", "--title", "Theirs"]).0,
+        0
+    );
+
+    std::fs::write(clone.join("notes.txt"), "two\n").unwrap();
+    git(&clone, &["add", "notes.txt"]);
+    let head = git(&clone, &["rev-parse", "HEAD"]);
+    let (code, out) = run_tkt(&clone, &["new", "mine", "--title", "Mine"]);
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("uncommitted changes"), "{out}");
+    assert_eq!(git(&clone, &["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        git(&clone, &["status", "--porcelain", "-uno"]),
+        "M  notes.txt"
+    );
+
+    git(&clone, &["commit", "-qm", "two"]);
+    git(&clone, &["pull", "-q", "--rebase"]);
+    let (code, out) = run_tkt(&clone, &["new", "mine", "--title", "Mine"]);
+    assert_eq!(code, 0, "{out}");
+}
+
+#[test]
 fn test_plan_status_mutations() {
     let (_tmp, clone) = setup_repo();
     let (code, out) = run_tkt(&clone, &["new", "planned", "--title", "Planned"]);

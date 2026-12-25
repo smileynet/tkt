@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reserve open tickets for one agent with `tkt assign ID... --to AGENT`, without starting them. `ready` hides them from everyone else. Clear the assignee with `tkt unassign`.
 - `tkt edit --status open` (or `backlog`) on a claimed ticket now says who it is still assigned to, since `ready` hides it from other agents, and how to clear that.
 - Find claims nobody is working on with `tkt unclaim --older-than 24h`. It shows each owner, age and last note, and returns them to open only with `--apply`.
-- A close without proof now shows in the ticket. The Resolution marks each unproven validation criterion with ✗ instead of ✓, `close` lists them in its warning, and `tkt audit` reports them as `unproven-criteria`.
+- A close without proof now shows in the ticket. The Resolution marks each unproven validation criterion with ✗ instead of ✓, `close` lists them in its warning, and `tkt audit` reports them as `unproven-criteria`, or as `low-evidence-closure` when no evidence was given at all.
 - `tkt doctor` names each project push or close setting that is looser than your own, and how to use yours. `tkt init` no longer overrides settings your user config already has.
 - Observe the integration branch alongside the publication upstream. Opt into shared Git reservations for new tickets, batches and imports. Inspect interrupted requests with `tkt allocation` and save unnumbered offline work with `tkt draft`. Check proposed merges for conflicting ticket numbers.
 - Filter the frontier with `tkt ready --priority high` to include high and higher priorities. Tickets without a priority count as medium.
@@ -45,7 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Query exposes every stored frontmatter field and separates unfinished blockers from historical dependencies; ready JSON includes the same pending-blocker field.
 - Query can bypass tag context without changing it and reports when context narrows results.
 - Retire tickets as cancelled with explicit reasons and replacement/dependency handling; reopen them without discarding history.
-- Ticket commits skip commit hooks by default, preserve unrelated staged work, and support invocation-local deferred pushing with actionable push-failure details.
+- Ticket commits preserve unrelated staged work, and support invocation-local deferred pushing with actionable push-failure details.
 - Creation accepts full body text, files or stdin and named body templates; default prompts still trigger unfilled-ticket validation.
 - Claims record optional agent ownership and the frontier hides work assigned to other identities.
 - Configuration can write and unset shared project settings with native typed values and atomic replacement.
@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tkt validate --strict` has new checks, so a project that passed with 0.4.0 can now fail. Rerun it before relying on it in scripts.
 - Commands stop on an invalid setting that 0.4.0 accepted, and name the setting, its file and the allowed values.
 - On Windows, the 0.4.0 skill may be a copied folder, which the cleanup command leaves in place. The upgrade section of the README says which folders to remove.
+- **Breaking:** ticket commits no longer run commit hooks, such as a secret scanner. To run them as 0.4.0 did, set `hooks = "run"` under `[commit]` in `.tickets/config.toml`.
 - **Breaking:** `tkt close --force` past an unmet gate now needs `--resolution` saying why. The ticket records which gates it passed, and `tkt audit` lists it as `forced-closure`.
 - `tkt init --write` now puts a block under 1,500 characters in agent instruction files instead of about 16,000. The full rules are in `tkt manual`. Running it again shortens an existing block, keeps your own text and refreshes a manual you moved to another file.
 - Plugin manifests share a source and declare their skills directory. Workflow skills include Codex metadata and a simplification review before closure. Antigravity gains hook and rule support.
@@ -79,6 +80,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `node tools/deploy.mjs` selects roots so installed Claude/Codex plugins count as the skill copy and refreshes local plugins. Audits identify unowned skill directories and duplicate loading across configured packs. The bash wrapper remains an alternative entry point; no extra deploy step is needed.
 
 ### Fixed
+- On Windows, tkt waits up to about a second when another program, such as a virus scanner, briefly holds a file it is saving. Before, the command failed with "Access is denied".
+- If a ticket cannot be saved, the plan and any other tickets in the same command go back to how they were, so you can retry.
+- `tkt new` and `tkt batch` stop before creating anything when your checkout is behind and has uncommitted changes. Before, the new ticket was created, then deleted when the push failed.
 - `tkt init -q` no longer prints the agent instruction block. `tkt init --agent-only -q` still does.
 - The Windows installer checks its download and stops if the file is damaged or altered. Before, only the macOS and Linux installer did.
 - Release packaging now verifies both bundled hook files against the candidate and rejects missing, duplicate or altered copies.
