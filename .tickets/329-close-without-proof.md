@@ -1,7 +1,7 @@
 ---
 id: "329"
 title: "Make a close without proof easy to see afterwards"
-status: open
+status: in_progress
 blocked_by: []
 priority: high
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "--force past a failed gate is refused without a reason, and the reason is in the Resolution."
   - "audit lists both kinds, and lists nothing for a fully proven close."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 With evidence on `warn`, `tkt close --check-all` ticks every box, prints one warning and records nothing about it. In one project three tickets closed with the owner's notes or their own finish line unmet, and nobody noticed from the ticket.
 
