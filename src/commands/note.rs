@@ -43,6 +43,34 @@ fn nonce() -> u128 {
         .as_nanos()
 }
 
+pub(super) fn with_note(before: &str, actor: &str, text: &str) -> String {
+    let mut after = before.to_string();
+    if !after.ends_with('\n') {
+        after.push('\n');
+    }
+    // Distinguish otherwise identical appends when publication reconciles Git patches.
+    after.push_str(&format!(
+        "\n## Note — {}\n\nBy: {actor}\n\n<!-- tkt-note:v1 {}-{} -->\n",
+        super::close::chrono_date(),
+        std::process::id(),
+        nonce()
+    ));
+    after.push_str(text);
+    if !after.ends_with('\n') {
+        after.push('\n');
+    }
+    after
+}
+
+/// First line of the newest note.
+pub(super) fn last_note(body: &str) -> Option<&str> {
+    let start = body.rfind("<!-- tkt-note:v1 ")?;
+    body[start..]
+        .lines()
+        .skip(1)
+        .find(|line| !line.trim().is_empty())
+}
+
 pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
     crate::core::validate::validate_free_text(id, "id", 256).map_err(input_error)?;
     let text = match source {
@@ -107,21 +135,7 @@ pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
         .into());
     }
     let actor = actor.map(AgentId::as_str).unwrap_or("anonymous");
-    let mut after = before.clone();
-    if !after.ends_with('\n') {
-        after.push('\n');
-    }
-    // Distinguish otherwise identical appends when publication reconciles Git patches.
-    after.push_str(&format!(
-        "\n## Note — {}\n\nBy: {actor}\n\n<!-- tkt-note:v1 {}-{} -->\n",
-        super::close::chrono_date(),
-        std::process::id(),
-        nonce()
-    ));
-    after.push_str(&text);
-    if !after.ends_with('\n') {
-        after.push('\n');
-    }
+    let after = with_note(&before, actor, &text);
     let appended = after.len() - before.len();
     FilePlan(vec![FileEffect::write(path, Some(before), after)]).execute(Mode::current())?;
     ctx.publish(

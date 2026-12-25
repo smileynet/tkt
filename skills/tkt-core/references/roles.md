@@ -54,10 +54,21 @@ tkt --agent codex-worker claim 01
 
 Creation selects eligibility, not ownership. A successful worker claim records
 `assignee: codex-worker` and `in_progress`; the primary should not claim the same
-leaf to signify oversight. There is no `new --assignee` or `edit --assignee`
-shortcut in the current CLI. An anonymous claim of an unowned unrestricted ticket records no assignee.
+leaf to signify oversight. An anonymous claim of an unowned unrestricted ticket records no assignee.
 Parent tickets may provide planning context and computed progress; use separate
 leaf claims and close a parent explicitly only when its own criteria are met.
+
+To give open work to one named worker before it starts, assign it:
+
+```sh
+tkt --agent codex-primary assign 01 02 --to codex-worker
+tkt --agent codex-primary unassign 02 --force
+```
+
+Assignment is not a claim. Status stays `open`, `ready` hides the ticket from every
+other identity, and `codex-worker` still claims it before starting. Use `--agents` when
+any of several workers may take it, and `assign` when one should. Changing a ticket
+assigned to someone other than the caller needs `--force`.
 
 Before closure, the worker runs the project's verification and any required
 independent critic review. The project decides how to retain that review evidence;
@@ -99,6 +110,15 @@ override. It does not make WIP open, finish blockers, supply hardware or grant
 project permission. A forced claim preserves the stored eligibility policy;
 update that policy explicitly rather than assuming the override rewrites it.
 A successful identified claim records the new assignee.
+
+## Release abandoned claims
+
+`tkt unclaim --older-than 24h` lists claims with no claim or note in that time, with
+owner, age and last note. It changes nothing. A long quiet job can still be alive, so
+ask the owner or check its session first. Then run it again with `--apply`, naming the
+tickets if only some are abandoned. Released tickets return to `open` without an
+assignee, and a note records who held them. Workers on long jobs should add a note now
+and then; other edits do not count as activity.
 
 Keep tags and machine capabilities about workstreams and execution resources.
 Do not encode primary/critic/worker scheduling as `requires: [codex]`, a machine

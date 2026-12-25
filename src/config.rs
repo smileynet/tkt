@@ -572,6 +572,16 @@ fn parse_bool(s: &str) -> Option<bool> {
     }
 }
 
+/// A positive whole number of hours or days, such as `24h` or `7d`.
+pub fn parse_hours_or_days(value: &str) -> Result<u64, crate::DomainError> {
+    parse_update_interval(value).ok().flatten().ok_or_else(|| {
+        crate::DomainError::new(
+            crate::ErrorKind::Validation,
+            format!("invalid duration {value:?}: expected whole hours or days (24h, 7d)"),
+        )
+    })
+}
+
 pub fn parse_update_interval(value: &str) -> Result<Option<u64>, crate::DomainError> {
     let seconds = if value == "never" {
         return Ok(None);

@@ -181,6 +181,23 @@ impl MutationContext {
         None
     }
 
+    /// Refuse to change a ticket whose status moved upstream since this checkout.
+    pub fn require_current(&self, ticket: &Ticket) -> Result<()> {
+        match self.remote_status(ticket) {
+            Some(remote) if remote != ticket.status.as_str() => Err(DomainError::new(
+                crate::ErrorKind::Conflict,
+                format!(
+                    "{} is {} locally but {} on remote; refresh and retry",
+                    ticket.id,
+                    ticket.status.as_str(),
+                    remote
+                ),
+            )
+            .into()),
+            _ => Ok(()),
+        }
+    }
+
     /// Stage files, commit, and push (respecting push.enabled). This is the single
     /// push-gated path for existing-ticket mutations.
     pub fn publish(

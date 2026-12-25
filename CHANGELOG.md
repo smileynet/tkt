@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
 
 ### Added
+- Reserve open tickets for one agent with `tkt assign ID... --to AGENT`, without starting them. `ready` hides them from everyone else. Clear the assignee with `tkt unassign`.
+- Find claims nobody is working on with `tkt unclaim --older-than 24h`. It shows each owner, age and last note, and returns them to open only with `--apply`.
 - A close without proof now shows in the ticket. The Resolution marks each unproven validation criterion with ✗ instead of ✓, `close` lists them in its warning, and `tkt audit` reports them as `unproven-criteria`.
 - `tkt close --force` past an unmet gate now needs `--resolution` saying why. The ticket records which gates it passed, and `tkt audit` lists it as `forced-closure`.
 - `tkt init --write` now puts a block under 1,500 characters in agent instruction files instead of about 16,000. The full rules are in `tkt manual`. Running it again shortens an existing block, keeps your own text and refreshes a manual you moved to another file.

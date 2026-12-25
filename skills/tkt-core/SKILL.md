@@ -69,7 +69,8 @@ Create or replace eligibility with mutually exclusive `--agents codex,claude` or
 Claim records the invocation identity as optional `assignee`; ready hides other
 owners and hides owned work when unidentified. `--force` overrides ownership
 checks; anonymous forced claims preserve the recorded owner. This is independent
-of allow/exclude eligibility.
+of allow/exclude eligibility. `assign <id> --to AGENT` reserves open work without
+starting it; `unclaim --older-than 24h` lists idle claims, releasing with `--apply`.
 
 ```
 backlog → open → in_progress → done

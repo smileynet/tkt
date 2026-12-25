@@ -25,6 +25,9 @@ Create or replace eligibility with mutually exclusive `--agents codex,claude` or
 | `tkt new <slug> --title "..." [--tags STREAM]` | Create task (defaults to `open`), assign ID, push |
 | `tkt batch "slug:title" ...` | Create multiple tasks in one push |
 | `tkt claim <id>` | Mark in-progress (push = visible WIP) |
+| `tkt assign <id>... --to AGENT` | Reserve open work for one agent without starting it (`--force` takes over another's) |
+| `tkt unassign <id>...` | Clear the assignee of open work |
+| `tkt unclaim --older-than 24h` | List claims with no claim or note in that time; `--apply` returns them to open |
 | `tkt close <id> --resolution "..."` | Mark done, write resolution |
 | `tkt edit <id> [--title] [--body] [--priority] [--blocked-by] [--status]` | Surgical field/body change; body edits preserve notes |
 | `tkt note <id> --append TEXT\|@FILE\|-` | Append a dated attributable note; lifecycle unchanged |

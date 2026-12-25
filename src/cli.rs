@@ -267,6 +267,36 @@ enum Commands {
         #[arg(long)]
         force: bool,
     },
+    /// Name the agent an open ticket is for, without starting it
+    Assign {
+        #[arg(required = true)]
+        ids: Vec<String>,
+        /// Agent the work is for
+        #[arg(long, value_name = "AGENT", value_parser = crate::core::AgentId::parse)]
+        to: crate::core::AgentId,
+        /// Take over a ticket assigned to someone else, or ignore its eligibility
+        #[arg(long)]
+        force: bool,
+    },
+    /// Clear the assignee of an open ticket
+    Unassign {
+        #[arg(required = true)]
+        ids: Vec<String>,
+        /// Clear a ticket assigned to someone else
+        #[arg(long)]
+        force: bool,
+    },
+    /// List claims nobody has touched for a while; --apply returns them to open
+    Unclaim {
+        /// Only these tickets (default: every claim)
+        ids: Vec<String>,
+        /// Time since the last claim or note, in whole hours or days (24h, 7d)
+        #[arg(long, value_name = "AGE")]
+        older_than: String,
+        /// Release the listed claims
+        #[arg(long)]
+        apply: bool,
+    },
     /// Mark done, append dated Resolution, warn unchecked ACs
     Close {
         id: String,
@@ -716,6 +746,17 @@ pub fn run() -> i32 {
                 drop_edges,
             ),
             Commands::Reopen { id } => crate::commands::reopen::run(&id),
+            Commands::Assign { ids, to, force } => {
+                crate::commands::assign::run(&ids, Some(&to), current_agent.as_ref(), force)
+            }
+            Commands::Unassign { ids, force } => {
+                crate::commands::assign::run(&ids, None, current_agent.as_ref(), force)
+            }
+            Commands::Unclaim {
+                ids,
+                older_than,
+                apply,
+            } => crate::commands::unclaim::run(&ids, &older_than, apply, current_agent.as_ref()),
             Commands::Undo => crate::commands::undo::run(),
             Commands::Note(NoteArgs { id, append }) => {
                 crate::commands::note::run(&id, &append, current_agent.as_ref())
@@ -911,6 +952,9 @@ fn command_name(cmd: &Commands) -> String {
         Commands::Import(..) => "import",
         Commands::Note(..) => "note",
         Commands::Undo => "undo",
+        Commands::Assign { .. } => "assign",
+        Commands::Unassign { .. } => "unassign",
+        Commands::Unclaim { .. } => "unclaim",
         Commands::Manual => "manual",
         Commands::Draft { .. } => "draft",
         Commands::Allocation { .. } => "allocation",
@@ -1240,6 +1284,9 @@ fn notable_flags(cmd: &Commands) -> Vec<&'static str> {
         // Commands with no notable optional flags
         Commands::Claim { .. }
         | Commands::Undo
+        | Commands::Assign { .. }
+        | Commands::Unassign { .. }
+        | Commands::Unclaim { .. }
         | Commands::Blocked
         | Commands::Children { .. }
         | Commands::MoveAc { .. }

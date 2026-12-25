@@ -223,9 +223,13 @@ Claims record the invocation's agent identity as `assignee` when provided.
 Ownership is separate from eligibility: another owner blocks claiming unless
 `--force`, and ready hides other owners (or all owned tickets when unidentified).
 An anonymous forced claim preserves the recorded owner. Query/ready expose ownership.
+Assign open work to one agent before it starts with `tkt assign`. Find claims nobody
+has touched with `tkt unclaim`; it releases them only with `--apply`.
 
 ```bash
 tkt claim 03             # mark in-progress (visible to collaborators)
+tkt assign 04 05 --to codex-worker   # reserve open work for one agent
+tkt unclaim --older-than 24h         # list idle claims; add --apply to release them
 tkt close 03 --note "Deployed to prod"
 # --evidence is repeatable — supply one per validation criterion:
 tkt close 03 --check-all --evidence "unit tests pass" --evidence "deployed to staging" --resolution "Shipped"

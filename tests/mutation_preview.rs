@@ -540,6 +540,9 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
             ],
         ),
         ("claim", &["claim", "01"]),
+        ("assign", &["assign", "01", "--to", "worker"]),
+        ("unassign", &["unassign", "01", "--force"]),
+        ("unclaim", &["unclaim", "--older-than", "1h", "--apply"]),
         (
             "close",
             &[
@@ -635,6 +638,15 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
             }
             "hooks-remove" => assert!(f.cli(&["hooks", "install"]).status.success()),
             "undo" => assert!(f.cli(&["claim", "01"]).status.success()),
+            "unassign" => assert!(f.cli(&["assign", "01", "--to", "worker"]).status.success()),
+            "unclaim" => assert!(Command::new("git")
+                .args(["commit", "-q", "--amend", "--no-edit"])
+                .current_dir(&f.root)
+                .env("DO_NOT_TRACK", "1")
+                .env("GIT_COMMITTER_DATE", "2026-01-01T00:00:00Z")
+                .status()
+                .unwrap()
+                .success()),
             "reopen" => assert!(f
                 .cli(&[
                     "cancel",
@@ -696,8 +708,8 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
                 &["create-no-clobber"]
             }
             "claim" | "close" | "cancel" | "reopen" | "edit" | "note" | "move-ac" | "plan-fix"
-            | "validate-fix" | "lint" | "project-set" | "project-unset" | "context-set"
-            | "native-remove" => &["replace-snapshot"],
+            | "assign" | "unassign" | "unclaim" | "validate-fix" | "lint" | "project-set"
+            | "project-unset" | "context-set" | "native-remove" => &["replace-snapshot"],
             "renumber" => &["relocate-snapshot"],
             "context-clear" => &["unlink-entry"],
             "hooks-remove" | "allocation" => &["remove-owned"],
@@ -719,7 +731,17 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
         }
         if matches!(
             *name,
-            "claim" | "close" | "cancel" | "reopen" | "edit" | "note" | "move-ac" | "renumber"
+            "claim"
+                | "assign"
+                | "unassign"
+                | "unclaim"
+                | "close"
+                | "cancel"
+                | "reopen"
+                | "edit"
+                | "note"
+                | "move-ac"
+                | "renumber"
         ) {
             expected.extend([
                 "publish-existing-ticket",
@@ -781,7 +803,7 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
             "native-check" => "\"installed\":true",
             "native-install" => "\"action\":\"install\"",
             "native-remove" => "\"action\":\"remove\"",
-            "draft" | "allocation" | "note" | "undo" => "\"dry_run\":true",
+            "draft" | "allocation" | "note" | "undo" | "unclaim" => "\"dry_run\":true",
             "doctor" => "--fix is not yet implemented",
             _ => "would",
         };

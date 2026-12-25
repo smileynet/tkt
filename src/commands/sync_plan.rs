@@ -58,14 +58,19 @@ pub(crate) fn update_status(repo: &std::path::Path, id: &str, status: Status) ->
     } else {
         status.as_str().to_string()
     };
-    update_status_cell(repo, id, &value)
+    update_status_cells(repo, &[id], &value)
 }
 
 pub(crate) fn update_cancellation(repo: &std::path::Path, id: &str, reason: &str) -> Result<bool> {
-    update_status_cell(repo, id, &format!("cancelled ({reason})"))
+    update_status_cells(repo, &[id], &format!("cancelled ({reason})"))
 }
 
-fn update_status_cell(repo: &std::path::Path, id: &str, value: &str) -> Result<bool> {
+/// One write for every id: a second call would find the plan already changed.
+pub(crate) fn update_status_cells(
+    repo: &std::path::Path,
+    ids: &[&str],
+    value: &str,
+) -> Result<bool> {
     let path = repo.join("docs/plan.md");
     if !path.is_file() {
         return Ok(false);
@@ -85,7 +90,9 @@ fn update_status_cell(repo: &std::path::Path, id: &str, value: &str) -> Result<b
         domain_bail!(Conflict, "docs/plan.md has uncommitted changes; commit or stash them before changing ticket status");
     }
     let text = std::fs::read_to_string(&path)?;
-    let updated = rewrite_status_cell(&text, id, value);
+    let updated = ids.iter().fold(text.clone(), |plan, id| {
+        rewrite_status_cell(&plan, id, value)
+    });
     if updated == text {
         return Ok(false);
     }

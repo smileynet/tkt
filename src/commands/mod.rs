@@ -1,3 +1,4 @@
+pub mod assign;
 pub mod audit;
 pub mod batch;
 pub mod blocked;
@@ -28,6 +29,7 @@ pub mod renumber;
 pub mod reopen;
 pub mod sync_plan;
 pub mod telemetry;
+pub mod unclaim;
 pub mod undo;
 pub mod validate;
 

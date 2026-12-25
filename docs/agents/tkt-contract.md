@@ -22,6 +22,9 @@ tkt migrate [--from FORMAT] [--detect] [--confirm] # convert foreign ticket sche
 tkt new <slug> --title "..." [--body TEXT|@FILE|- | --template NAME] [--spec S] [--parent ID] [--blocked-by NN,NN] [--priority P] [--env E] [--status S] [--tags T] [--validation VC] [--requires R]
 tkt batch <slug[:title]>... [--template NAME] [--spec S] [--parent ID] [--blocked-by IDS] [--priority P] [--env E] [--status S] [--tags T] [--validation VC] [--requires R]
 tkt claim <id>                                    # status→in_progress, pushed
+tkt assign <id>... --to AGENT [--force]           # reserve open/backlog work; status unchanged
+tkt unassign <id>... [--force]                    # clear the assignee
+tkt unclaim [<id>...] --older-than 24h [--apply]  # list idle claims; --apply returns them to open
 tkt cancel <id> --reason R --note "why" [--by ID] [--repoint|--drop-edges]
 tkt reopen <id>                                   # cancelled→open, keeps history
 tkt close <id> [--note "..."] [--resolution "..."] [--ac N,N] [--check-all] [--force] [--evidence "..." (repeatable: one per validation criterion, or N=text)]
@@ -287,7 +290,7 @@ See [hook configuration, trust and recovery](../lifecycle-hooks.md).
 Optional extension schema #93 is design-only: see [the versioned scalar and migration contract](../extension-schema-design.md). No runtime schema loader, dynamic flags or schema migration command is available. Unknown raw frontmatter continues on the existing surgical-edit/query path; the fixture preview is not executable CLI input.
 
 
-Primary/worker roles are invocation conventions: identify each caller with --agent or TKT_AGENT; use --agents/--exclude-agents for eligibility and let identified claim record assignee. Keep tags for workstreams and requires for all-of declared machine capabilities, never agent roles. Primary oversight is not a second claim; use authorized delegation and required independent review. An explicit coordinated handoff may reopen WIP with edit --status open, update eligibility, then use claim --force to override retained ownership. Force never claims WIP; direct claim does not establish machine/dependency readiness. There is no init --role or new/edit --assignee flag.
+Primary/worker roles are invocation conventions: identify each caller with --agent or TKT_AGENT; use --agents/--exclude-agents for eligibility and let identified claim record assignee. Keep tags for workstreams and requires for all-of declared machine capabilities, never agent roles. Primary oversight is not a second claim; use authorized delegation and required independent review. An explicit coordinated handoff may reopen WIP with edit --status open, update eligibility, then use claim --force to override retained ownership. Force never claims WIP; direct claim does not establish machine/dependency readiness. `assign` reserves open work for one agent without starting it. There is no init --role.
 
 Read the [standalone role and handoff reference](../../skills/tkt-core/references/roles.md) before coordinating primary/workers or ownership overrides.
 
