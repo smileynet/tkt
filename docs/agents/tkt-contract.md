@@ -53,7 +53,8 @@ values, aliases, mutation modes and default output formats. See
 the supported workflow; use `close` for done and obey project close policy.
 Top-level help and normal `init` output point to that inventory. Init recommends
 project instructions and separately installed workflow skills; `--agent-only`
-remains snippet-only and quiet writes omit recommendation chatter.
+remains snippet-only, even with `-q`. `init -q` prints nothing and quiet writes omit
+recommendation chatter.
 
 
 `new` and `batch` print up to five `similar-ticket` hints per new title: tickets in any

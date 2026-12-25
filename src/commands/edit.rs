@@ -4,7 +4,7 @@ use anyhow::Result;
 
 use crate::commands::common::{
     domain_bail, is_dry_run, is_json_output, is_quiet, is_quiet_json, print_quiet_json_success,
-    print_success, slug_from_filename,
+    slug_from_filename, success_msg,
 };
 use crate::core::{self, AcSelection, Env, Priority, Status};
 use crate::mutation::MutationContext;
@@ -143,6 +143,7 @@ pub fn run(
         }
         changed.push("priority");
     }
+    let mut hint = None;
     if let Some(status_val) = status {
         if t.status == Status::Cancelled {
             domain_bail!(
@@ -184,6 +185,12 @@ pub fn run(
                 ),
             )
         })?;
+        if t.status == Status::InProgress && parsed != Status::InProgress {
+            hint = t
+                .assignee
+                .as_ref()
+                .and_then(|owner| crate::nudge::still_assigned(id, owner));
+        }
         file.set_status(parsed);
         changed.push("status");
     }
@@ -254,12 +261,16 @@ pub fn run(
         return Ok(0);
     }
     if !is_quiet() || is_json_output() {
-        print_success(
-            "edited",
-            id,
-            &slug_from_filename(&file.path),
-            &changed.join(", "),
-        );
+        let slug = slug_from_filename(&file.path);
+        let detail = changed.join(", ");
+        let hints: Vec<_> = hint.into_iter().collect();
+        if is_json_output() {
+            let result = format!("edited {} {} ({})", id, slug, detail);
+            crate::cli::emit_json_success_with_hints(&result, &hints);
+        } else {
+            println!("{}", success_msg("edited", id, &slug, &detail));
+            crate::nudge::print(&hints);
+        }
     }
     Ok(0)
 }

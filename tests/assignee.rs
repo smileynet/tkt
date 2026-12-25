@@ -111,6 +111,44 @@ fn claim_assigns_identity_and_rejects_other_owner_unless_forced() {
 }
 
 #[test]
+fn reopening_a_claimed_ticket_names_the_owner_it_keeps() {
+    let dir = repo();
+    let path = dir.path();
+    for id in ["01", "02", "03", "04"] {
+        ticket(path, id, "in_progress", Some("codex"));
+    }
+    ticket(path, "05", "open", Some("codex"));
+    ticket(path, "06", "in_progress", None);
+    let edit = |id: &str, status: &str, extra: &[&str]| {
+        let output = run(
+            path,
+            &[&["edit", id, "--status", status], extra].concat(),
+            None,
+        );
+        assert!(output.status.success());
+        output
+    };
+
+    let reopened = edit("01", "open", &[]);
+    let hint = String::from_utf8(reopened.stderr).unwrap();
+    assert!(hint.contains("01 is still assigned to codex"), "{hint}");
+    assert!(hint.contains("tkt unassign 01"), "{hint}");
+    let kept = std::fs::read_to_string(path.join(".tickets/01-test.md")).unwrap();
+    assert!(kept.contains("status: open") && kept.contains("assignee: \"codex\""));
+
+    let json = rows(&edit("02", "backlog", &["-o", "json"]).stdout);
+    assert_eq!(json[0]["hints"][0]["code"], "still-assigned");
+    assert_eq!(json[0]["hints"][0]["suggested_command"], "tkt unassign 02");
+
+    let quiet = edit("03", "open", &["-q"]);
+    assert!(quiet.stdout.is_empty() && quiet.stderr.is_empty());
+    for (id, status) in [("04", "in_progress"), ("05", "backlog"), ("06", "open")] {
+        let stderr = String::from_utf8(edit(id, status, &[]).stderr).unwrap();
+        assert!(!stderr.contains("still assigned"), "{id}: {stderr}");
+    }
+}
+
+#[test]
 fn ready_and_query_expose_assignee_and_ready_filters_other_owners() {
     let dir = repo();
     let path = dir.path();

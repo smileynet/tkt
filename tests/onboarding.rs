@@ -140,6 +140,9 @@ fn pure_snippet_and_quiet_writes_do_not_gain_setup_chatter() {
     assert!(snippet.contains("tkt capabilities -o json"));
     assert!(!snippet.contains("Agent setup recommendations:"));
     assert!(!dir.path().join(".tickets").exists());
+    assert_eq!(cli(dir.path(), &["init", "--agent-only", "-q"]), snippet);
+    assert!(cli(dir.path(), &["init"]).contains(&snippet));
+    assert_eq!(cli(dir.path(), &["init", "-q"]), "");
     let quiet = cli(dir.path(), &["init", "--write", "-q"]);
     assert!(quiet.is_empty(), "{quiet}");
 }

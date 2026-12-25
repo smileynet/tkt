@@ -1440,6 +1440,25 @@ pub(crate) fn emit_json_success(result: &str) {
     );
 }
 
+/// Emit the success envelope with advisory hints, which never change the exit code.
+pub(crate) fn emit_json_success_with_hints(result: &str, hints: &[crate::nudge::Hint]) {
+    let mut envelope = serde_json::json!({"ok": true, "result": result});
+    if !hints.is_empty() {
+        envelope["hints"] = hints
+            .iter()
+            .map(|h| {
+                serde_json::json!({
+                    "code": h.code,
+                    "message": h.message,
+                    "suggested_command": h.suggested_command,
+                    "disable": h.disable,
+                })
+            })
+            .collect();
+    }
+    println!("{}", crate::mutation::with_branch(envelope));
+}
+
 /// Emit a creation success envelope with its final ticket identity and advisory hints.
 /// Hints are advisory only — presence never changes the exit code.
 pub(crate) fn emit_json_created_with_hints(

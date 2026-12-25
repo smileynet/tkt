@@ -6,7 +6,7 @@ aliases, mutation modes and default output formats.
 
 Top-level `tkt --help` points to that inventory. Normal `tkt init` output also
 recommends `tkt init --write` and separate workflow skill/plugin installation.
-`init --agent-only` keeps its output to the snippet; quiet writes omit setup chatter.
+`init --agent-only` keeps its output to the snippet; `init -q` sets up the project without printing it, and quiet writes omit setup chatter.
 
 ## Agent eligibility
 

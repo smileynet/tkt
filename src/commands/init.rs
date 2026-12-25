@@ -178,8 +178,13 @@ pub fn run(
             println!("  {} updated {} ({})", sym_ok(), file, what);
         }
     } else {
-        // Default: print to stdout
-        if (!writes || !is_dry_run()) && (!is_quiet() || !is_json_output()) {
+        // Under --agent-only the block is the output, so -q keeps it.
+        let show = if agent_only {
+            !is_quiet_json()
+        } else {
+            !is_quiet() && !is_dry_run()
+        };
+        if show {
             print!("{}", block);
         }
     }

@@ -122,6 +122,22 @@ pub fn similar(corpus: &[crate::core::Ticket], title: &str, new_id: &str) -> Vec
         .collect()
 }
 
+/// Someone's claim outlives an edit back to open or backlog, and `ready` then hides the ticket.
+pub(crate) fn still_assigned(id: &str, assignee: &crate::core::AgentId) -> Option<Hint> {
+    if advice_disabled() {
+        return None;
+    }
+    Some(Hint {
+        code: "still-assigned",
+        message: format!(
+            "{id} is still assigned to {}, so `ready` hides it from other agents",
+            assignee.as_str()
+        ),
+        suggested_command: format!("tkt unassign {id}"),
+        disable: "set TKT_ADVICE=0 to silence, or use -q",
+    })
+}
+
 /// Print hints for a person. Several of one kind share their closing lines.
 pub fn print(hints: &[Hint]) {
     for group in hints.chunk_by(|a, b| a.code == b.code) {

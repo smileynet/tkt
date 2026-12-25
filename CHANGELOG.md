@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A project can refuse notes and claims that do not name their author, with `identity.required = true`. It is off by default; an unnamed note or claim then prints how to add a name.
 - Ticket changes made on a branch other than the default now say so, because others will not see them until that branch is merged. JSON results carry the same `branch` details.
 - Reserve open tickets for one agent with `tkt assign ID... --to AGENT`, without starting them. `ready` hides them from everyone else. Clear the assignee with `tkt unassign`.
+- `tkt edit --status open` (or `backlog`) on a claimed ticket now says who it is still assigned to, since `ready` hides it from other agents, and how to clear that.
 - Find claims nobody is working on with `tkt unclaim --older-than 24h`. It shows each owner, age and last note, and returns them to open only with `--apply`.
 - A close without proof now shows in the ticket. The Resolution marks each unproven validation criterion with ✗ instead of ✓, `close` lists them in its warning, and `tkt audit` reports them as `unproven-criteria`.
 - `tkt doctor` names each project push or close setting that is looser than your own, and how to use yours. `tkt init` no longer overrides settings your user config already has.
@@ -78,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `node tools/deploy.mjs` selects roots so installed Claude/Codex plugins count as the skill copy and refreshes local plugins. Audits identify unowned skill directories and duplicate loading across configured packs. The bash wrapper remains an alternative entry point; no extra deploy step is needed.
 
 ### Fixed
+- `tkt init -q` no longer prints the agent instruction block. `tkt init --agent-only -q` still does.
 - The Windows installer checks its download and stops if the file is damaged or altered. Before, only the macOS and Linux installer did.
 - Release packaging now verifies both bundled hook files against the candidate and rejects missing, duplicate or altered copies.
 - Apple Silicon release builds use the macOS 15 image after GitHub retired macOS 14.
