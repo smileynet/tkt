@@ -279,6 +279,9 @@ fn unclaim_releases_only_old_claims_and_only_when_told() {
     );
     ok(path, &["edit", "01", "--priority", "high"], None);
     ok(path, &["claim", "04"], Some("fresh"));
+    let long = "é".repeat(150);
+    ok(path, &["note", "03", "--append", &long], Some("sleeper"));
+    git(path, &["commit", "-q", "--amend", "--no-edit"], long_ago);
 
     let before = head_count(path);
     let preview = ok(path, &["unclaim", "--older-than", "24h"], None);
@@ -288,6 +291,7 @@ fn unclaim_releases_only_old_claims_and_only_when_told() {
         "{preview}"
     );
     assert!(preview.contains("--apply"));
+    assert!(preview.contains(&format!("last note: {}…", "é".repeat(100))));
     assert_eq!(head_count(path), before);
     assert_eq!(field(path, "01", "status"), "in_progress");
 

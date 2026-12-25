@@ -8,6 +8,9 @@ use crate::core::{AgentId, Status, Ticket};
 use crate::git;
 use crate::mutation::MutationContext;
 
+/// Characters of a note shown to a person; JSON carries the whole line.
+const NOTE_WIDTH: usize = 100;
+
 struct Claim<'a> {
     ticket: &'a Ticket,
     owner: &'a str,
@@ -173,7 +176,9 @@ fn report(claims: &[Claim], apply: bool) {
             age(c.idle)
         );
         if let Some(note) = last_note(&c.ticket.body) {
-            println!("      last note: {note}");
+            let short: String = note.chars().take(NOTE_WIDTH).collect();
+            let more = if short.len() < note.len() { "…" } else { "" };
+            println!("      last note: {short}{more}");
         }
     }
     match (claims.len(), released) {

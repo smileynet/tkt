@@ -7,9 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
-
 ### Added
+- Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
 - A plan can list only the next few tickets. Set `plan.partial = true` and `tkt sync-plan` checks and repairs just the rows it has. Without it, `--fix` now says how many rows it is adding when there are more than three.
 - `tkt new` and `tkt batch` name existing tickets with similar titles, including closed ones, so repeats are easier to catch. Nothing is blocked, and `TKT_ADVICE=0` turns it off. Repeats worded differently are not found.
 - Commands find a ticket by its number without the leading zeros, so `tkt claim 1` claims `01`. If two tickets fit, nothing changes and both are named.
@@ -19,10 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reserve open tickets for one agent with `tkt assign ID... --to AGENT`, without starting them. `ready` hides them from everyone else. Clear the assignee with `tkt unassign`.
 - Find claims nobody is working on with `tkt unclaim --older-than 24h`. It shows each owner, age and last note, and returns them to open only with `--apply`.
 - A close without proof now shows in the ticket. The Resolution marks each unproven validation criterion with ✗ instead of ✓, `close` lists them in its warning, and `tkt audit` reports them as `unproven-criteria`.
-- `tkt close --force` past an unmet gate now needs `--resolution` saying why. The ticket records which gates it passed, and `tkt audit` lists it as `forced-closure`.
-- `tkt init --write` now puts a block under 1,500 characters in agent instruction files instead of about 16,000. The full rules are in `tkt manual`. Running it again shortens an existing block, keeps your own text and refreshes a manual you moved to another file.
 - `tkt doctor` names each project push or close setting that is looser than your own, and how to use yours. `tkt init` no longer overrides settings your user config already has.
-- **Planned for 0.6.0, outside the 0.5.0 candidate.** Observe the integration branch alongside the publication upstream. Opt into shared Git reservations for new tickets, batches and imports. Inspect interrupted requests with `tkt allocation` and save unnumbered offline work with `tkt draft`. Check proposed merges for conflicting ticket numbers.
+- Observe the integration branch alongside the publication upstream. Opt into shared Git reservations for new tickets, batches and imports. Inspect interrupted requests with `tkt allocation` and save unnumbered offline work with `tkt draft`. Check proposed merges for conflicting ticket numbers.
 - Filter the frontier with `tkt ready --priority high` to include high and higher priorities. Tickets without a priority count as medium.
 - Search titles and bodies with `query --match`, require every specified exact tag with repeated `--tag`, and select output columns with `--fields`.
 - Replace a ticket body with `edit --body` from text, `@FILE` or stdin (`-`) while preserving notes.
@@ -66,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/plugin install tkt@tkt`
 
 ### Changed
+- **Breaking:** `tkt close --force` past an unmet gate now needs `--resolution` saying why. The ticket records which gates it passed, and `tkt audit` lists it as `forced-closure`.
+- `tkt init --write` now puts a block under 1,500 characters in agent instruction files instead of about 16,000. The full rules are in `tkt manual`. Running it again shortens an existing block, keeps your own text and refreshes a manual you moved to another file.
 - Plugin manifests share a source and declare their skills directory. Workflow skills include Codex metadata and a simplification review before closure. Antigravity gains hook and rule support.
 - Release configuration lives in dist-workspace.toml, with the same targets and installation settings.
 - Closure guidance distinguishes observed checks, attributed reports and user outcomes, and records artifact promotion, cleanup and scoped retention.
