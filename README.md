@@ -293,7 +293,7 @@ tkt validate             # check for cycles, broken refs, contract issues
 tkt validate --fix       # auto-repair fixable problems
 tkt lint                 # normalize frontmatter; backfill missing numeric IDs from filenames
 tkt lint --check         # CI mode: exit 1 if lint needed
-tkt doctor               # full health check
+tkt doctor               # full health check, including project settings looser than yours
 tkt blocked              # show tasks stuck on dependencies
 tkt sync-plan            # report ticket-vs-plan drift (advisory, exit 0)
 tkt sync-plan --check    # CI gate: exit 1 on drift (plan default: docs/plan.md)

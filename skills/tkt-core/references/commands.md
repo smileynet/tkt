@@ -79,7 +79,7 @@ By contrast, `tkt query --priority high` performs exact stored-priority matching
 | `tkt lint` | Normalize frontmatter style and blocked_by refs; backfill missing IDs from valid numeric-prefix filenames when the remaining ticket is valid |
 | `tkt lint --check` | CI mode: exit 1 if anything would change |
 | `tkt lint 03 07` | Lint specific tickets only |
-| `tkt doctor` | Verify current project setup |
+| `tkt doctor` | Verify current project setup; name project push/close settings looser than your user config |
 | `tkt doctor <path>` | Scan all projects, flag issues |
 | `tkt doctor --strict` | Strict mode |
 
@@ -98,7 +98,7 @@ Audit JSON retains its existing `status` and exit-code contract and adds `outcom
 | `tkt telemetry --enable` / `--disable` | Toggle telemetry consent | Opt in/out |
 
 | `tkt capabilities` | JSON feature manifest | Agent/automation discovery |
-| `tkt init` | Initialize `.tickets/` and deploy agent integration files | New project setup |
+| `tkt init` | Initialize `.tickets/` and deploy agent integration files; leave out settings your user config already sets | New project setup |
 | `tkt init --write` | Write agent snippet into AGENTS.md using markers | Embedding instructions |
 | `tkt init --write FILE` | Write snippet to a specific file | Custom agent file |
 | `tkt init --agent-only` | Output agent snippet only (skip dir/config creation) | Existing projects |

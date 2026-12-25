@@ -85,6 +85,18 @@ fn run_single_project(strict: bool) -> Result<i32> {
         );
     }
 
+    // Informational: a project may loosen a user's setting on purpose.
+    for setting in crate::config::ProjectConfig::looser_than_user(&tickets_dir) {
+        println!(
+            "  {} {} = {} in .tickets/config.toml is looser than your own {} — to use yours: tkt config --project --unset {}",
+            sym_warn(),
+            setting.key,
+            setting.project,
+            setting.user,
+            setting.key
+        );
+    }
+
     // Check 5: remote configured
     match crate::git::has_remote(&root) {
         Ok(true) => println!("  {} remote configured", sym_ok()),

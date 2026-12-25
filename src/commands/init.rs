@@ -434,13 +434,34 @@ Explicit recovery: tkt --dry-run undo then tkt undo reverts only a clean HEAD ne
 Global --dry-run writes nothing, including Git refs, locks, cadence and diagnostic caches. Remote-backed previews use cached refs; final remote-dependent allocation/publication remains unresolved.
 "#;
 
-const DEFAULT_CONFIG: &str = r#"[push]
-enabled = true
+const DEFAULT_CONFIG: &[(&str, &str, &str)] = &[
+    ("push", "enabled", "true"),
+    ("close", "require_validation_criteria", "false"),
+    ("close", "require_validation_evidence", "\"warn\""),
+];
 
-[close]
-require_validation_criteria = false
-require_validation_evidence = "warn"
-"#;
+/// A project value beats the user's, so write only what the user has not chosen.
+fn default_config(user: &std::collections::BTreeMap<String, String>) -> String {
+    let mut text = String::new();
+    let mut current = "";
+    for (section, key, value) in DEFAULT_CONFIG {
+        if *section != current {
+            if !text.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(&format!("[{section}]\n"));
+            current = section;
+        }
+        if user.contains_key(&format!("{section}.{key}")) {
+            text.push_str(&format!(
+                "# {key}: each user's own config decides. Set it here to choose for everyone.\n"
+            ));
+        } else {
+            text.push_str(&format!("{key} = {value}\n"));
+        }
+    }
+    text
+}
 
 // --- Entry point ---
 
@@ -535,7 +556,7 @@ fn bootstrap_project(repo_root: &std::path::Path) -> Result<()> {
         FilePlan(vec![FileEffect::write(
             config_path,
             None,
-            DEFAULT_CONFIG.into(),
+            default_config(&crate::config::user_values()),
         )])
         .execute(Mode::current())?;
         if !is_quiet() && !is_dry_run() {

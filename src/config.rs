@@ -196,6 +196,12 @@ impl ProjectConfig {
         cfg
     }
 
+    /// Project settings that ask less of the user than their own config does.
+    pub fn looser_than_user(tickets_dir: &Path) -> Vec<LooserSetting> {
+        let project = read_sectioned_config(&tickets_dir.join("config.toml")).unwrap_or_default();
+        looser_settings(&project, &user_values())
+    }
+
     pub fn ready_capabilities(&self) -> Vec<String> {
         let legacy_env = std::env::var("CREW_ENV")
             .ok()
@@ -332,6 +338,60 @@ impl ProjectConfig {
             ),
         ))
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LooserSetting {
+    pub key: &'static str,
+    pub project: String,
+    pub user: String,
+}
+
+/// The user's own config, or nothing when TKT_NO_USER_CONFIG=1.
+pub fn user_values() -> BTreeMap<String, String> {
+    if std::env::var("TKT_NO_USER_CONFIG").as_deref() == Ok("1") {
+        return BTreeMap::new();
+    }
+    config_file_path()
+        .and_then(|path| read_sectioned_config(&path))
+        .unwrap_or_default()
+}
+
+/// Higher asks more of the user. None for unordered keys and invalid values,
+/// which config validation reports.
+fn strictness(key: &str, value: &str) -> Option<u8> {
+    let mut cfg = ProjectConfig::default();
+    apply_value(&mut cfg, key, value).ok()?;
+    Some(match key {
+        "push.enabled" => u8::from(!cfg.push_enabled),
+        "close.allow_force" => u8::from(!cfg.close_allow_force),
+        "close.require_resolution" => u8::from(cfg.close_require_resolution),
+        "close.require_checked_acs" => u8::from(cfg.close_require_checked_acs),
+        "close.require_validation_criteria" => u8::from(cfg.close_require_validation_criteria),
+        "close.require_validation_evidence" => match cfg.close_require_validation_evidence {
+            EvidencePolicy::Disabled => 0,
+            EvidencePolicy::Warn => 1,
+            EvidencePolicy::Required => 2,
+        },
+        _ => return None,
+    })
+}
+
+fn looser_settings(
+    project: &BTreeMap<String, String>,
+    user: &BTreeMap<String, String>,
+) -> Vec<LooserSetting> {
+    PROJECT_KEYS
+        .iter()
+        .filter_map(|&(key, _)| {
+            let (ours, theirs) = (project.get(key)?, user.get(key)?);
+            (strictness(key, ours)? < strictness(key, theirs)?).then(|| LooserSetting {
+                key,
+                project: ours.clone(),
+                user: theirs.clone(),
+            })
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -1009,6 +1069,38 @@ mod tests {
         assert_eq!(default_for("debug.format"), "log");
         assert_eq!(default_for("close.allow_force"), "true");
         assert_eq!(default_for("unknown"), "");
+    }
+
+    #[test]
+    fn looser_settings_respects_each_keys_direction() {
+        let map = |pairs: &[(&str, &str)]| {
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect::<BTreeMap<_, _>>()
+        };
+        let user = map(&[
+            ("push.enabled", "false"),
+            ("close.require_validation_evidence", "true"),
+            ("close.allow_force", "true"),
+            ("ready.default_env", "home"),
+        ]);
+        let project = map(&[
+            ("push.enabled", "true"),
+            ("close.require_validation_evidence", "warn"),
+            ("close.allow_force", "false"),
+            ("ready.default_env", "work"),
+        ]);
+        let keys = |found: Vec<LooserSetting>| found.iter().map(|s| s.key).collect::<Vec<_>>();
+        assert_eq!(
+            keys(looser_settings(&project, &user)),
+            ["close.require_validation_evidence", "push.enabled"]
+        );
+        assert_eq!(
+            keys(looser_settings(&user, &project)),
+            ["close.allow_force"]
+        );
+        assert!(looser_settings(&project, &BTreeMap::new()).is_empty());
     }
 
     #[test]

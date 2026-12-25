@@ -214,3 +214,38 @@ fn detached_head_project_write_warns_without_committing() {
         .unwrap();
     assert_eq!(String::from_utf8(head_after.stdout).unwrap(), head_before);
 }
+
+#[test]
+fn init_leaves_user_choices_in_effect_and_doctor_names_looser_projects() {
+    let fixture = fixture();
+    let user = fixture.user_config.join("tkt/config.toml");
+    std::fs::create_dir_all(user.parent().unwrap()).unwrap();
+    std::fs::write(
+        &user,
+        "[push]\nenabled = false\n\n[close]\nrequire_validation_evidence = true\n",
+    )
+    .unwrap();
+
+    assert!(cli(&fixture, &["init"]).status.success());
+    let path = fixture.repo.join(".tickets/config.toml");
+    let written = std::fs::read_to_string(&path).unwrap();
+    assert!(written.contains("\nrequire_validation_criteria = false\n"));
+    for key in ["push.enabled", "close.require_validation_evidence"] {
+        let shown = String::from_utf8(cli(&fixture, &["config", "--show"]).stdout).unwrap();
+        let line = shown.lines().find(|line| line.starts_with(key)).unwrap();
+        assert!(line.contains("(user)"), "{line}\n{written}");
+    }
+    let doctor = String::from_utf8(cli(&fixture, &["doctor"]).stdout).unwrap();
+    assert!(!doctor.contains("looser"), "{doctor}");
+
+    let loose =
+        "[push]\nenabled = true\n\n[close]\nrequire_validation_evidence = \"warn\"\nallow_force = false\n";
+    std::fs::write(&path, loose).unwrap();
+    let output = cli(&fixture, &["doctor"]);
+    assert!(output.status.success(), "{output:?}");
+    let doctor = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(doctor.matches("looser").count(), 2, "{doctor}");
+    assert!(doctor.contains("tkt config --project --unset push.enabled"));
+    assert!(doctor.contains("--unset close.require_validation_evidence"));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), loose);
+}
