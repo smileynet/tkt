@@ -1,7 +1,7 @@
 ---
 id: "334"
 title: "Release claims that nobody is working on"
-status: open
+status: in_progress
 blocked_by: []
 priority: medium
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "Releasing returns the ticket to open, clears the assignee and records the previous owner."
   - "A claim newer than the limit is untouched."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 Five tickets stayed claimed for 9 to 30 hours with nobody on them. `tkt audit` can show old work in progress, but each one had to be reopened by hand.
 
