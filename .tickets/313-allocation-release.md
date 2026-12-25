@@ -138,3 +138,16 @@ tkt 0.6.0 is staged, 2026-12-25. Nothing is published; that needs the owner's wo
 - It replaces bb30159, which had serde_json 1.0.151 with three published advisories.
 - The staged check and the publishing dry run passed on Linux from a fresh clone. They need a newer gh than 2.89; 2.105 works.
 - Not tested: reservations against GitHub itself, the real download address, Linux arm64, the Kimi app.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 61532-1798235677634875700 -->
+Publishing check, 2026-12-25. Nothing was published.
+
+- Done, on the owner's word: immutable releases are on for smileynet/tkt.
+- Missing: the CARGO_REGISTRY_TOKEN repository secret. The repository has no secrets. crates.io has tkt up to 0.4.0, owned by smileynet.
+- Blocker in the staged candidate 5da6c48: publish.yml checks the immutable-releases setting with github.token. GitHub's permission list requires Administration read for that endpoint, which a workflow token cannot be granted, so the run should stop before it pushes anything. This is read from the code and GitHub's list, not seen in a run. The dry run does not reach this check.
+- The fix changes the candidate, so 0.6.0 needs a new draft and staging.
+- Also unproven in a real run: release-github.mjs needs permissions.push from the repository endpoint with the same token.
