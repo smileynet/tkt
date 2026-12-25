@@ -1,13 +1,14 @@
 ---
 id: "322"
 title: "Restore Windows debug startup for version and capability checks"
-status: open
+status: in_progress
 blocked_by: []
 validation_criteria:
   - "Reproduce or bound the Windows debug startup failure under ordinary stack settings."
   - "Verify fresh debug and optimized version, help and capability output and compare command schemas."
   - "Add regression coverage and run the full project gate with evidence."
 tags: ["stream:quality", "kind:bug", "triage:ready-for-agent"]
+assignee: "claude"
 ---
 ## What to build
 

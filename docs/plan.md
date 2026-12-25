@@ -52,7 +52,7 @@ The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation
 | 319 | [Require current evidence and distinguish retirement](../.tickets/319-evidence-safe-completion.md) | ✅ done |
 | 320 | [Preserve scope in session summaries](../.tickets/320-session-context-fidelity.md) | ✅ done |
 | 321 | [Qualify standalone and combined workflows](../.tickets/321-qualify-workflow-pack.md) | ✅ done |
-| 322 | [Restore Windows debug startup for CLI checks](../.tickets/322-windows-debug-startup.md) | open |
+| 322 | [Restore Windows debug startup for CLI checks](../.tickets/322-windows-debug-startup.md) | in_progress |
 | 323 | [Clear the reservation upstream lint](../.tickets/323-reservation-clippy.md) | open |
 
 ## Graph reading
