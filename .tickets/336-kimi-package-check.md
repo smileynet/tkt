@@ -1,0 +1,14 @@
+---
+id: "336"
+title: "Check the tkt Kimi package with its validator"
+status: backlog
+blocked_by: []
+validation_criteria:
+  - "The Kimi validator passes on the released tkt Kimi archive, with its version recorded."
+tags: ["stream:tooling"]
+---
+Owner decision, 2026-12-25: defer the Kimi harness until after 0.6.0.
+
+The 0.6.0 Kimi archive is built and its checksum matches, but its package check has not run. It needs validate_plugin.py from Kimi's plugin-builder, passed as --kimi to tools/release-native.mjs. That file was not found on the Windows PC.
+
+Related: 269 (update behavior), 270 (installation beyond macOS), 313 (0.6.0 release).
