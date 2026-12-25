@@ -2,7 +2,7 @@
 id: "313"
 title: "Verify allocation rollout and release tkt 0.6.0"
 status: open
-blocked_by: ["312", "302"]
+blocked_by: ["312"]
 validation_criteria:
   - "Verify concurrency and installation, then stage and publish after the predecessor and all gates pass."
 tags: ["stream:tooling", "kind:enhancement"]

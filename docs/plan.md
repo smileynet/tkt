@@ -26,7 +26,7 @@ staging and the final audit must pass first. The release excludes #90, #147,
 | 305 | Verify the crate runtime assets against source | ✅ done |
 | 300 | Verify refreshed candidate and compatibility | in_progress |
 | 301 | Audit and stage reviewed artifacts | open |
-| 302 | Publish and verify release channels | open |
+| 302 | Publish and verify release channels | cancelled (superseded) |
 
 ## Follow-up outside 0.5.0
 
