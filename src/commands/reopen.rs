@@ -68,7 +68,9 @@ pub fn run(id: &str) -> Result<i32> {
         if crate::commands::common::is_json_output() {
             println!(
                 "{}",
-                serde_json::json!({"ok":true,"result":format!("reopened {}",ticket.id),"features":features})
+                crate::mutation::with_branch(
+                    serde_json::json!({"ok":true,"result":format!("reopened {}",ticket.id),"features":features})
+                )
             );
             return Ok(0);
         }

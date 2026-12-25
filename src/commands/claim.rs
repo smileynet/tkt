@@ -96,7 +96,9 @@ pub fn run(id: &str, agent: Option<&AgentId>, force: bool) -> Result<i32> {
             );
             println!(
                 "{}",
-                serde_json::json!({"ok":true,"result":result,"features":features})
+                crate::mutation::with_branch(
+                    serde_json::json!({"ok":true,"result":result,"features":features})
+                )
             );
             return Ok(0);
         }

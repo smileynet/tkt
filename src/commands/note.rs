@@ -147,7 +147,9 @@ pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
     if is_json_output() {
         println!(
             "{}",
-            serde_json::json!({"ok":true,"operation":"note","id":current.id,"actor":actor,"appended_bytes":appended,"dry_run":is_dry_run()})
+            crate::mutation::with_branch(
+                serde_json::json!({"ok":true,"operation":"note","id":current.id,"actor":actor,"appended_bytes":appended,"dry_run":is_dry_run()})
+            )
         );
     } else if !is_quiet() {
         println!(

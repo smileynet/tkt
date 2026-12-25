@@ -79,7 +79,9 @@ pub fn run(
     if is_json_output() {
         println!(
             "{}",
-            serde_json::json!({"ok": true, "result": result, "ids": names, "assignee": to.map(AgentId::as_str), "dry_run": is_dry_run()})
+            crate::mutation::with_branch(
+                serde_json::json!({"ok": true, "result": result, "ids": names, "assignee": to.map(AgentId::as_str), "dry_run": is_dry_run()})
+            )
         );
     } else if !is_quiet() {
         println!("{} {result}", crate::color::sym_ok());

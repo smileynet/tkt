@@ -56,6 +56,12 @@ project instructions and separately installed workflow skills; `--agent-only`
 remains snippet-only and quiet writes omit recommendation chatter.
 
 
+Changes to existing tickets committed off the default branch warn once on stderr and add
+`branch: {name, default}` to JSON results. They never block. Nothing is added when the
+commit publishes to the default branch, or when no default is known: no cached
+`<remote>/HEAD`, or a local-only repository without exactly one of `main`/`master`.
+`TKT_ADVICE=0` turns this off.
+
 <a id="rule-11"></a>
 
 ### Global flags

@@ -161,6 +161,53 @@ pub fn current_branch(repo: &Path) -> Result<String> {
     git(repo, &["branch", "--show-current"])
 }
 
+/// The current and default branch names when a commit made now stays off the
+/// default branch. None when it lands there, or when no default is known.
+pub fn off_default_branch(repo: &Path, target: Option<&Upstream>) -> Option<(String, String)> {
+    let current = current_branch(repo).ok().filter(|name| !name.is_empty())?;
+    let remotes: Vec<String> = git(repo, &["remote"])
+        .ok()?
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let default = if remotes.is_empty() {
+        let common = git(
+            repo,
+            &[
+                "for-each-ref",
+                "--format=%(refname:short)",
+                "refs/heads/main",
+                "refs/heads/master",
+            ],
+        )
+        .ok()?;
+        // With both, or neither, nothing says which one is the default.
+        let mut names = common.lines();
+        let only = names.next()?.to_owned();
+        if names.next().is_some() {
+            return None;
+        }
+        only
+    } else {
+        let remote = selected_remote(repo, &remotes).ok()?;
+        let head = git(
+            repo,
+            &[
+                "symbolic-ref",
+                "--quiet",
+                "--short",
+                &format!("refs/remotes/{remote}/HEAD"),
+            ],
+        )
+        .ok()?;
+        if target.is_some_and(|upstream| upstream.reference == head) {
+            return None;
+        }
+        head.strip_prefix(&format!("{remote}/"))?.to_owned()
+    };
+    (current != default).then_some((current, default))
+}
+
 /// Fetch the selected remote (quiet).
 pub fn fetch(repo: &Path, upstream: &Upstream) -> Result<()> {
     let outcome = crate::effects::Phase::RemoteRefresh(RemoteRefreshPlan { repo, upstream })

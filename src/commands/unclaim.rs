@@ -155,7 +155,9 @@ fn report(claims: &[Claim], apply: bool) {
             .collect();
         println!(
             "{}",
-            serde_json::json!({"ok": true, "released": released, "dry_run": is_dry_run(), "claims": rows})
+            crate::mutation::with_branch(
+                serde_json::json!({"ok": true, "released": released, "dry_run": is_dry_run(), "claims": rows})
+            )
         );
         return;
     }

@@ -23,6 +23,17 @@ pub struct MutationContext {
     pub feature_head: std::cell::OnceCell<String>,
 }
 
+/// Set once this invocation's commit stays off the default branch.
+static OFF_DEFAULT: std::sync::OnceLock<(String, String)> = std::sync::OnceLock::new();
+
+/// Add the branch to a JSON result when others cannot see the change yet.
+pub(crate) fn with_branch(mut result: serde_json::Value) -> serde_json::Value {
+    if let Some((name, default)) = OFF_DEFAULT.get() {
+        result["branch"] = serde_json::json!({"name": name, "default": default});
+    }
+    result
+}
+
 pub struct CommitExpectation<'a> {
     pub parent: &'a str,
     pub tree: &'a str,
@@ -214,8 +225,21 @@ impl MutationContext {
             expected,
             event,
         })
-        .execute(crate::effects::Mode::current())
-        .map(drop)
+        .execute(crate::effects::Mode::current())?;
+        if matches!(crate::effects::Mode::current(), crate::effects::Mode::Apply)
+            && !crate::nudge::advice_disabled()
+        {
+            if let Some((name, default)) =
+                git::off_default_branch(&self.repo, self.upstream.as_ref())
+            {
+                eprintln!(
+                    "  {} committed on {name}, not {default}: others will not see it until {name} is merged",
+                    crate::color::sym_warn()
+                );
+                let _ = OFF_DEFAULT.set((name, default));
+            }
+        }
+        Ok(())
     }
 
     /// Compute a relative path from repo root, normalized to forward slashes.

@@ -1432,7 +1432,10 @@ pub(crate) fn json_escape(s: &str) -> String {
 
 /// Emit a structured JSON success envelope to stdout.
 pub(crate) fn emit_json_success(result: &str) {
-    println!("{{\"ok\":true,\"result\":{}}}", json_escape(result));
+    println!(
+        "{}",
+        crate::mutation::with_branch(serde_json::json!({"ok": true, "result": result}))
+    );
 }
 
 /// Emit a creation success envelope with its final ticket identity and advisory hints.
