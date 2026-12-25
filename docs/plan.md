@@ -318,3 +318,5 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 325 | Report local-only publication accurately in ticket previews | ✅ done |
 | 336 | Check the tkt Kimi package with its validator | backlog |
 | 337 | Say when reopening a ticket leaves it assigned | ✅ done |
+| 338 | Name the right commit when a push conflict stops a rebase | backlog |
+| 339 | Say when an edit changes nothing | backlog |
