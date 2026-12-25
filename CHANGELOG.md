@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 - Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
 - A plan can list only the next few tickets. Set `plan.partial = true` and `tkt sync-plan` checks and repairs just the rows it has. Without it, `--fix` now says how many rows it is adding when there are more than three.
@@ -266,7 +268,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local-only telemetry: opt-in JSONL recording, never leaves your machine
 - Debug mode: `TKT_DEBUG=1|json` for real-time diagnostics to stderr
 
-[Unreleased]: https://github.com/smileynet/tkt/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/smileynet/tkt/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/smileynet/tkt/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/smileynet/tkt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/smileynet/tkt/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/smileynet/tkt/compare/v0.2.0...v0.2.1
