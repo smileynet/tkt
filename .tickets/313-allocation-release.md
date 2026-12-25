@@ -65,3 +65,10 @@ Hosted build: https://github.com/smileynet/tkt/actions/runs/51824468314 attempt 
 Installers, served locally into throwaway homes: install, reinstall, TKT_INSTALL_DIR, TKT_UNMANAGED_INSTALL and a missing download behaved correctly in PowerShell 5 and 7 (b8f2248 files; the f00fedf script is identical) and in WSL Ubuntu x64 (f00fedf files). PATH setup was tested in a real Linux login shell and, on Windows, with a copy of the script pointed at a stand-in registry key.
 Gap: tkt-installer.ps1 (cargo-dist 0.32.0) has no checksum check. It installed a deliberately altered zip and exited 0; the shell installer refused an altered archive. The owner has not yet decided whether this blocks 0.6.0.
 Still open: feat retest on f00fedf, Kimi package check, macOS and Linux arm64 runs, native plugin checks off Windows, the real download address, carrier audit, reservation rollout checks, staging, publication.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 61968-1798221568660494000 -->
+2026-12-25: the feat session reports its retest of f00fedf (exe sha256 bd64d1ea01d78d60ef9d0ea2370e374efcd76f61122b07d33881af4990c6a987) passed on Windows x64: tests/paired.py with the installed feat 0.7.1, the live tracker test with a feat 0.8.0 build, and feat 0.8.0 reading a cancelled ticket. Not covered: paired.py with feat 0.8.0 (needs it installed, after this release), macOS, Linux, and the optional Rack Shift part.
