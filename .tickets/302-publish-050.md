@@ -2,7 +2,7 @@
 id: "302"
 title: "Publish and verify tkt 0.5.0"
 status: cancelled
-blocked_by: ["301"]
+blocked_by: []
 validation_criteria:
   - "After approved staging, verify tag, crates.io, GitHub assets, stable promotion and installation from published channels."
 tags: ["stream:tooling"]
