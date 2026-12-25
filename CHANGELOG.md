@@ -83,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - On Windows, tkt waits up to about a second when another program, such as a virus scanner, briefly holds a file it is saving or removing. Before, the command failed with "Access is denied".
+- The bundled `serde_json` is now 1.0.157, which fixes three published security advisories.
 - If a ticket cannot be saved, the plan and any other tickets in the same command go back to how they were, so you can retry.
 - `tkt new` and `tkt batch` stop before creating anything when your checkout is behind and has uncommitted changes. Before, the new ticket was created, then deleted when the push failed.
 - `tkt init -q` no longer prints the agent instruction block. `tkt init --agent-only -q` still does.

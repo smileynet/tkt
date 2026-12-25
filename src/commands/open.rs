@@ -14,7 +14,7 @@ use crate::{DomainError, ErrorKind};
 
 // Control characters stay out: a ticket's text reaches the terminal and the launcher.
 static RE_URL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"(?i)\bhttps?://[^\s[:cntrl:]<>"'`|\\\[\]{}]+"#).unwrap());
+    LazyLock::new(|| Regex::new(r#"(?i)\bhttps?://[^\s\p{Cc}\p{Cf}<>"'`|\\\[\]{}]+"#).unwrap());
 
 /// Web links in body order, without the punctuation that ends a sentence or Markdown link.
 fn urls(body: &str) -> Vec<&str> {

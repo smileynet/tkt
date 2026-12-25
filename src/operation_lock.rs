@@ -121,7 +121,12 @@ impl OperationLock {
                 .read_to_end(&mut actual)
         });
         if read.is_ok() && actual == self.token {
-            let _ = std::fs::remove_file(&self.path);
+            if let Err(error) = crate::core::remove_file(&self.path) {
+                eprintln!(
+                    "warning: cannot remove lock {}: {error}; delete it before the next command",
+                    self.path.display()
+                );
+            }
         }
     }
 }
@@ -129,6 +134,32 @@ impl OperationLock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A leftover marker makes every later allocation fail until someone deletes it.
+    #[cfg(windows)]
+    #[test]
+    fn release_waits_for_a_program_that_briefly_holds_the_marker() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const SHARE_READ_ONLY: u32 = 1;
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("tkt-fixture.lock");
+        std::fs::write(&path, "token").unwrap();
+        let held = OpenOptions::new()
+            .read(true)
+            .share_mode(SHARE_READ_ONLY)
+            .open(&path)
+            .unwrap();
+        let holder = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            drop(held);
+        });
+        drop(OperationLock {
+            path: path.clone(),
+            token: b"token".to_vec(),
+        });
+        holder.join().unwrap();
+        assert!(!path.exists());
+    }
 
     #[test]
     fn release_phase_runs_on_error_and_preserves_a_foreign_marker() {

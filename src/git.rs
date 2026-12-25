@@ -517,7 +517,12 @@ pub fn undo_commit(repo: &Path) -> Result<()> {
     for file in added.lines() {
         if file.starts_with(".tickets/") {
             let path = repo.join(file);
-            let _ = std::fs::remove_file(&path);
+            match crate::core::remove_file(&path) {
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                    eprintln!("warning: cannot remove {}: {error}", path.display());
+                }
+                _ => {}
+            }
         }
     }
     // Restore modified files to their pre-commit state

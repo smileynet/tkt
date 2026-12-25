@@ -67,6 +67,26 @@ fn lists_and_previews_links_without_opening_them() {
     assert!(json["opened"].is_null());
 }
 
+/// Invisible and text-reversing characters can make a link look like it goes elsewhere.
+#[test]
+fn links_stop_at_control_and_invisible_characters() {
+    let temp = repo();
+    let path = temp.path().join(".tickets/02-t.md");
+    let ticket = std::fs::read_to_string(&path).unwrap();
+    for hidden in ['\u{9b}', '\u{200b}', '\u{202e}'] {
+        let link = format!("https://example.com/a{hidden}b");
+        std::fs::write(&path, ticket.replace("file:///etc/passwd", &link)).unwrap();
+        let (code, out, err) = text(
+            &tkt(temp.path())
+                .args(["open", "2", "--list"])
+                .output()
+                .unwrap(),
+        );
+        assert_eq!(code, Some(0), "{err}");
+        assert_eq!(out, "1. https://example.com/a\n");
+    }
+}
+
 #[test]
 fn reports_a_missing_ticket_and_a_ticket_without_links() {
     let temp = repo();
