@@ -474,7 +474,14 @@ install workflow skills.
 
 Works with **Kiro**, **OpenCode**, **Claude Code**, **Codex**, **Kimi Work**, **Cursor**, **Copilot**, and **Windsurf**.
 
-Add to your project's AGENTS.md (or use `tkt init --write` to inject automatically):
+`tkt init --write` puts a short block (under 1,500 characters) in AGENTS.md. It
+points to `tkt manual`, which prints the full rules when an agent needs them. To keep
+a copy of the manual in the repository, run
+`tkt init --agent-only --write docs/agents/tkt-reference.md`. Later `tkt init --write`
+runs refresh that copy. Running it in a project with the older, longer block replaces
+the block and keeps everything outside its markers.
+
+To write the block yourself, start with:
 
 ```markdown
 tkt ready              # see what's unblocked

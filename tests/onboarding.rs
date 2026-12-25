@@ -75,7 +75,62 @@ fn every_generated_instruction_target_retains_the_discovery_pointer() {
             instructions.contains("explicit user request selects the ticket"),
             "{path}"
         );
+        assert!(instructions.contains("`tkt manual`"), "{path}");
+        assert!(instructions.chars().count() < 1_500, "{path}");
     }
+}
+
+const BEGIN: &str = "<!-- tkt:begin -->";
+const END: &str = "<!-- tkt:end -->";
+
+#[test]
+fn upgrading_a_long_block_shortens_it_and_keeps_everything_else() {
+    let dir = repo();
+    let path = dir.path().join("AGENTS.md");
+    let manual = cli(dir.path(), &["manual"]);
+    assert!(manual.len() > 10_000);
+    let around = |block: &str| {
+        format!("# Mine\n\nBefore.\n\n{BEGIN}\n{block}{END}\n\n## After\n\nStill mine.\n")
+    };
+    std::fs::write(&path, around(&manual)).unwrap();
+    cli(dir.path(), &["init", "--write"]);
+    let printed = cli(dir.path(), &["init", "--agent-only"]);
+    let upgraded = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(upgraded, around(&printed));
+    cli(dir.path(), &["init", "--write"]);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), upgraded);
+}
+
+#[test]
+fn a_relocated_manual_is_refreshed_in_place_and_agents_stays_short() {
+    let dir = repo();
+    let copy = "docs/agents/tkt-reference.md";
+    cli(dir.path(), &["init", "--agent-only", "--write", copy]);
+    let current = std::fs::read_to_string(dir.path().join(copy)).unwrap();
+    assert!(current.contains(&cli(dir.path(), &["manual"])));
+
+    std::fs::write(
+        dir.path().join(copy),
+        format!("{BEGIN}\nold manual\n{END}\n\nOur notes.\n"),
+    )
+    .unwrap();
+    let quoting = "Look for `<!-- tkt:begin -->` in the file.\n";
+    std::fs::write(dir.path().join("docs/quoting.md"), quoting).unwrap();
+
+    cli(dir.path(), &["--dry-run", "init", "--write"]);
+    assert!(!dir.path().join("AGENTS.md").exists());
+    cli(dir.path(), &["init", "--write"]);
+    let agents = std::fs::read_to_string(dir.path().join("AGENTS.md")).unwrap();
+    assert!(agents.chars().count() < 1_500, "{agents}");
+    assert!(agents.contains(copy), "{agents}");
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join(copy)).unwrap(),
+        format!("{current}\nOur notes.\n")
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("docs/quoting.md")).unwrap(),
+        quoting
+    );
 }
 
 #[test]

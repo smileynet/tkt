@@ -99,9 +99,10 @@ Audit JSON retains its existing `status` and exit-code contract and adds `outcom
 
 | `tkt capabilities` | JSON feature manifest | Agent/automation discovery |
 | `tkt init` | Initialize `.tickets/` and deploy agent integration files; leave out settings your user config already sets | New project setup |
-| `tkt init --write` | Write agent snippet into AGENTS.md using markers | Embedding instructions |
-| `tkt init --write FILE` | Write snippet to a specific file | Custom agent file |
-| `tkt init --agent-only` | Output agent snippet only (skip dir/config creation) | Existing projects |
+| `tkt init --write` | Write the short agent block into AGENTS.md using markers; refresh any manual copy kept in the project | Embedding instructions |
+| `tkt manual` | Print the full agent manual | Before filing, ordering, handing off or closing tickets |
+| `tkt init --write FILE` | Write the short block to a known instruction file (AGENTS.md, CLAUDE.md, GEMINI.md…), or the full manual to any other file | Custom agent file, or a manual copy in the repo |
+| `tkt init --agent-only` | Output the short agent block only (skip dir/config creation) | Existing projects |
 
 Global `--dry-run` previews telemetry consent/clear operations without resolving
 platform user folders or changing consent, events or diagnostics. Ordinary

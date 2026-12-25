@@ -364,6 +364,11 @@ fn native_relations_walkthrough_combines_progress_ownership_and_label_policy() {
         .as_str()
         .unwrap()
         .contains("claim"));
+    let manual = cli(&root, &["manual"]);
+    let manual = String::from_utf8(manual.stdout).unwrap();
+    for term in ["parent", "assignee", "[labels.<namespace>]"] {
+        assert!(manual.contains(term), "manual: missing {term}");
+    }
     std::fs::create_dir(root.join(".github")).unwrap();
     for (target, path) in [
         ("agents", "AGENTS.md"),
@@ -376,9 +381,7 @@ fn native_relations_walkthrough_combines_progress_ownership_and_label_policy() {
         let snippet = cli(&root, &["init", "--agent-only", "--target", target]);
         assert!(snippet.status.success(), "{snippet:?}");
         let text = std::fs::read_to_string(root.join(path)).unwrap();
-        for term in ["parent", "assignee", "[labels.<namespace>]"] {
-            assert!(text.contains(term), "{target}: missing {term}");
-        }
+        assert!(text.contains("`tkt manual`"), "{target}: no manual pointer");
     }
 }
 

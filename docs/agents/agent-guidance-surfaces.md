@@ -6,7 +6,8 @@ tkt teaches agents how to use it through multiple documents. When CLI behavior c
 
 | Surface | Location | Audience | Loaded when |
 |---------|----------|----------|-------------|
-| **Init snippets** | `src/commands/init.rs` (embedded constants) | External users' agents | `tkt init` / `tkt init --all` |
+| **Manual** | `src/commands/manual.md` (embedded) | External users' agents | `tkt manual`, or a project copy written by `tkt init --write FILE` |
+| **Init block** | `src/commands/init.rs` (`SHORT_BLOCK`, under 1,500 characters) | External users' agents | Every session, after `tkt init --write` / `--all` |
 | **Skill (SKILL.md)** | `skills/tkt-core/SKILL.md` | Users’ agents (kiro, claude, codex, agy) | Skill activation via triggers |
 | **Skill references** | `skills/tkt-core/references/*.md` | Users’ agents (lazy-loaded) | Agent reads reference link |
 | **Workflow skills** | `skills/tkt-{orient,work,reconcile}/SKILL.md` | Users’ agents (cross-harness + agy plugin) | Skill activation via triggers |
@@ -16,7 +17,7 @@ tkt teaches agents how to use it through multiple documents. When CLI behavior c
 
 ## What each surface covers
 
-| Topic | Init snippets | SKILL.md | commands.md ref | tkt-work | Contributor runbook/reference | README |
+| Topic | Manual | SKILL.md | commands.md ref | tkt-work | Contributor runbook/reference | README |
 |-------|:---:|:---:|:---:|:---:|:---:|:---:|
 | Status lifecycle | ✓ | ✓ | — | — | ✓ | ✓ |
 | Backlog workflow | ✓ | ✓ | — | ✓ | — | — |
@@ -44,7 +45,7 @@ tkt teaches agents how to use it through multiple documents. When CLI behavior c
 
 When changing CLI behavior that affects agent usage:
 
-1. ☐ Update `src/commands/init.rs` snippets (all 6: AGENTS, CLAUDE, COPILOT, CURSOR, KIRO, WINDSURF)
+1. ☐ Update `src/commands/manual.md`. Touch `SHORT_BLOCK` in `src/commands/init.rs` only for a rule agents break without it
 2. ☐ Update `skills/tkt-core/SKILL.md` (JTBD table + relevant section)
 3. ☐ Update `skills/tkt-core/references/commands.md` (if flags/options changed)
 4. ☐ Update `skills/tkt-work/SKILL.md` (if it affects ticket workflow)

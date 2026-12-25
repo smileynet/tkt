@@ -32,7 +32,7 @@ fn feature_manifest(cli: &Command) -> Value {
             "claim" | "close" | "edit" | "renumber" => ("idempotent", "Change tickets, commit and optionally push; dry-run previews without writing", "text"),
             "cancel" => ("idempotent", "Record cancellation history, handle dependent edges, and commit; dry-run previews without writing", "text"),
             "reopen" => ("idempotent", "Return cancelled work, or completed work in a feature-gated project, to open while preserving history; dry-run previews without writing", "text"),
-            "init" => ("idempotent", "Create project files or write snippets; without --write the snippet is printed. Explicit --write-nudge claude/codex/both generates owned advisory native config; --nudge-action install/check/remove, no default native activation/trust changes. Check tests owned presence only. Dry-run previews", "text"),
+            "init" => ("idempotent", "Create project files or write the short agent block; without --write the block is printed. --write FILE outside the known instruction files writes the full manual there, and later writes refresh that copy. Explicit --write-nudge claude/codex/both generates owned advisory native config; --nudge-action install/check/remove, no default native activation/trust changes. Check tests owned presence only. Dry-run previews", "text"),
             "doctor" => ("idempotent", "Read-only unless --fix applies safe setup repairs", "text"),
             "lint" => ("idempotent", "Normalize files by default; --check reports without writing", "text"),
             "migrate" => ("idempotent", "Preview or detect by default; --confirm applies a reviewed migration", "text"),
@@ -51,6 +51,7 @@ fn feature_manifest(cli: &Command) -> Value {
             "audit" => ("read_only", "JSON findings by default with additive outcome and error/warning/info counts; warning-only results retain status pass and exit zero, with outcome pass_with_warnings; --brief uses text", "json"),
             "query" => ("read_only", "JSON Lines by default; --fields projects named top-level keys in requested order (missing values null), using JSON Lines with -o json or tab-separated JSON values with -o text; --match is a case-insensitive literal title/body substring; repeat --tag for exact all-of tags; --priority uses exact stored-priority matching rather than ready's threshold or unset-to-medium behavior; active tag context filters the corpus unless --all-context; actual narrowing is reported on stderr. Known fields: id, title, status, blocked_by, pending_blockers, env, priority, spec, parent, tags, validation_criteria, requires, agents, assignee. Optional env/priority/spec/parent are omitted when absent. Unknown stored fields are raw strings in frontmatter", "json_lines"),
             "feature-provider" => ("read_only","Verify installed Feat and print its absolute path and identity", "json"),
+            "manual" => ("read_only", "The full agent manual; the block init writes points here", "text"),
             "capabilities" => ("read_only", "One JSON feature manifest regardless of output flags", "json"),
             _ => ("unspecified", "Command behavior must be classified before advertising it", "text"),
         };

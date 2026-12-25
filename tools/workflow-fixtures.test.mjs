@@ -318,7 +318,7 @@ test("guidance verifies unconfirmed findings regardless of attribution",()=>{
   assert.match(work,/confirmed, rejected or obsolete/);
   assert.doesNotMatch(work,/If .Reporter: Codex/);
   for(const file of ["skills/tkt-core/SKILL.md","skills/tkt-core/references/audit-quality.md",
-    "skills/tkt-orient/SKILL.md","src/commands/init.rs","rules/tickets.md"]){
+    "skills/tkt-orient/SKILL.md","src/commands/init.rs","src/commands/manual.md","rules/tickets.md"]){
     assert.doesNotMatch(read(file),/close [^\n]*--force --resolution|--check-all. cleanup|someone else got there first/);
   }
 });

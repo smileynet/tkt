@@ -230,6 +230,7 @@ fn agent_eligibility_identity_boundary_and_init_guidance() {
         ok(dir, &["init", "--agent-only", "--target", target]);
         let snippet = std::fs::read_to_string(dir.join(file)).unwrap();
         assert!(snippet.contains("TKT_AGENT"), "{target}");
-        assert!(snippet.contains("--exclude-agents"), "{target}");
+        assert!(snippet.contains("tkt manual"), "{target}");
     }
+    assert!(ok(dir, &["manual"]).contains("--exclude-agents"));
 }

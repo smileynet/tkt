@@ -263,10 +263,9 @@ fn capabilities_and_guidance_explain_threshold_versus_exact_query_matching() {
         .unwrap()
         .contains("exact stored-priority"));
 
-    ok(root, &["init", "--agent-only", "--target", "agents"], None);
-    let snippet = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
-    assert!(snippet.contains("ready --priority high"), "{snippet}");
-    assert!(snippet.contains("threshold"), "{snippet}");
+    let manual = ok(root, &["manual"], None);
+    assert!(manual.contains("ready --priority high"), "{manual}");
+    assert!(manual.contains("threshold"), "{manual}");
 
     for path in [
         "README.md",

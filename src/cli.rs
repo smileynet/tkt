@@ -215,6 +215,8 @@ enum Commands {
         #[arg(long, value_enum, requires = "write_nudge", default_value = "install")]
         nudge_action: crate::commands::native_nudge::Action,
     },
+    /// Print the full manual for agents
+    Manual,
     /// Health check: verify setup, find issues, scan multiple projects
     Doctor {
         /// Path to scan for .tickets/ dirs (omit for current project only)
@@ -603,6 +605,7 @@ pub fn run() -> i32 {
                 write_nudge,
                 nudge_action,
             ),
+            Commands::Manual => crate::commands::init::print_manual(),
             Commands::Doctor { path, fix, strict } => {
                 crate::commands::doctor::run(path.as_deref(), fix, strict)
             }
@@ -908,6 +911,7 @@ fn command_name(cmd: &Commands) -> String {
         Commands::Import(..) => "import",
         Commands::Note(..) => "note",
         Commands::Undo => "undo",
+        Commands::Manual => "manual",
         Commands::Draft { .. } => "draft",
         Commands::Allocation { .. } => "allocation",
         Commands::Ready { .. } => "ready",
@@ -1242,6 +1246,7 @@ fn notable_flags(cmd: &Commands) -> Vec<&'static str> {
         | Commands::Hooks { .. }
         | Commands::Capabilities
         | Commands::FeatureProvider
+        | Commands::Manual
         | Commands::Context { .. }
         | Commands::Migrate { .. }
         | Commands::Renumber { .. }

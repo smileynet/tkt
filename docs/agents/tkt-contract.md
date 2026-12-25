@@ -38,7 +38,8 @@ tkt sync-plan --fix [--dry-run] [--brief] [plan]  # fix derivable columns (defau
 tkt validate [--strict] [--brief] [--fix [--dry-run]]  # contract + cycle + decay findings
 tkt lint [--check] [IDs...]                       # normalize frontmatter style + blocked_by id refs
 tkt doctor [<path>] [--strict] [--fix]                    # health check (single or cross-project)
-tkt init [--target T] [--all] [--write [FILE]] [--agent-only]  # scaffold project + agent instructions
+tkt init [--target T] [--all] [--write [FILE]] [--agent-only]  # scaffold project + short agent block
+tkt manual                                        # full agent manual; the block points here
 tkt config [--set K=V] [--get K] [--unset K] [--project] [--list] [--show]  # user + project config
 tkt telemetry [--enable|--disable|--status|--show [--all]|--clear]  # manage local telemetry
 ```
