@@ -1,7 +1,7 @@
 ---
 id: "330"
 title: "Show similar tickets before filing a new one"
-status: open
+status: in_progress
 blocked_by: []
 priority: high
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "An unrelated title prints nothing."
   - "Exit code and stdout are the same as today, and TKT_ADVICE=0 silences it."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 One session filed 653 and 658 with nearly the same title 15 minutes apart. Another ticket, 651, repeated 588. A written rule to search first did not stop it.
 
