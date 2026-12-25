@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
 
 ### Added
+- `tkt new` and `tkt batch` name existing tickets with similar titles, including closed ones, so repeats are easier to catch. Nothing is blocked, and `TKT_ADVICE=0` turns it off. Repeats worded differently are not found.
 - Commands find a ticket by its number without the leading zeros, so `tkt claim 1` claims `01`. If two tickets fit, nothing changes and both are named.
 - `tkt note 01 02 03 --append "..."` puts the same note on several tickets in one commit. If any ID is wrong, none are changed.
 - A project can refuse notes and claims that do not name their author, with `identity.required = true`. It is off by default; an unnamed note or claim then prints how to add a name.

@@ -512,7 +512,7 @@ Structured output everywhere: `tkt ready --json`, `tkt query`, `tkt validate --b
 | `CREW_ENV` | Filter frontier by environment (legacy; prefer `machine.capabilities` config for new projects) |
 | `TKT_ASCII=1` | ASCII-only symbols (✓→\[ok\], ✗→\[err\]) |
 | `NO_COLOR=1` | Disable ANSI color |
-| `TKT_ADVICE=0` | Disable advisory hints (e.g. the batch nudge) |
+| `TKT_ADVICE=0` | Disable advisory hints (similar tickets, the batch nudge, branch and anonymous-author notices) |
 | `TKT_DEBUG=1\|true\|log\|file` | Debug output to the local debug log |
 | `TKT_DEBUG=stderr\|human` | Human-readable debug output to stderr |
 | `TKT_DEBUG=json` | Debug output as JSON Lines on stderr |

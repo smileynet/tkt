@@ -253,11 +253,13 @@ pub fn run(
         let tids: Vec<String> = (0..parsed.len())
             .map(|i| format!("{:0>width$}", base + i as u64, width = width))
             .collect();
+        let hints = similar(&corpus, &tids, &parsed);
         if is_quiet_json() {
             emit_batch_json(
                 &format!("would create tickets {}", tids.join(", ")),
                 &tids,
                 &parsed,
+                &hints,
             );
         } else {
             println!("Would create {} tickets:", parsed.len());
@@ -266,6 +268,7 @@ pub fn run(
                 println!("  {} {}-{}.md — {}", tid, tid, slug, title);
             }
             super::common::print_publication_preview(txn.remote);
+            crate::nudge::print(&hints);
         }
         return Ok(0);
     }
@@ -285,11 +288,13 @@ pub fn run(
     let tids: Vec<String> = (0..parsed.len())
         .map(|i| format!("{:0>width$}", base + i as u64, width = width))
         .collect();
+    let hints = similar(&corpus, &tids, &parsed);
     if is_json_output() {
         emit_batch_json(
             &format!("created tickets {}", tids.join(", ")),
             &tids,
             &parsed,
+            &hints,
         );
     } else {
         for (i, (slug, _)) in parsed.iter().enumerate() {
@@ -304,11 +309,30 @@ pub fn run(
                 print_success("created", tid, slug, detail);
             }
         }
+        if !is_quiet() {
+            crate::nudge::print(&hints);
+        }
     }
     Ok(0)
 }
 
-fn emit_batch_json(result: &str, tids: &[String], parsed: &[(&str, String)]) {
+fn similar(
+    corpus: &[core::Ticket],
+    tids: &[String],
+    parsed: &[(&str, String)],
+) -> Vec<crate::nudge::Hint> {
+    tids.iter()
+        .zip(parsed)
+        .flat_map(|(id, (_, title))| crate::nudge::similar(corpus, title, id))
+        .collect()
+}
+
+fn emit_batch_json(
+    result: &str,
+    tids: &[String],
+    parsed: &[(&str, String)],
+    hints: &[crate::nudge::Hint],
+) {
     let tickets: Vec<_> = tids
         .iter()
         .zip(parsed)
@@ -319,12 +343,14 @@ fn emit_batch_json(result: &str, tids: &[String], parsed: &[(&str, String)]) {
             })
         })
         .collect();
-    println!(
-        "{}",
-        crate::reservation::with_receipt(
-            serde_json::json!({"ok": true, "result": result, "tickets": tickets})
-        )
-    );
+    let mut envelope = serde_json::json!({"ok": true, "result": result, "tickets": tickets});
+    if !hints.is_empty() {
+        envelope["hints"] = hints
+            .iter()
+            .filter_map(|hint| serde_json::from_str::<serde_json::Value>(&hint.to_json()).ok())
+            .collect();
+    }
+    println!("{}", crate::reservation::with_receipt(envelope));
 }
 
 fn add_parent(content: String, parent: Option<&str>, path: &std::path::Path) -> Result<String> {

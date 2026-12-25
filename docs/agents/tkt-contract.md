@@ -56,6 +56,11 @@ project instructions and separately installed workflow skills; `--agent-only`
 remains snippet-only and quiet writes omit recommendation chatter.
 
 
+`new` and `batch` print up to five `similar-ticket` hints per new title: tickets in any
+status that share at least two title words and half of the weighted title words, rarer
+words weighing more. Hints go to stderr, or to `hints[]` in JSON. They never change the
+exit code. `TKT_ADVICE=0` and `-q` silence them.
+
 Changes to existing tickets committed off the default branch warn once on stderr and add
 `branch: {name, default}` to JSON results. They never block. Nothing is added when the
 commit publishes to the default branch, or when no default is known: no cached
@@ -181,7 +186,7 @@ otherwise; valid rows and successful exit semantics are preserved.
 | `TKT_DEBUG=json` | Debug output as JSON Lines on stderr |
 | `TKT_ASCII=1` | ASCII-only symbols (✓→[ok], ✗→[err], ⚠→[warn]) |
 | `NO_COLOR=1` | Disable ANSI color |
-| `TKT_ADVICE=0` | Disable advisory hints (e.g. the batch nudge); `off`/`false` also accepted |
+| `TKT_ADVICE=0` | Disable advisory hints (similar tickets, the batch nudge, branch and anonymous-author notices); `off`/`false` also accepted |
 | `CREW_ENV` | Filter frontier by env (corp/personal) |
 | `DO_NOT_TRACK=1` | Disable telemetry and update-check requests/cache refresh |
 | `TKT_NO_USER_CONFIG=1` | Skip user config file (for testing — prevents ambient config leaking into child processes) |

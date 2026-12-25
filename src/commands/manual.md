@@ -82,6 +82,8 @@ Append a note with tkt note ID... --append "text" (or @FILE / - for UTF-8 stdin,
 
 Explicit recovery: tkt --dry-run undo then tkt undo reverts only a clean HEAD new/claim/close carrying a versioned receipt from this build. Legacy/other operations, root/merge/rebased history and repeated undo are refused. It adds a revert commit, never resets history; push rejection keeps a local commit without automatic rebase.
 
+new and batch name up to five tickets whose titles share enough words with the new one, open or closed, on stderr and as similar-ticket entries in JSON hints[]. A closed match means the work came back. They never block, and they miss repeats told in other words: search with query --match first. TKT_ADVICE=0 silences them.
+
 A ticket change committed on a branch other than the default says so on stderr, and as branch{name,default} in JSON: others will not see it until that branch is merged. TKT_ADVICE=0 silences it.
 
 Global --dry-run writes nothing, including Git refs, locks, cadence and diagnostic caches. Remote-backed previews use cached refs; final remote-dependent allocation/publication remains unresolved.

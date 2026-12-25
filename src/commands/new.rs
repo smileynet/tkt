@@ -216,7 +216,7 @@ pub fn run(
                 &format!("would create {}", filename),
                 &tid,
                 &rel_path,
-                &[],
+                &crate::nudge::similar(&corpus, title, &tid),
             );
         } else {
             println!("Would create .tickets/{}", filename);
@@ -236,6 +236,7 @@ pub fn run(
                 println!("  validation_criteria: {} items", validation_criteria.len());
             }
             super::common::print_publication_preview(txn.remote);
+            crate::nudge::print(&crate::nudge::similar(&corpus, title, &tid));
         }
         return Ok(0);
     }
@@ -248,7 +249,12 @@ pub fn run(
 
     // Advisory batch nudge: record this `new` and, on a burst of shared-scope
     // creates, surface a suggestion to use `tkt batch`. Advisory only.
-    let hint = crate::nudge::record_and_check(&txn.repo, &effective_tags, blocked_by);
+    let nudge = crate::nudge::record_and_check(&txn.repo, &effective_tags, blocked_by);
+    let hints = |id: &str| -> Vec<crate::nudge::Hint> {
+        let mut hints = crate::nudge::similar(&corpus, title, id);
+        hints.extend(nudge);
+        hints
+    };
 
     let hook_commit = hook.and_then(|hook| hook.capture(&txn.repo));
     let publication = txn.try_push();
@@ -278,7 +284,7 @@ pub fn run(
                     slug,
                     &rel_path,
                     detail,
-                    hint.as_ref(),
+                    &hints(&tid),
                     crate::features::advice(&txn.repo, "new", &tid, title),
                 );
             }
@@ -338,7 +344,7 @@ pub fn run(
                     slug,
                     &rel_path2,
                     &format!("pushed, renumbered {}→{}", tid, tid2),
-                    hint.as_ref(),
+                    &hints(&tid2),
                     crate::features::advice(&txn.repo, "new", &tid2, title),
                 );
             }
@@ -364,24 +370,15 @@ fn emit_created(
     slug: &str,
     path: &str,
     detail: &str,
-    hint: Option<&crate::nudge::Hint>,
+    hints: &[crate::nudge::Hint],
     features: Option<serde_json::Value>,
 ) {
     use crate::commands::common::{is_json_output, success_msg};
     if is_json_output() {
         let result = format!("created {} {} ({})", id, slug, detail);
-        let hints = hint.map(std::slice::from_ref).unwrap_or(&[]);
         crate::cli::emit_creation(&result, id, path, hints, features);
     } else {
         println!("{}", success_msg("created", id, slug, detail));
-        if let Some(h) = hint {
-            eprintln!(
-                "  {} {}\n    → {}\n    ({})",
-                crate::color::sym_arrow(),
-                h.message,
-                h.suggested_command,
-                h.disable
-            );
-        }
+        crate::nudge::print(hints);
     }
 }
