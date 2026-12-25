@@ -1,7 +1,7 @@
 ---
 id: "90"
 title: "tkt open <id>: find URLs in ticket body and open in browser"
-status: in_progress
+status: done
 blocked_by: []
 priority: low
 validation_criteria:
@@ -42,11 +42,11 @@ Behavior:
 
 ## Acceptance criteria
 
-- [ ] `tkt open <id>` opens first URL found in ticket body
-- [ ] `tkt open <id> --list` shows all URLs numbered
-- [ ] Cross-platform: xdg-open / open / start
-- [ ] Error message if no URLs in ticket
-- [ ] Error message if ticket not found
+- [x] `tkt open <id>` opens first URL found in ticket body
+- [x] `tkt open <id> --list` shows all URLs numbered
+- [x] Cross-platform: xdg-open / open / start
+- [x] Error message if no URLs in ticket
+- [x] Error message if ticket not found
 
 
 ## Triage — 2026-11-02
@@ -98,3 +98,10 @@ By: anonymous
 
 <!-- tkt-note:v1 38940-1797092270520351000 -->
 Deferred from 0.5.0. Independent URL-opening enhancement. Retain the HTTP(S), no-launch preview and dry-run contract.
+
+## Resolution (2026-12-25)
+
+tkt open ID opens the first http or https link in the ticket body and --list prints them all, numbered. Windows uses rundll32 instead of start, because start would run whatever follows an ampersand in a link. The owner added this to 0.6.0 on 2026-12-25.
+
+### Verification
+1. ✓ `tkt open <id>` opens first URL found in ticket body — "tests/open.rs and the src/commands/open.rs unit tests pass on Windows within 592 passed, 0 failed. They cover link order, listing, dry run, a missing ticket and a ticket without links. The installed tkt open 90 exited 0 on Windows; nobody confirmed the browser tab. macOS and Linux use a stand-in launcher in tests."
