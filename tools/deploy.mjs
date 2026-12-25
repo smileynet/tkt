@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.14.1";
+const DEPLOY_VERSION = "1.15.0";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -273,12 +273,24 @@ function zcodePlugin(pack) {
 }
 
 // Refresh before pruning copies: a failed plugin update must leave the old deployment intact.
-function codexCacheUpToDate(pack, at) {
-  const files = [...agyResources(pack), join(pack.dir, ".codex-plugin", "plugin.json")];
-  const cachedNames = discoverPluginSkills(at, readJson(join(at, ".codex-plugin", "plugin.json")) ?? {});
-  return JSON.stringify(cachedNames.slice().sort()) === JSON.stringify(pack.skills.map((s) => s.name).sort()) &&
-      files.every((file) => isFile(join(at, relative(pack.dir, file))) && readFileSync(file).equals(readFileSync(join(at, relative(pack.dir, file))))) &&
-      pack.skills.every((skill) => isDir(join(at, relative(pack.dir, skill.src))) && treeHash(skill.src) === treeHash(join(at, relative(pack.dir, skill.src))));
+// ZCode and Codex copy a local marketplace folder whole, with no filter: pointed at the
+// checkout they took .git, .references and .scratch too (36,000 files, minutes per refresh,
+// #319). They get this folder instead: the manifests and the skills' resource closure, at
+// their checkout paths.
+const localPluginDir = (pack) => join(pack.dir, "dist", "local-plugin");
+function stageLocalPlugin(pack) {
+  const out = localPluginDir(pack);
+  const project = (file) => join(out, relative(pack.dir, file));
+  const manifests = [".claude-plugin", ".codex-plugin", join(".agents", "plugins")].map((rel) => join(pack.dir, rel)).filter(isDir)
+    .flatMap((dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath ?? e.path, e.name)));
+  const verbatim = new Set([...manifests, ...(pack.deploy.claudeFiles ?? []).map((rel) => resolve(pack.dir, rel))]);
+  const extra = [...verbatim].map((file) => [project(file), readFileSync(file)]);
+  const resources = agyResources(pack).filter((file) => !verbatim.has(file));
+  if (projectionMatches(resources, project, [out], extra, pack)) return out;
+  rmSync(out, { recursive: true, force: true });
+  for (const dir of copyResources(resources, project, new Set(), pack)) mkdirSync(dir, { recursive: true });
+  for (const [dest, bytes] of extra) { mkdirSync(dirname(dest), { recursive: true }); writeFileSync(dest, bytes); }
+  return out;
 }
 
 function refreshCodex(pack, args) {
@@ -286,24 +298,33 @@ function refreshCodex(pack, args) {
   if (!label) return;
   const id = label.slice("Codex plugin ".length);
   if (args.dryRun) { console.log(`\nwould refresh Codex plugin ${id}`); return; }
+  const staged = stageLocalPlugin(pack);
   if (spawnSync("codex", ["--version"], { stdio: "ignore" }).error) {
     console.log(`  codex not on PATH: plugin refresh skipped (${id} stays as installed)`);
-    if (!codexCacheUpToDate(pack, join(CODEX_HOME(), "plugins", "cache", id.split("@")[1], pack.name, pack.version))) {
+    if (!sameAppContent(staged, join(CODEX_HOME(), "plugins", "cache", id.split("@")[1], pack.name, pack.version))) {
       leftBehind.push({ app: `Codex (${pack.name})`, reason: "codex is not on PATH", finish: `codex plugin add ${id}` });
     }
     return;
   }
   const listing = JSON.parse(execFileSync("codex", ["plugin", "list", "--json"], { encoding: "utf8" }));
   const installed = listing.installed?.find((p) => p.pluginId === id && p.enabled);
-  if (installed?.source?.source !== "local" || real(installed.source.path) !== real(pack.dir)) {
-    throw new Error(`${id} must use this checkout as its local marketplace before deploy: codex plugin marketplace add ${pack.dir}`);
+  const source = installed?.source?.source === "local" ? real(installed.source.path) : null;
+  if (source !== real(pack.dir) && source !== real(staged)) {
+    throw new Error(`${id} must use this checkout as its local marketplace before deploy: codex plugin marketplace add ${staged}`);
   }
   const at = installed.installedPath || join(CODEX_HOME(), "plugins", "cache", installed.marketplaceName, installed.name, installed.version);
-  if (codexCacheUpToDate(pack, at)) {
+  if (source === real(staged) && sameAppContent(staged, at)) {
     console.log(`  Codex plugin ${id} is up to date`);
     return;
   }
   console.log(`\nrefreshing Codex plugin ${id}`);
+  if (source !== real(staged)) {
+    // Codex refuses a second source for a known marketplace; the plugin stays enabled between.
+    const market = (...a) => execFileSync("codex", ["plugin", "marketplace", ...a], { stdio: "inherit" });
+    market("remove", id.split("@")[1]);
+    try { market("add", staged); }
+    catch (error) { market("add", pack.dir); throw error; }
+  }
   execFileSync("codex", ["plugin", "add", id, "--json"], { stdio: "inherit" });
 }
 
@@ -351,21 +372,8 @@ function zcodeCacheUpToDate(pack, id, marketplace) {
   const base = join(ZCODE_HOME(), "cli", "plugins", "cache", marketplace, pack.name);
   const versions = isDir(base) ? readdirSync(base).filter((v) => !v.startsWith(".")) : [];
   if (versions.length !== 1 || versions[0] !== pack.version) return false;
-  const at = join(base, pack.version);
-  if (!isDir(at)) return false;
-  const manifest = readJson(join(at, ".claude-plugin", "plugin.json"));
-  if (!manifest) return false;
-  const cachedNames = discoverPluginSkills(at, manifest);
-  if (JSON.stringify(cachedNames.slice().sort()) !== JSON.stringify(pack.skills.map((s) => s.name).sort())) return false;
-  const files = [
-    ...agyResources(pack),
-    join(pack.dir, ".claude-plugin", "plugin.json"),
-    ...(pack.deploy.claudeFiles ?? []).map((rel) => resolve(pack.dir, rel)),
-  ];
-  return (
-    files.every((file) => isFile(join(at, relative(pack.dir, file))) && readFileSync(file).equals(readFileSync(join(at, relative(pack.dir, file))))) &&
-    pack.skills.every((skill) => isDir(join(at, relative(pack.dir, skill.src))) && treeHash(skill.src) === treeHash(join(at, relative(pack.dir, skill.src))))
-  );
+  // ZCode writes its own marketplace.json beside the copied files.
+  return sameAppContent(localPluginDir(pack), join(base, pack.version), new Set(["marketplace.json"]));
 }
 
 function refreshZcode(pack, args) {
@@ -374,6 +382,11 @@ function refreshZcode(pack, args) {
   const id = label.slice("ZCode plugin ".length);
   const marketplace = id.split("@")[1];
   if (args.dryRun) { console.log(`\nwould refresh ZCode plugin ${id}`); return; }
+  const staged = stageLocalPlugin(pack);
+  // Adding a known marketplace from a new folder replaces its source in place.
+  const known = readJson(join(ZCODE_HOME(), "cli", "plugins", "known_marketplaces.json"))?.marketplaces?.find((m) => m.id === marketplace)?.source;
+  const repoint = known?.source === "directory" && real(known.path) === real(pack.dir);
+  const sync = repoint ? ["add", staged] : ["update", marketplace];
   const cli = zcodeCli();
   if (!cli || !isFile(cli)) {
     console.log(`  zcode CLI not found (set ZCODE_CLI): plugin refresh skipped (${id} stays as installed)`);
@@ -382,14 +395,14 @@ function refreshZcode(pack, args) {
     }
     return;
   }
-  if (zcodeCacheUpToDate(pack, id, marketplace)) {
+  if (!repoint && zcodeCacheUpToDate(pack, id, marketplace)) {
     console.log(`  ZCode plugin ${id} is up to date`);
     return;
   }
   console.log(`\nrefreshing ZCode plugin ${id}`);
-  let finish = `node ${cli} plugins marketplace update ${marketplace} && node ${cli} plugins update ${id} && node ${cli} plugins enable ${id}`;
+  let finish = `node ${cli} plugins marketplace ${sync.join(" ")} && node ${cli} plugins update ${id} && node ${cli} plugins enable ${id}`;
   try {
-    const mp = spawnSync(process.execPath, [cli, "plugins", "marketplace", "update", marketplace], {
+    const mp = spawnSync(process.execPath, [cli, "plugins", "marketplace", ...sync], {
       encoding: "utf8",
       windowsHide: true,
     });
@@ -401,10 +414,10 @@ function refreshZcode(pack, args) {
     } else if (/Unknown plugins command:\s*marketplace/i.test(`${mp.stderr || ""}\n${mp.stdout || ""}`)) {
       finish = rerun(); // This ZCode has no update command of its own to hand over.
       const ws = { workspacePath: pack.dir, workspaceKey: pack.dir };
-      zcodeAppServerCall(cli, "plugins/marketplace/update", { workspace: ws, marketplace });
+      zcodeAppServerCall(cli, `plugins/marketplace/${sync[0]}`, { workspace: ws, ...(repoint ? { source: staged } : { marketplace }) });
       zcodeAppServerCall(cli, "plugins/update", { workspace: ws, pluginId: id });
     } else {
-      throw new Error((mp.stderr || mp.stdout || `Command failed: plugins marketplace update ${marketplace}`).trim());
+      throw new Error((mp.stderr || mp.stdout || `Command failed: plugins marketplace ${sync.join(" ")}`).trim());
     }
     execFileSync(process.execPath, [cli, "plugins", "enable", id], { stdio: "inherit" });
   } catch (error) {
