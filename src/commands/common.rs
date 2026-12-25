@@ -60,6 +60,28 @@ pub(crate) fn print_publication_preview(push: bool) {
     }
 }
 
+/// Notes and claims say who made them, so someone can ask. Projects may insist.
+pub(crate) fn check_identity(
+    config: &crate::config::ProjectConfig,
+    agent: Option<&crate::core::AgentId>,
+) -> Result<()> {
+    if agent.is_some() {
+        return Ok(());
+    }
+    if config.identity_required {
+        return Err(crate::DomainError::with_hint(
+            crate::ErrorKind::Validation,
+            "this project needs a name on every note and claim (identity.required)".to_string(),
+            "add --agent NAME, or set TKT_AGENT=NAME for the session".to_string(),
+        )
+        .into());
+    }
+    if !crate::nudge::advice_disabled() {
+        eprintln!("  hint: recorded as anonymous; add --agent NAME or set TKT_AGENT to sign it");
+    }
+    Ok(())
+}
+
 /// Resolve the .tickets/ directory from cwd.
 pub(crate) fn tickets_dir() -> Result<PathBuf> {
     let cwd = std::env::current_dir()?;

@@ -439,3 +439,37 @@ fn linked_worktree_lock_path_and_publication_retry_preserve_single_append() {
         ],
     );
 }
+
+#[test]
+fn a_project_can_require_a_name_on_notes_and_claims() {
+    for required in [true, false] {
+        let (_temp, root, _) = fixture("open", false, false);
+        let config = root.join(".tickets/config.toml");
+        let mut text = std::fs::read_to_string(&config).unwrap();
+        text.push_str(&format!("[identity]\nrequired = {required}\n"));
+        std::fs::write(&config, text).unwrap();
+        git(&root, &["commit", "-qam", "identity"]);
+        let before = git(&root, &["rev-parse", "HEAD"]);
+        for args in [
+            &["note", "01", "--append", "text"][..],
+            &["claim", "01", "--force"],
+        ] {
+            let out = cli(&root, args).output().unwrap();
+            let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+            assert_eq!(out.status.success(), !required, "{args:?}: {out:?}");
+            assert!(
+                stderr.contains("--agent NAME") && stderr.contains("TKT_AGENT"),
+                "{stderr}"
+            );
+        }
+        if required {
+            assert_eq!(git(&root, &["rev-parse", "HEAD"]), before);
+            assert_eq!(git(&root, &["status", "--porcelain"]), "");
+        }
+        let named = cli(&root, &["--agent", "me", "note", "01", "--append", "text"])
+            .output()
+            .unwrap();
+        assert!(named.status.success(), "{named:?}");
+        assert!(!String::from_utf8_lossy(&named.stderr).contains("--agent NAME"));
+    }
+}

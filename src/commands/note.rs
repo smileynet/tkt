@@ -3,7 +3,7 @@ use std::io::Read;
 
 use anyhow::Result;
 
-use crate::commands::common::{is_dry_run, is_json_output, is_quiet};
+use crate::commands::common::{check_identity, is_dry_run, is_json_output, is_quiet};
 use crate::core::{AgentId, Ticket};
 use crate::effects::{read_text, FileEffect, FilePlan, Mode};
 use crate::mutation::MutationContext;
@@ -134,6 +134,7 @@ pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
         )
         .into());
     }
+    check_identity(&ctx.config, actor)?;
     let actor = actor.map(AgentId::as_str).unwrap_or("anonymous");
     let after = with_note(&before, actor, &text);
     let appended = after.len() - before.len();

@@ -3,8 +3,8 @@
 use anyhow::Result;
 
 use crate::commands::common::{
-    domain_bail, is_dry_run, is_json_output, is_quiet, is_quiet_json, print_quiet_json_success,
-    print_success, slug_from_filename,
+    check_identity, domain_bail, is_dry_run, is_json_output, is_quiet, is_quiet_json,
+    print_quiet_json_success, print_success, slug_from_filename,
 };
 use crate::core::{AgentEligibilityMismatch, AgentId, Status};
 use crate::mutation::MutationContext;
@@ -51,6 +51,8 @@ pub fn run(id: &str, agent: Option<&AgentId>, force: bool) -> Result<i32> {
             );
         }
     }
+
+    check_identity(&ctx.config, agent)?;
 
     let mut file = t.file.clone();
     file.set_status(Status::InProgress);

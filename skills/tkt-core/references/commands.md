@@ -280,6 +280,7 @@ These settings control what `tkt close` requires:
 | `validate.strict` | `true` / `false` | Warnings become errors |
 | `ready.default_env` | string | Default CREW_ENV filter for `tkt ready` |
 | `new.default_priority` | priority enum | Default priority for new tickets |
+| `identity.required` | `true` / `false` (default) | Refuse `note` and `claim` without `--agent` or `TKT_AGENT` |
 | `machine.capabilities` | comma-separated string | Capabilities this workstation provides (matched against ticket `requires` field) |
 
 `tkt config --set` / `--unset` default to user configuration; add `--project` to

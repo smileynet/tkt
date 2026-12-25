@@ -161,6 +161,7 @@ otherwise; valid rows and successful exit semantics are preserved.
   - `[priority]` warn_unknown
   - `[new]` default_priority
   - `[push]` enabled (set false for local-only repos)
+  - `[identity]` required (refuse `note` and `claim` without `--agent`/`TKT_AGENT`; default false)
   - `[machine]` capabilities (comma-separated canonical eligibility set for `requires` matching)
   - `[labels.<namespace>]` single_select boolean and values string list. The narrow config reader requires a single-line JSON-style double-quoted array without a trailing comma; malformed/unknown label fields are Validation errors. Validate enforces closed values and single-select cardinality; undeclared namespaces remain free-form.
 
