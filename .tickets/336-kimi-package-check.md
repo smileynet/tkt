@@ -19,3 +19,10 @@ By: claude
 
 <!-- tkt-note:v1 70036-1798233847291167400 -->
 Correction, 2026-12-25: the validator is on this Windows PC. It passed on the bb30159 Kimi archive (validate_plugin.py, SHA-256 ee15f108afdefdb196ac218ad163c67527ae70a2d36928485117fbb829a366f8). The released archive still needs this check.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 67028-1798234272816497800 -->
+The 5da6c48 Kimi archive also passed validate_plugin.py, 2026-12-25.
