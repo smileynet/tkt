@@ -1,7 +1,7 @@
 ---
 id: "335"
 title: "Smooth three small command-line stumbles"
-status: open
+status: in_progress
 blocked_by: []
 priority: low
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "A number without its leading zeros finds the ticket when only one matches, and is refused when two do."
   - "One note command can go to several tickets in one commit, and writes to none if any id is wrong."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 Seen in one session, 2026-12-25:
 
