@@ -1,7 +1,7 @@
 ---
 id: "327"
 title: "Write a short tkt block into AGENTS.md and keep the manual elsewhere"
-status: in_progress
+status: done
 blocked_by: []
 validation_criteria:
   - "A fresh tkt init adds under 1,500 characters to AGENTS.md, and the full manual is reachable from it."
@@ -21,3 +21,12 @@ Must do:
 - Update the long block already deployed in existing repositories, keeping any text outside the markers.
 
 Related: 226 restructured this repository's own AGENTS.md. This is about the block other projects receive.
+
+## Resolution (2026-12-25)
+
+init installs a block under 1,500 characters; the only full copy of the rules is tkt manual. init --write finds a manual the project moved to another file, refreshes it there and shortens the old long block, keeping text outside the markers. Done in 64efa36.
+
+### Verification
+1. ✓ A fresh tkt init adds under 1,500 characters to AGENTS.md, and the full manual is reachable from it. — "64efa36: tests/onboarding.rs asserts the installed block is under 1,500 characters and points to tkt manual; tests/parent_cli.rs checks the pointer for all six targets."
+2. ✓ Running init --write again in a repository with a relocated manual leaves AGENTS.md short. — "64efa36: onboarding test reruns init --write with a relocated manual; AGENTS.md stays short and the manual is refreshed where it was moved."
+3. ✓ Upgrading a repository with the long block keeps all text outside the markers. — "64efa36: onboarding test upgrades a repository holding the long block and compares the text outside the markers. Full gate: 564 Rust tests passed, 1 ignored subprocess entry point, tooling passed."
