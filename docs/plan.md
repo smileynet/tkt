@@ -316,3 +316,4 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 314 | Bind proposed ticket identities to reservation records and route Git writes through plans | ✅ done |
 | 324 | Pre-assign open tickets to an agent without claiming them | ✅ done |
 | 325 | Report local-only publication accurately in ticket previews | ✅ done |
+| 336 | Check the tkt Kimi package with its validator | backlog |
