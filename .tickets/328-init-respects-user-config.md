@@ -1,7 +1,7 @@
 ---
 id: "328"
 title: "Stop init from loosening the user's own settings"
-status: open
+status: in_progress
 blocked_by: []
 priority: high
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "doctor lists a project setting looser than the user's, and stays quiet when there is none."
   - "new still fetches before it allocates when pushing is off."
 tags: ["stream:workflow", "kind:bug"]
+assignee: "claude"
 ---
 The user's config said `push.enabled = false` and `close.require_validation_evidence = true`. `tkt init` writes `push.enabled = true` and `"warn"` into the project (`DEFAULT_CONFIG` in `src/commands/init.rs`), and the project wins. Five of five projects checked push by default, and tickets there closed without evidence.
 
