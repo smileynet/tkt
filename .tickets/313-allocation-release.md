@@ -53,3 +53,15 @@ By: claude
 
 <!-- tkt-note:v1 83548-1798220358885580700 -->
 2026-12-25: the hosted Linux x86_64 build (b8f2248) also ran in WSL Ubuntu on the project started with 0.4.0: validate and query read all 8 tickets, and new, claim and close worked. macOS and Linux arm64 builds have not been run.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 88288-1798221520678472400 -->
+2026-12-25: candidate f00fedf16b540135174b9ded37a5b9a7d220eb80 replaces b8f2248. It adds the four 0.4.0 upgrade notes to README and CHANGELOG; no source, dependency, skill or tool changes. Source main 46eda41, branch codex/release-tkt-0.6.0-46eda414 on GitHub, not tagged or published. Files and logs: D:/code/tkt-release-0.6.0-02.
+Windows x64: product gate passed (580 Rust tests, 1 ignored helper; 80 tooling tests, 7 skipped); 15 of 15 workflow fixtures passed with the candidate exe; Codex 0.179.0, Claude Code 2.1.347 and Antigravity 1.6.4 packages install and load. The native run is marked fail only because the Kimi validator is not on this PC.
+Hosted build: https://github.com/smileynet/tkt/actions/runs/51824468314 attempt 1 passed for all five targets. Sealed artifact 17864111137, digest sha256:8b0f03b45790f7af36f979882481b1e2d9cf6693394f67f739c7d8be25db7b00, seal sha256 af751af96218df6bdfd148849e8de617522ea692ebea1f5ef79c1e07875a526e, expires 2027-03-25. All 16 files match.
+Installers, served locally into throwaway homes: install, reinstall, TKT_INSTALL_DIR, TKT_UNMANAGED_INSTALL and a missing download behaved correctly in PowerShell 5 and 7 (b8f2248 files; the f00fedf script is identical) and in WSL Ubuntu x64 (f00fedf files). PATH setup was tested in a real Linux login shell and, on Windows, with a copy of the script pointed at a stand-in registry key.
+Gap: tkt-installer.ps1 (cargo-dist 0.32.0) has no checksum check. It installed a deliberately altered zip and exited 0; the shell installer refused an altered archive. The owner has not yet decided whether this blocks 0.6.0.
+Still open: feat retest on f00fedf, Kimi package check, macOS and Linux arm64 runs, native plugin checks off Windows, the real download address, carrier audit, reservation rollout checks, staging, publication.
