@@ -101,3 +101,10 @@ Shell installer from this build on macOS 27.2.1 and Ubuntu 26.04, served locally
 Upgrade from the published 0.4.0 downloads on macOS arm64, macOS x64 (Rosetta) and Ubuntu x64: IDs and existing fields unchanged on a four-ticket project, reads changed no files, and claim, close, new, cancel, note and init --write worked. The macOS arm64 binary has a valid signature; the x64 one is unsigned but ran.
 Real shell profiles, git config and installed tkt were unchanged on both machines.
 Still open: feat retest on this build, Antigravity check on macOS and Linux (needs the owner's machine setting), GitHub rehearsal of ledger protection and the required merge check, the real download address, carrier audit, staging, publication. Kimi is deferred, see 336.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 80788-1798227427413203000 -->
+2026-12-25: the feat session reports that the hosted Windows build of 93c79fa (exe sha256 869b2c33e9fa851b383819623c38b7d7df7e0b9860b05bd36a7571c4293d883c) passed on Windows x64: tests/paired.py with the installed feat 0.7.1, the live tracker test with a feat 0.8.0 build, and feat 0.8.0 reading a cancelled ticket. It needs no further run if this same file is published. Not covered: paired.py with feat 0.8.0 (after this release), macOS, Linux, and the optional Rack Shift part.
