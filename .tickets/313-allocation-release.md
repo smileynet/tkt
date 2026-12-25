@@ -108,3 +108,10 @@ By: claude
 
 <!-- tkt-note:v1 80788-1798227427413203000 -->
 2026-12-25: the feat session reports that the hosted Windows build of 93c79fa (exe sha256 869b2c33e9fa851b383819623c38b7d7df7e0b9860b05bd36a7571c4293d883c) passed on Windows x64: tests/paired.py with the installed feat 0.7.1, the live tracker test with a feat 0.8.0 build, and feat 0.8.0 reading a cancelled ticket. It needs no further run if this same file is published. Not covered: paired.py with feat 0.8.0 (after this release), macOS, Linux, and the optional Rack Shift part.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 82188-1798227619658425800 -->
+2026-12-25: the grey-matter session aligned its skills and release docs with 0.6.0 (grey-matter 320, commit fec1ad7 on its main) and reports no blocking tkt bugs. It tested f00fedf, not 93c79fa; src, skills and dependencies are the same. verify-tkt-usage passed with 0 findings. Its reopened-owner suggestion is filed as a backlog ticket; quiet init printing the snippet is documented behaviour.
