@@ -1,12 +1,13 @@
 ---
 id: "337"
 title: "Say when reopening a ticket leaves it assigned"
-status: open
+status: in_progress
 blocked_by: []
 priority: low
 validation_criteria:
   - "Setting a claimed ticket back to open names the remaining assignee and how to clear it."
 tags: ["stream:tooling", "kind:enhancement"]
+assignee: "claude"
 ---
 Reported by the grey-matter session on 2026-12-25 and reproduced with 0.6.0 (93c79fa).
 
