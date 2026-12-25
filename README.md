@@ -313,7 +313,9 @@ Use `tkt query --match sharing --tag cli --fields id,status,title -o json` for f
 
 Claim, close, and status edits update existing `docs/plan.md` rows in their own
 commit. Commit or stash plan changes first. Missing rows remain warnings until
-`tkt sync-plan --fix` appends them under Unplanned tickets. Without a plan, ticket
+`tkt sync-plan --fix` appends them under Unplanned tickets. A plan that lists only the
+next few tickets can set `plan.partial = true` in `.tickets/config.toml`: its missing
+rows are then neither reported nor added. Without a plan, ticket
 mutations create none. Use explicit sync-plan for alternate plan paths.
 
 ```bash

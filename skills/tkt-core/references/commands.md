@@ -280,6 +280,7 @@ These settings control what `tkt close` requires:
 | `validate.strict` | `true` / `false` | Warnings become errors |
 | `ready.default_env` | string | Default CREW_ENV filter for `tkt ready` |
 | `new.default_priority` | priority enum | Default priority for new tickets |
+| `plan.partial` | `true` / `false` (default) | The plan lists only some open tickets: `sync-plan` checks and repairs the rows present and adds none |
 | `identity.required` | `true` / `false` (default) | Refuse `note` and `claim` without `--agent` or `TKT_AGENT` |
 | `machine.capabilities` | comma-separated string | Capabilities this workstation provides (matched against ticket `requires` field) |
 

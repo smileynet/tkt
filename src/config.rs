@@ -27,6 +27,7 @@ const PROJECT_KEYS: &[(&str, &str)] = &[
     ("allocation.remote", ""),
     ("allocation.branch", ""),
     ("push.enabled", "true"),
+    ("plan.partial", "false"),
     ("identity.required", "false"),
     ("commit.hooks", "skip"),
     ("hooks.on_new", "[]"),
@@ -66,6 +67,8 @@ pub struct ProjectConfig {
     pub allocation_remote: String,
     pub allocation_branch: String,
     pub push_enabled: bool,
+    /// The plan lists only some open tickets, so a missing row is not drift.
+    pub plan_partial: bool,
     /// Refuse notes and claims that do not say who made them.
     pub identity_required: bool,
     pub commit_hooks: CommitHookPolicy,
@@ -102,6 +105,7 @@ impl Default for ProjectConfig {
             allocation_remote: String::new(),
             allocation_branch: String::new(),
             push_enabled: true,
+            plan_partial: false,
             identity_required: false,
             commit_hooks: CommitHookPolicy::Skip,
             lifecycle_hooks: Default::default(),
@@ -271,6 +275,7 @@ impl ProjectConfig {
             ("allocation.remote", self.allocation_remote.clone()),
             ("allocation.branch", self.allocation_branch.clone()),
             ("push.enabled", self.push_enabled.to_string()),
+            ("plan.partial", self.plan_partial.to_string()),
             ("identity.required", self.identity_required.to_string()),
             ("commit.hooks", self.commit_hooks.as_str().to_string()),
             (
@@ -524,6 +529,7 @@ fn apply_value(cfg: &mut ProjectConfig, key: &str, value: &str) -> Result<bool, 
         "allocation.remote" => cfg.allocation_remote = value.to_owned(),
         "allocation.branch" => cfg.allocation_branch = value.to_owned(),
         "push.enabled" => cfg.push_enabled = boolean()?,
+        "plan.partial" => cfg.plan_partial = boolean()?,
         "identity.required" => cfg.identity_required = boolean()?,
         "commit.hooks" => {
             cfg.commit_hooks = match value {
@@ -991,6 +997,7 @@ fn config_literal(key: &str, value: &str) -> String {
             | "priority.warn_unknown"
             | "push.enabled"
             | "identity.required"
+            | "plan.partial"
             | "debug"
     ) || (key.starts_with("labels.") && key.ends_with(".single_select"));
     if boolean_key && matches!(value, "true" | "false") {

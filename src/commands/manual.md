@@ -5,7 +5,7 @@ Use one designated creator unless all writers share an initialized reserve ledge
 Recheck the selected leaf with ready under the same identity and context. Verify machine requirements and published ownership. Resume the same claim across model changes. After interrupted publication inspect the fetched branch and local commit before retrying a push.
 Verify unconfirmed findings from any source. Tie one evidence item per validation criterion to the tested revision, independently of checkbox count. Pending checks are progress. Never re-close historical warnings.
 
-Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
+Status mutations sync existing clean docs/plan.md rows in their commit; sync-plan --fix adds missing rows. If the plan lists only the next few tickets, set plan.partial=true: checks then judge only the rows it has, and --fix adds none. No plan file is created automatically. sync-plan compares all five lifecycle labels, accepts done or ✅ done and cancellation reasons, reports unknown cells, and leaves narrative parsing unchanged; --check/--strict gates drift, while plain reports remain advisory.
 
 Command discovery: `tkt capabilities -o json` lists every command, flag and supported input value.
 

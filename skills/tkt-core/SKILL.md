@@ -57,7 +57,8 @@ For full flags and options, see [commands.md](references/commands.md).
 
 Claim, close, and status-changing edit synchronize existing `docs/plan.md` rows in
 the same commit. Commit or stash plan edits first. Missing rows remain warnings
-until `sync-plan --fix` appends them under Unplanned tickets. Without a plan file,
+until `sync-plan --fix` appends them under Unplanned tickets, unless the project sets
+`plan.partial = true` for a plan that lists only the next few. Without a plan file,
 mutations create none. Alternate plans require explicit `sync-plan [PLAN]`.
 
 Identify each invocation with global `--agent <lowercase-slug>` or `TKT_AGENT`; the flag wins and identity is never stored in config. `ready` and `claim` apply ticket agent eligibility. Missing identity sees unrestricted work only; `ready` reports hidden restricted work on stderr. Use `claim <id> --force` only as an explicit scheduling override.

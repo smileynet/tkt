@@ -7,11 +7,14 @@ use anyhow::Result;
 use regex::Regex;
 
 use crate::commands::common::{
-    domain_bail, is_dry_run, is_quiet_json, print_quiet_json_success, tickets_dir,
+    domain_bail, is_dry_run, is_quiet_json, print_quiet_json_success, project_config, tickets_dir,
 };
 use crate::core::{self, Status, Ticket};
 use crate::findings::{self, Finding};
 use crate::git;
+
+/// Adding more rows than this at once is announced first.
+const A_FEW_ROWS: usize = 3;
 
 static RE_PLAN_ROW: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?m)^\|\s*([A-Za-z0-9][A-Za-z0-9_-]*)\s*\|[^|]*\|([^|]*)\|\s*$").unwrap()
@@ -138,6 +141,7 @@ pub fn run(
         domain_bail!("no plan file at {}", plan.display());
     }
 
+    let partial = project_config(&dir)?.plan_partial;
     let corpus = core::load_corpus(&dir)?;
     let corpus_map: std::collections::HashMap<&str, &Ticket> =
         corpus.iter().map(|t| (t.id.as_str(), t)).collect();
@@ -222,32 +226,42 @@ pub fn run(
     let plan_ids: std::collections::HashSet<String> = plan_rows(&plan_text)
         .map(|c| c[1].trim().to_string())
         .collect();
-    for t in &corpus {
-        if t.status != Status::Done && !plan_ids.contains(&*t.id) {
-            if fix {
-                if !plan_text.contains("## Unplanned tickets\n") {
-                    plan_text.push_str(
-                        "\n## Unplanned tickets\n\n| ID | Work | Status |\n|---:|---|---|\n",
-                    );
-                }
-                plan_text.push_str(&format!(
-                    "| {} | {} | {} |\n",
-                    t.id,
-                    t.title.replace('|', "&#124;").replace(['\n', '\r'], " "),
-                    plan_status_value(t)
-                ));
-                fixed_count += 1;
-                if !dry_run {
-                    continue;
-                }
+    let unplanned: Vec<&Ticket> = corpus
+        .iter()
+        .filter(|t| !partial && t.status != Status::Done && !plan_ids.contains(&*t.id))
+        .collect();
+    if fix && unplanned.len() > A_FEW_ROWS {
+        eprintln!(
+            "{} {} {} rows to {}. If it lists only the next few tickets, set plan.partial = true in .tickets/config.toml",
+            crate::color::sym_warn(),
+            if dry_run { "would add" } else { "adding" },
+            unplanned.len(),
+            plan.display()
+        );
+    }
+    for t in unplanned {
+        if fix {
+            if !plan_text.contains("## Unplanned tickets\n") {
+                plan_text
+                    .push_str("\n## Unplanned tickets\n\n| ID | Work | Status |\n|---:|---|---|\n");
             }
-            findings.push(Finding {
-                file: t.path.file_name().unwrap().to_string_lossy().to_string(),
-                rule: "missing-plan-row".into(),
-                message: format!("{} ticket has no plan row", plan_status_value(t)),
-                severity: "warning".into(),
-            });
+            plan_text.push_str(&format!(
+                "| {} | {} | {} |\n",
+                t.id,
+                t.title.replace('|', "&#124;").replace(['\n', '\r'], " "),
+                plan_status_value(t)
+            ));
+            fixed_count += 1;
+            if !dry_run {
+                continue;
+            }
         }
+        findings.push(Finding {
+            file: t.path.file_name().unwrap().to_string_lossy().to_string(),
+            rule: "missing-plan-row".into(),
+            message: format!("{} ticket has no plan row", plan_status_value(t)),
+            severity: "warning".into(),
+        });
     }
 
     if fix && fixed_count > 0 {
