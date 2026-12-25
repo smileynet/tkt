@@ -122,3 +122,19 @@ By: claude
 
 <!-- tkt-note:v1 69388-1798233093318125300 -->
 Owner decision, 2026-12-25: asked which of 90, 147, 184, 269, 270 and 288 must ship in 0.6.0, the owner answered 'Add #90'. The other five wait until after 0.6.0, with the follow-ups 336, 338, 339 and 340. Through the feat session the owner also chose that tkt accept any compatible feat, including 0.8.0.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 27368-1798234635645885500 -->
+tkt 0.6.0 is staged, 2026-12-25. Nothing is published; that needs the owner's word.
+
+- Candidate 5da6c489ff66530b0721e6f5fa289ba4cc5b765a, branch codex/release-tkt-0.6.0-3c8a1a54, build run 51850169938.
+- Review commit b4578643d547727ee9b2acc7eb9dc69e7ecfa2fd on codex/stage-tkt-060-20261225 in smileynet/grey-matter, folder docs/agents/releases/20261225.
+- Tests: Windows 594, macOS 588, Linux 588 passed, none failed. All four plugin packages, the installers and the 0.4.0 upgrade passed.
+- The feat session passed this candidate with feat 0.8.0 on Linux and macOS, and with 0.7.1 plus a 0.8.0 tracker test on Windows. The grey-matter session passed it on Windows.
+- Final audit: go for staging. Rare leftovers are on 341.
+- It replaces bb30159, which had serde_json 1.0.151 with three published advisories.
+- The staged check and the publishing dry run passed on Linux from a fresh clone. They need a newer gh than 2.89; 2.105 works.
+- Not tested: reservations against GitHub itself, the real download address, Linux arm64, the Kimi app.
