@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.14.0";
+const DEPLOY_VERSION = "1.14.1";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -387,6 +387,7 @@ function refreshZcode(pack, args) {
     return;
   }
   console.log(`\nrefreshing ZCode plugin ${id}`);
+  let finish = `node ${cli} plugins marketplace update ${marketplace} && node ${cli} plugins update ${id} && node ${cli} plugins enable ${id}`;
   try {
     const mp = spawnSync(process.execPath, [cli, "plugins", "marketplace", "update", marketplace], {
       encoding: "utf8",
@@ -398,6 +399,7 @@ function refreshZcode(pack, args) {
       if (mp.stderr) process.stderr.write(mp.stderr);
       execFileSync(process.execPath, [cli, "plugins", "update", id], { stdio: "inherit" });
     } else if (/Unknown plugins command:\s*marketplace/i.test(`${mp.stderr || ""}\n${mp.stdout || ""}`)) {
+      finish = rerun(); // This ZCode has no update command of its own to hand over.
       const ws = { workspacePath: pack.dir, workspaceKey: pack.dir };
       zcodeAppServerCall(cli, "plugins/marketplace/update", { workspace: ws, marketplace });
       zcodeAppServerCall(cli, "plugins/update", { workspace: ws, pluginId: id });
@@ -407,7 +409,6 @@ function refreshZcode(pack, args) {
     execFileSync(process.execPath, [cli, "plugins", "enable", id], { stdio: "inherit" });
   } catch (error) {
     console.log(`  warning: ZCode plugin refresh did not finish (${String(error.message).split("\n")[0]})`);
-    const finish = `node ${cli} plugins marketplace update ${marketplace} && node ${cli} plugins update ${id} && node ${cli} plugins enable ${id}`;
     console.log(`  then run it yourself from a terminal on this machine:\n    ${finish}`);
     leftBehind.push({ app: `ZCode (${pack.name})`, reason: "its refresh did not finish", finish });
     return;
