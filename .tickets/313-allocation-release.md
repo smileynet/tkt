@@ -88,3 +88,16 @@ Reservations, f00fedf on Windows with local bare repositories: 24 clones created
 Kimi is deferred by the owner until after 0.6.0, see 336.
 New local draft 93c79fa02ef8e79b8c2187348fbab4234b5a7e2f from main 9f1b7c2 (D:/code/tkt-release-0.6.0-03) contains the installer fix; src, skills and dependencies match f00fedf. Windows product gate passed: 580 Rust tests, 81 tooling tests, 7 skipped; Codex, Claude Code and Antigravity packages load. Not pushed or built on GitHub.
 Still open: hosted build of 93c79fa, installer and 0.4.0 upgrade on macOS and Ubuntu 26.04, running the two macOS builds, carrier audit, staging, publication.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 26276-1798227353985100200 -->
+2026-12-25: candidate 93c79fa02ef8e79b8c2187348fbab4234b5a7e2f, branch codex/release-tkt-0.6.0-9f1b7c2d, is on GitHub; not tagged, staged or published.
+Hosted build: https://github.com/smileynet/tkt/actions/runs/51836647190 attempt 1 passed for all five targets. Sealed artifact 17867583885, digest sha256:6256cdc86204b489257f1d49d476e36b714405cd86dc2fdc89e130b8452a4fbc, seal sha256 f71b85d8e1cdf8d34c41174bb9276737a31687402022db484779eb836c679358, expires 2027-03-25. All 16 files match. Copy: D:/code/tkt-release-0.6.0-03/stage-51836647190.
+Windows installer from this build, PowerShell 5 and 7: installs the real zip, refuses an altered one and installs nothing.
+Shell installer from this build on macOS 27.2.1 and Ubuntu 26.04, served locally into throwaway homes: install, reinstall, TKT_INSTALL_DIR and TKT_UNMANAGED_INSTALL work; a missing or altered download is refused; bash and zsh find tkt afterwards.
+Upgrade from the published 0.4.0 downloads on macOS arm64, macOS x64 (Rosetta) and Ubuntu x64: IDs and existing fields unchanged on a four-ticket project, reads changed no files, and claim, close, new, cancel, note and init --write worked. The macOS arm64 binary has a valid signature; the x64 one is unsigned but ran.
+Real shell profiles, git config and installed tkt were unchanged on both machines.
+Still open: feat retest on this build, Antigravity check on macOS and Linux (needs the owner's machine setting), GitHub rehearsal of ledger protection and the required merge check, the real download address, carrier audit, staging, publication. Kimi is deferred, see 336.
