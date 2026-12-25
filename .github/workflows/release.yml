@@ -239,6 +239,8 @@ jobs:
           path: target/stage-input
           merge-multiple: true
           digest-mismatch: error
+      - name: Make the Windows installer verify its download
+        run: node tools/release-installer.mjs target/stage-input
       - name: Seal exact built files
         run: node tools/release-ci.mjs collect target/stage-input target/sealed-stage
         env:

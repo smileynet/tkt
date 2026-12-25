@@ -8,6 +8,7 @@ import { join } from "node:path";
 import * as tar from "tar";
 import { parse } from "yaml";
 import { ciIdentity, sealStage } from "./release-ci.mjs";
+import { addInstallerCheck } from "./release-installer.mjs";
 import { stageWorkflow } from "./generate-release-workflow.mjs";
 import { removeTree } from "./test-fixtures.mjs";
 
@@ -112,5 +113,21 @@ test("crate seal requires exactly the reviewed runtime assets and bytes", () => 
     writeFileSync(join(f.crateRoot, hook), "changed");
     f.crate();
     assert.throws(f.run, /runtime asset differs/);
+  } finally { f.clean(); }
+});
+
+test("CI seal refuses a Windows installer that does not verify its archive", () => {
+  const f = fixture(); try {
+    const name = "tkt-installer.ps1", archive = "tkt-x86_64-pc-windows-msvc.zip", path = join(f.input, name);
+    f.plan.artifacts[name] = { kind: "installer" }; f.plan.releases[0].artifacts.push(name); f.writePlan();
+    const generated = `    "artifact_name" = "${archive}"\n  Invoke-DownloadFile -client $wc -url $url -path $dir_path\n  Expand-Archive\n`;
+    writeFileSync(path, generated); assert.throws(f.run, /does not verify/);
+    addInstallerCheck(f.input);
+    assert.match(readFileSync(path, "utf8"), new RegExp(sha256(readFileSync(join(f.input, archive)))));
+    assert.throws(() => addInstallerCheck(f.input), /unreviewed/);
+    const bytes = readFileSync(join(f.input, archive));
+    writeFileSync(join(f.input, archive), "changed later"); assert.throws(f.run, /does not verify/);
+    writeFileSync(join(f.input, archive), bytes); assert.equal(f.run().status, "pass");
+    writeFileSync(path, generated.replace("$dir_path", "$elsewhere")); assert.throws(() => addInstallerCheck(f.input), /unreviewed/);
   } finally { f.clean(); }
 });

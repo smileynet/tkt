@@ -57,6 +57,7 @@ export function stageWorkflow(generated) {
     needs: ["plan", "build-local-artifacts", "build-global-artifacts", "build-crate"], "runs-on": "ubuntu-22.04",
     steps: [checkout, ...identitySteps(),
       { uses: "actions/download-artifact@v8", with: { pattern: "artifacts-*-attempt-${{ github.run_attempt }}", path: "target/stage-input", "merge-multiple": true, "digest-mismatch": "error" } },
+      { name: "Make the Windows installer verify its download", run: "node tools/release-installer.mjs target/stage-input" },
       { name: "Seal exact built files", run: "node tools/release-ci.mjs collect target/stage-input target/sealed-stage", env: { EXPECTED_CANDIDATE_SHA: "${{ inputs.candidate_sha }}" } },
       { uses: "actions/upload-artifact@v7", with: { name: "tkt-sealed-stage-${{ github.run_id }}-${{ github.run_attempt }}", path: "target/sealed-stage/*", "if-no-files-found": "error" } },
     ],

@@ -10,6 +10,7 @@ import * as tar from "tar";
 import { parse as parseToml } from "smol-toml";
 import { inspectVersions, ReleaseError } from "./release-version.mjs";
 import { gitEnvironment } from "./release-git.mjs";
+import { assertVerifiedInstaller, INSTALLER } from "./release-installer.mjs";
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export function ciIdentity(repo, env = process.env) {
   const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", env: gitEnvironment() }).trim();
@@ -49,6 +50,7 @@ export function sealStage({ repo, input, output, env = process.env }) {
     const line = /^([a-f0-9]{64})(?:[ \t]+\*?([^\r\n]+))?$/.exec(readFileSync(join(input, file.name), "utf8").trim());
     if (!parent || !line || line[1] !== parent.sha256 || (line[2] && line[2] !== parent.name)) throw new ReleaseError(`checksum differs: ${file.name}`);
   }
+  if (names.includes(INSTALLER)) assertVerifiedInstaller(input);
   const vcsChunks = [], prefix = `tkt-${identity.version}/`;
   const runtimeAssets = new Set(["assets/native-write-nudge.mjs", "assets/pre-commit.sh"]);
   const assetHashes = new Map();

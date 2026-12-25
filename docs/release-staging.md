@@ -5,6 +5,9 @@ targets, installers, source archive and the clean Cargo crate. It seals their
 filenames, sizes and SHA-256 hashes in `tkt-stage.json`. Staging creates Actions
 artifacts; it does not publish a crate, GitHub release, tag or stable branch.
 
+cargo-dist 0.32.0 gives only the shell installer a checksum. Before sealing, `tools/release-installer.mjs`
+adds the same check to `tkt-installer.ps1`. Sealing fails if that check is missing or names other bytes.
+
 Use Node 22+, locked npm dependencies and cargo-dist 0.32.0 for maintenance:
 
 ```sh
