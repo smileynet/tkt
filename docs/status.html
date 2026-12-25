@@ -783,6 +783,125 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <script type="application/json" id="gm-entries">
 [
   {
+    "date": "2026-12-25",
+    "kind": "decision",
+    "id": "2026-12-25-skip-050",
+    "tickets": [
+      "300",
+      "301",
+      "302",
+      "313"
+    ],
+    "title": "The next release is 0.6.0; 0.5.0 is dropped",
+    "summary": "0.5.0 was never published. Everything planned for it ships in 0.6.0, which gets its own checks from scratch.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Prepare 0.6.0"
+        },
+        {
+          "label": "Check it on each platform"
+        },
+        {
+          "label": "Publish after approval"
+        }
+      ]
+    },
+    "details": "Owner decision in chat, 2026-12-25. Tickets 300-302 are cancelled as superseded; their open checks moved to 313. No 0.5.0 result counts as proof for 0.6.0."
+  },
+  {
+    "date": "2026-12-25",
+    "kind": "shipped",
+    "fidelity": "live",
+    "id": "2026-12-25-proof",
+    "tickets": [
+      "329",
+      "330",
+      "335"
+    ],
+    "title": "Work closed without proof is easy to spot",
+    "summary": "A ticket closed without proof now says so, and forcing one closed needs a reason. Filing a ticket that repeats an earlier one names the earlier one.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "File a ticket"
+        },
+        {
+          "label": "See similar ones"
+        },
+        {
+          "label": "Close with proof"
+        }
+      ]
+    },
+    "details": "`tkt audit` reports both kinds of weak close. Similar tickets are matched on title words only, so repeats told in other words are missed. Short ticket numbers, one note for several tickets and clearer cancel messages are included."
+  },
+  {
+    "date": "2026-12-25",
+    "kind": "shipped",
+    "fidelity": "live",
+    "id": "2026-12-25-ownership",
+    "tickets": [
+      "324",
+      "334",
+      "332",
+      "333"
+    ],
+    "title": "See who has work, and free work nobody is doing",
+    "summary": "You can reserve a ticket for one agent before it starts and find claims that have gone quiet. A change made on a side branch now says that others cannot see it yet.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Reserve work"
+        },
+        {
+          "label": "Spot quiet claims"
+        },
+        {
+          "label": "Release after checking"
+        }
+      ]
+    },
+    "details": "`tkt assign`, `tkt unassign` and `tkt unclaim --older-than 24h`. Releasing needs `--apply`; nothing runs by itself. `identity.required` lets a project insist on a name for notes and claims. It is off by default."
+  },
+  {
+    "date": "2026-12-25",
+    "kind": "shipped",
+    "fidelity": "live",
+    "id": "2026-12-25-setup",
+    "tickets": [
+      "327",
+      "328",
+      "331",
+      "322",
+      "323"
+    ],
+    "title": "Projects start with short agent instructions",
+    "summary": "New projects get a short set of rules instead of a long manual, and setup keeps your own publishing and proof choices. A plan can now list only the next few tickets.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Set up a project"
+        },
+        {
+          "label": "Keep your choices"
+        },
+        {
+          "label": "Read the manual when needed"
+        }
+      ]
+    },
+    "details": "The installed block is under 1,500 characters; it was about 16,000. The full rules are in `tkt manual`. `plan.partial` is the short-plan setting. The Windows startup and lint problems (322, 323) were already fixed and were closed with fresh evidence."
+  },
+  {
     "date": "2026-12-20",
     "kind": "shipped",
     "fidelity": "live",
@@ -5530,9 +5649,9 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-21T16:59:58.920Z",
-  "frontier": ["322","323","324"],
-  "executionOrder": ["298","299","303","304","305","300","301","302","306","315","316","317","318","319","320","321","322","323","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
+  "generated": "2026-12-25T16:37:40.500Z",
+  "frontier": ["313"],
+  "executionOrder": ["298","299","303","304","305","300","301","302","306","327","328","329","330","331","332","333","334","335","315","316","317","318","319","320","321","322","323","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
     {"id":"02","title":"preflight race check + remote ticket scanning","status":"done","blocked_by":["07"],"tags":[],"body_id":"de7f85f55d06b098602e4d34748842e0d2ea1c77"},
@@ -5764,9 +5883,9 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"298","title":"Sync shared release entry points and correct Kimi update instructions","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"506c133e8b1251b79859c7475638f5e25dfba0d7"},
     {"id":"299","title":"Prepare refreshed tkt 0.5.0 candidate","status":"done","blocked_by":["298"],"tags":["stream:tooling"],"body_id":"2be77091fbbb4360d0b76dce6d96c6c2236257cb"},
     {"id":"30","title":"tkt close shows newly unblocked tickets","status":"done","blocked_by":["27"],"tags":[],"body_id":"5026e04ca52df4d1ee4c553a7626e38b16e88a6e"},
-    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"in_progress","blocked_by":["299","303","304","305"],"tags":["stream:tooling"],"body_id":"9fc8b316e5a953100fa9e9599bf8f6f0911770fa"},
-    {"id":"301","title":"Audit and stage tkt 0.5.0 for review","status":"open","blocked_by":["300"],"tags":["stream:tooling"],"body_id":"d7fa4a549a7ae250454650b2e8f459785ddf1e00"},
-    {"id":"302","title":"Publish and verify tkt 0.5.0","status":"open","blocked_by":["301"],"tags":["stream:tooling"],"body_id":"3910875563c7dc12e4005d7a14c29821b85e5353"},
+    {"id":"300","title":"Verify tkt 0.5.0 candidate and grey-matter compatibility","status":"cancelled","blocked_by":["299","303","304","305"],"tags":["stream:tooling"],"body_id":"a8548b55bd62d45a6e0fbfae1bacf053bcb0b1b6"},
+    {"id":"301","title":"Audit and stage tkt 0.5.0 for review","status":"cancelled","blocked_by":[],"tags":["stream:tooling"],"body_id":"2b1dc1265018b513e1e256718f04e2fd64293e02"},
+    {"id":"302","title":"Publish and verify tkt 0.5.0","status":"cancelled","blocked_by":[],"tags":["stream:tooling"],"body_id":"e6a9c3aecfe2608330a51f1a7102f31a0c49695b"},
     {"id":"303","title":"Restore Apple Silicon staging on a supported macOS runner","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"bf795906e70a3d4ac8dff7720b9d0582354a598d"},
     {"id":"304","title":"Handle Kimi explicitly in shared native verification","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"ad5c478c8f2e224be4bdecf1e7e5bc38d17eb063"},
     {"id":"305","title":"Verify declared runtime assets during crate sealing","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"b5442a5da11f5974ec7e3f7be9646448b6596d9e"},
@@ -5778,7 +5897,7 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"310","title":"Reserve ranges for batch and GitHub import","status":"done","blocked_by":["309"],"tags":["stream:tooling","kind:enhancement"],"body_id":"86aac6942987d3e2ab88bc6478a9e3ba4aa9c045"},
     {"id":"311","title":"Keep offline drafts outside numbered ticket storage","status":"done","blocked_by":["310"],"tags":["stream:tooling","kind:enhancement"],"body_id":"e195b89502a2a9c284abd10fc3b954ee03b34e77"},
     {"id":"312","title":"Document allocation modes and machine results","status":"done","blocked_by":["311"],"tags":["stream:tooling","kind:enhancement"],"body_id":"aa6cfdfc41877423ea620d7388c55c9b3c9985aa"},
-    {"id":"313","title":"Verify allocation rollout and release tkt 0.6.0","status":"open","blocked_by":["312","302"],"tags":["stream:tooling","kind:enhancement"],"body_id":"0cee595ebc224b3e1d5d46bf29dcf46e06fd33dc"},
+    {"id":"313","title":"Verify allocation rollout and release tkt 0.6.0","status":"open","blocked_by":["312"],"tags":["stream:tooling","kind:enhancement"],"body_id":"88e95a6f7b05407160d928e9feec030fae25a170"},
     {"id":"314","title":"Bind proposed ticket identities to reservation records and route Git writes through plans","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"d7408be45a68d22cb98599e75e73999eb362f7c5"},
     {"id":"315","title":"Freeze standalone skill routing and compatibility fixtures","status":"done","blocked_by":[],"tags":["stream:quality","triage:ready-for-agent","kind:enhancement"],"body_id":"3ff7b551ec8ea8ece666c06149fb4c40e9a6afab"},
     {"id":"316","title":"Verify machine policy across tkt deployment and native release checks","status":"done","blocked_by":[],"tags":["stream:config","triage:ready-for-agent","kind:enhancement"],"body_id":"ac6f6454c7ad175ddaaafaef253b18031aee10e8"},
@@ -5788,12 +5907,21 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"32","title":"tkt ready: improved information hierarchy with grouped sections","status":"done","blocked_by":["31"],"tags":[],"body_id":"084d53fe5949ffc0d492896762b7a6ea2906c063"},
     {"id":"320","title":"Make startup ticket summaries honest about scope and identity","status":"done","blocked_by":["315"],"tags":["stream:workflow","triage:ready-for-agent","kind:bug"],"body_id":"36f10834ef9b668f845cb39676f546ac89b5de6c"},
     {"id":"321","title":"Compare standalone and combined tkt workflows on current harnesses","status":"done","blocked_by":["316","317","318","319","320"],"tags":["stream:quality","triage:ready-for-agent","kind:enhancement"],"body_id":"bb04a20dde79ee90fdd0be7af8605f76792d2185"},
-    {"id":"322","title":"Restore Windows debug startup for version and capability checks","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug","triage:ready-for-agent"],"body_id":"7891204cc272b9a820949e52a221a34bfc846751"},
-    {"id":"323","title":"Clear the reservation upstream predicate lint on pinned Rust","status":"open","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"94d82d616421ca63bc2146b7af995fb7db2f4349"},
-    {"id":"324","title":"Pre-assign open tickets to an agent without claiming them","status":"open","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"c78395aeb91c95614fa9c621cbbe345cc8f53f4d"},
+    {"id":"322","title":"Restore Windows debug startup for version and capability checks","status":"done","blocked_by":[],"tags":["stream:quality","kind:bug","triage:ready-for-agent"],"body_id":"23558f6724ae1cabd1bd94dfe72126e9d8f6009c"},
+    {"id":"323","title":"Clear the reservation upstream predicate lint on pinned Rust","status":"done","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"6b203259d3675b0719cfde9b74e0137f6c84081a"},
+    {"id":"324","title":"Pre-assign open tickets to an agent without claiming them","status":"done","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"151f3e6c9cba6c8ab83cad8cd143c3eb041139d9"},
     {"id":"325","title":"Report local-only publication accurately in ticket previews","status":"done","blocked_by":[],"tags":["stream:quality","kind:bug"],"body_id":"cdaee650b4166d578550519a26a952806a905666"},
     {"id":"326","title":"R4 Bind the trusted provider and preserve required closure","status":"done","blocked_by":[],"tags":["feat-rename"],"body_id":"c0e0caa23adb6d07fa1214ef817c27f13c2e28e0"},
+    {"id":"327","title":"Write a short tkt block into AGENTS.md and keep the manual elsewhere","status":"done","blocked_by":[],"tags":[],"body_id":"36fbbb32eff725c5e23e198ffea1c2437ad5c674"},
+    {"id":"328","title":"Stop init from loosening the user's own settings","status":"done","priority":"high","blocked_by":[],"tags":["stream:workflow","kind:bug"],"body_id":"103a94114e612b97a80a33d12b9ccf8f93643c48"},
+    {"id":"329","title":"Make a close without proof easy to see afterwards","status":"done","priority":"high","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"51575791a53b02f46352b2fd2d29254491a44be4"},
     {"id":"33","title":"--quiet/-q flag: suppress confirmations, emit only essential data","status":"done","blocked_by":["31"],"tags":[],"body_id":"00007555ef75639c7a76b3782add61e916b214e6"},
+    {"id":"330","title":"Show similar tickets before filing a new one","status":"done","priority":"high","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"29ad82e6ac505cedf56e2296ee9e5dee6109cb27"},
+    {"id":"331","title":"Support a plan that lists only the next few tickets","status":"done","priority":"medium","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"8cd5c6ce0c7f5b18baf71e66ae234d71c8df0ce4"},
+    {"id":"332","title":"Let a project require a name on notes and claims","status":"done","priority":"medium","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"679983fb762848647a4ec07832c1cde003dc60fb"},
+    {"id":"333","title":"Say which branch a ticket change landed on","status":"done","priority":"medium","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"ef11089deb21c21d70dbcc36e2289e6269f6f5e7"},
+    {"id":"334","title":"Release claims that nobody is working on","status":"done","priority":"medium","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"b2f3f7f90595244f496108aaf5a66602db4e5db1"},
+    {"id":"335","title":"Smooth three small command-line stumbles","status":"done","priority":"low","blocked_by":[],"tags":["stream:workflow","kind:enhancement"],"body_id":"7eba7621418d5228df6b2ab7d3ce60231be561d8"},
     {"id":"34","title":"tkt audit command: batch closure quality check","status":"done","blocked_by":["27"],"tags":[],"body_id":"aa5f1ae129504599f589cfd71dd5d37c2db541f9"},
     {"id":"35","title":"Streamline tkt close workflow (--resolution, --check-all flags)","status":"done","priority":"high","blocked_by":[],"tags":[],"body_id":"650313b2d64ba954cef184d8a451a5e4fb563940"},
     {"id":"36","title":"agent command discovery: guidance for projects adopting tkt","status":"done","blocked_by":[],"tags":[],"body_id":"500c78e7b2c598b4726378e38e60ef07554c9733"},
