@@ -11,6 +11,7 @@ use crate::mutation::MutationContext;
 pub fn run(id: &str) -> Result<i32> {
     let ctx = MutationContext::open()?;
     let ticket = ctx.find_ticket(id)?;
+    let id = ticket.id.as_str();
     if let Some(remote_status) = ctx.remote_status(ticket) {
         if remote_status != ticket.status.as_str() {
             domain_bail!(

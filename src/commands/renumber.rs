@@ -17,6 +17,13 @@ pub fn run(old_id: &str, new_id: &str, file_hint: Option<&str>) -> Result<i32> {
 
     let ctx = MutationContext::open()?;
 
+    // A shared id is resolved below with --file; only a short one needs looking up.
+    let old_id = if ctx.corpus.iter().any(|ticket| ticket.id == old_id) {
+        old_id
+    } else {
+        ctx.find_ticket(old_id)?.id.as_str()
+    };
+
     // Plan
     let plan = RenumberPlan::single(&ctx.corpus, old_id, new_id, file_hint)
         .map_err(|e| crate::DomainError::new(crate::ErrorKind::Validation, e.to_string()))?;

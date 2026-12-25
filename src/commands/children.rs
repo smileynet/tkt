@@ -8,15 +8,7 @@ use crate::core::{self, Status};
 
 pub fn run(id: &str) -> Result<i32> {
     let corpus = core::load_corpus(&tickets_dir()?)?;
-    let parent = corpus
-        .iter()
-        .find(|ticket| ticket.id == id)
-        .ok_or_else(|| {
-            crate::DomainError::new(
-                crate::ErrorKind::NotFound,
-                format!("no ticket with id {id}"),
-            )
-        })?;
+    let parent = core::find_ticket(&corpus, id)?;
     // An explicit parent view must not imply completion from a scoped subset.
     let mut children: Vec<_> = corpus
         .iter()

@@ -10,32 +10,42 @@ use crate::mutation::MutationContext;
 
 pub fn run(
     id: &str,
-    reason: &str,
-    note: &str,
+    reason: Option<&str>,
+    note: Option<&str>,
     by: Option<&str>,
     repoint: bool,
     drop_edges: bool,
 ) -> Result<i32> {
+    let note = note.filter(|text| !text.trim().is_empty());
+    let mut missing = Vec::new();
+    if reason.is_none() {
+        missing.push(format!("--reason {}", core::CANCELLATION_REASONS.join("|")));
+    }
+    if note.is_none() {
+        missing.push("--note \"why\"".to_string());
+    }
+    if by.is_none() {
+        match reason {
+            Some("duplicate" | "superseded") => missing.push("--by ID".to_string()),
+            _ if repoint => missing.push("--by ID".to_string()),
+            None => missing.push("--by ID (for duplicate or superseded)".to_string()),
+            _ => {}
+        }
+    }
+    let (Some(reason), Some(note), true) = (reason, note, missing.is_empty()) else {
+        domain_bail!("cancel needs {}", missing.join(", "));
+    };
     if !core::CANCELLATION_REASONS.contains(&reason) {
         domain_bail!(
             "--reason must be one of {}",
             core::CANCELLATION_REASONS.join("/")
         );
     }
-    if note.trim().is_empty() {
-        domain_bail!("--note must not be empty");
-    }
     if let Err(error) = core::validate::validate_free_text(note, "note", 2000) {
         domain_bail!("--note {}", error);
     }
     if repoint && drop_edges {
         domain_bail!("--repoint and --drop-edges are mutually exclusive");
-    }
-    if (reason == "duplicate" || reason == "superseded") && by.is_none() {
-        domain_bail!("--by is required when --reason is {}", reason);
-    }
-    if repoint && by.is_none() {
-        domain_bail!("--repoint requires --by <id>");
     }
     if let Some(by) = by {
         if let Err(error) = core::validate::validate_id(by) {
@@ -45,6 +55,7 @@ pub fn run(
 
     let ctx = MutationContext::open()?;
     let ticket = ctx.find_ticket(id)?;
+    let id = ticket.id.as_str();
     if let Some(remote_status) = ctx.remote_status(ticket) {
         if remote_status != ticket.status.as_str() {
             domain_bail!(
@@ -123,6 +134,7 @@ pub fn run(
 
     let mut file = ticket.file.clone();
     file.set_status(Status::Cancelled);
+    let by = replacement.map(|ticket| ticket.id.as_str());
     file.append_cancellation(&super::close::chrono_date(), reason, by, note);
 
     let mut rewritten = Vec::with_capacity(rewrite.len());

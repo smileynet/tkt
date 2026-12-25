@@ -71,8 +71,57 @@ pub(super) fn last_note(body: &str) -> Option<&str> {
         .find(|line| !line.trim().is_empty())
 }
 
-pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
-    crate::core::validate::validate_free_text(id, "id", 256).map_err(input_error)?;
+/// The ticket's current text, once nothing else is waiting to be committed in it.
+fn appendable(repo: &std::path::Path, target: &Ticket, relative: &str) -> Result<String> {
+    if git::git(repo, &["ls-files", "--cached", "--", relative])?.is_empty() {
+        return Err(DomainError::new(
+            ErrorKind::Conflict,
+            format!("{relative} must already be tracked before appending a note"),
+        )
+        .into());
+    }
+    if !git::git(
+        repo,
+        &[
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--",
+            relative,
+        ],
+    )?
+    .is_empty()
+    {
+        return Err(DomainError::with_hint(
+            ErrorKind::Conflict,
+            format!("{relative} has uncommitted or untracked content"),
+            "commit or stash that ticket's edits before appending; unrelated staged work may remain"
+                .into(),
+        )
+        .into());
+    }
+    let path = &target.file.path;
+    let before = read_text(path)?.ok_or_else(|| {
+        DomainError::new(
+            ErrorKind::NotFound,
+            format!("ticket {} disappeared", target.id),
+        )
+    })?;
+    if Ticket::parse_str(&before, path)?.id != target.id {
+        return Err(DomainError::new(
+            ErrorKind::Conflict,
+            "ticket identity changed during note preparation".into(),
+        )
+        .into());
+    }
+    Ok(before)
+}
+
+pub fn run(ids: &[String], source: &str, actor: Option<&AgentId>) -> Result<i32> {
+    for id in ids {
+        crate::core::validate::validate_free_text(id, "id", 256).map_err(input_error)?;
+    }
     let text = match source {
         "-" => read_input(std::io::stdin().lock())?,
         file if file.starts_with('@') => read_input(
@@ -95,53 +144,33 @@ pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
     let repo = git::repo_root_cwd()?;
     let _lock = crate::operation_lock::OperationLock::acquire(&repo, "note")?;
     let ctx = MutationContext::open()?;
-    let target = ctx.find_ticket(id)?;
-    let path = target.file.path.clone();
-    let relative = ctx.rel_path(&path);
-    if git::git(&repo, &["ls-files", "--cached", "--", &relative])?.is_empty() {
-        return Err(DomainError::new(
-            ErrorKind::Conflict,
-            format!("{relative} must already be tracked before appending a note"),
-        )
-        .into());
+    let mut targets: Vec<&Ticket> = Vec::new();
+    for id in ids {
+        let target = ctx.find_ticket(id)?;
+        if !targets.iter().any(|seen| seen.id == target.id) {
+            targets.push(target);
+        }
     }
-    if !git::git(
-        &repo,
-        &[
-            "--no-optional-locks",
-            "status",
-            "--porcelain=v1",
-            "--untracked-files=all",
-            "--",
-            &relative,
-        ],
-    )?
-    .is_empty()
-    {
-        return Err(DomainError::with_hint(ErrorKind::Conflict,format!("{relative} has uncommitted or untracked content"),"commit or stash that ticket's edits before appending; unrelated staged work may remain".into()).into());
-    }
-    let before = read_text(&path)?.ok_or_else(|| {
-        DomainError::new(
-            ErrorKind::NotFound,
-            format!("ticket {} disappeared", target.id),
-        )
-    })?;
-    let current = Ticket::parse_str(&before, &path)?;
-    if current.id != target.id {
-        return Err(DomainError::new(
-            ErrorKind::Conflict,
-            "ticket identity changed during note preparation".into(),
-        )
-        .into());
+    let actor_name = actor.map_or("anonymous", AgentId::as_str);
+    let mut effects = Vec::new();
+    let mut paths = Vec::new();
+    let mut appended = 0;
+    for target in &targets {
+        let path = &target.file.path;
+        let relative = ctx.rel_path(path);
+        let before = appendable(&repo, target, &relative)?;
+        let after = with_note(&before, actor_name, &text);
+        appended += after.len() - before.len();
+        effects.push(FileEffect::write(path.clone(), Some(before), after));
+        paths.push(relative);
     }
     check_identity(&ctx.config, actor)?;
-    let actor = actor.map(AgentId::as_str).unwrap_or("anonymous");
-    let after = with_note(&before, actor, &text);
-    let appended = after.len() - before.len();
-    FilePlan(vec![FileEffect::write(path, Some(before), after)]).execute(Mode::current())?;
+    FilePlan(effects).execute(Mode::current())?;
+    let names: Vec<&str> = targets.iter().map(|target| target.id.as_str()).collect();
+    let paths: Vec<&str> = paths.iter().map(String::as_str).collect();
     ctx.publish(
-        &[&relative],
-        &format!("chore(tickets): note {}", current.id),
+        &paths,
+        &format!("chore(tickets): note {}", names.join(", ")),
         None,
         None,
     )?;
@@ -149,7 +178,7 @@ pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
         println!(
             "{}",
             crate::mutation::with_branch(
-                serde_json::json!({"ok":true,"operation":"note","id":current.id,"actor":actor,"appended_bytes":appended,"dry_run":is_dry_run()})
+                serde_json::json!({"ok":true,"operation":"note","id":names[0],"ids":names,"actor":actor_name,"appended_bytes":appended,"dry_run":is_dry_run()})
             )
         );
     } else if !is_quiet() {
@@ -161,7 +190,7 @@ pub fn run(id: &str, source: &str, actor: Option<&AgentId>) -> Result<i32> {
             } else {
                 "appended"
             },
-            current.id
+            names.join(", ")
         );
     }
     Ok(0)

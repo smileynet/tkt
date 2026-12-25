@@ -969,6 +969,75 @@ pub fn id_width(names: &[String]) -> usize {
         .unwrap_or(2)
 }
 
+/// Find a ticket by ID. A number finds its ticket without the leading zeros
+/// (`1` for `01`) when no ID matches exactly. More than one match is refused:
+/// taking the first would silently target the wrong ticket.
+pub fn find_ticket<'a>(corpus: &'a [Ticket], id: &str) -> Result<&'a Ticket> {
+    let mut matches: Vec<&Ticket> = corpus.iter().filter(|ticket| ticket.id == id).collect();
+    if matches.is_empty() && !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) {
+        let number = id.trim_start_matches('0');
+        matches = corpus
+            .iter()
+            .filter(|ticket| ticket.id.trim_start_matches('0') == number)
+            .collect();
+    }
+    match matches.as_slice() {
+        [] => Err(crate::DomainError::new(
+            crate::ErrorKind::NotFound,
+            format!("no ticket with id {id:?}"),
+        )
+        .into()),
+        [only] => Ok(only),
+        _ => {
+            let mut names: Vec<String> = matches
+                .iter()
+                .map(|ticket| {
+                    ticket
+                        .path
+                        .file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .to_string()
+                })
+                .collect();
+            names.sort();
+            let hint = if matches.iter().all(|ticket| ticket.id == matches[0].id) {
+                "resolve the collision first: `tkt validate` reports duplicate ids; `tkt rebase` renumbers local tickets that collide with upstream"
+            } else {
+                "give the id in full, with its leading zeros"
+            };
+            Err(crate::DomainError::with_hint(
+                crate::ErrorKind::Conflict,
+                format!(
+                    "id {:?} is ambiguous: {} tickets share it ({})",
+                    id,
+                    names.len(),
+                    names.join(", ")
+                ),
+                hint.to_string(),
+            )
+            .into())
+        }
+    }
+}
+
+/// [`find_ticket`] for a `--parent` value, returning the parent's full ID.
+pub fn find_parent<'a>(corpus: &'a [Ticket], id: &str) -> Result<&'a str> {
+    match find_ticket(corpus, id) {
+        Ok(parent) => Ok(&parent.id),
+        Err(error) => match error.downcast_ref::<crate::DomainError>() {
+            Some(cause) if cause.kind == crate::ErrorKind::NotFound => {
+                Err(crate::DomainError::new(
+                    crate::ErrorKind::NotFound,
+                    format!("parent ticket {id} not found"),
+                )
+                .into())
+            }
+            _ => Err(error),
+        },
+    }
+}
+
 /// Corpus index for resolving `blocked_by` references.
 ///
 /// `ids` is the set of canonical ticket ids (filename numeric prefixes).

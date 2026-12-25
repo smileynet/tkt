@@ -30,7 +30,7 @@ Create or replace eligibility with mutually exclusive `--agents codex,claude` or
 | `tkt unclaim --older-than 24h` | List claims with no claim or note in that time; `--apply` returns them to open |
 | `tkt close <id> --resolution "..."` | Mark done, write resolution |
 | `tkt edit <id> [--title] [--body] [--priority] [--blocked-by] [--status]` | Surgical field/body change; body edits preserve notes |
-| `tkt note <id> --append TEXT\|@FILE\|-` | Append a dated attributable note; lifecycle unchanged |
+| `tkt note <id>... --append TEXT\|@FILE\|-` | Append a dated attributable note; lifecycle unchanged |
 | `tkt import --github [--repo OWNER/NAME] [--label NAME] [--validation TEXT]` | Create open tickets from bounded GitHub reads; replay preserves local work |
 
 ## Viewing
@@ -373,7 +373,7 @@ The first version supports regular non-executable ticket files and an optional a
 Global --no-push and push.enabled apply. Preview reads without fetching or creating a temporary index. A failed revert leaves conflict/sequencer state for inspection; a failed commit leaves the staged inverse. An opted-in hook that changes the prepared tree leaves a local commit and prevents push. Inspect git status and use explicit reviewed Git recovery for unsupported or interrupted work. Do not undo a valid local commit just because publishing failed.
 
 
-Append a ticket note with tkt note ID --append "text" (or @FILE / - for UTF-8 stdin, at most 64 KiB). Notes preserve lifecycle and existing body bytes; identify the caller with --agent or TKT_AGENT. The literal ## Resolution is reserved even inside examples. The target must be tracked and clean. Only cooperating note processes in the same worktree serialize; external editors, other mutations and other worktrees require coordination. Dry-run writes nothing. Every invocation appends: after a push fails, inspect the retained local commit and retry git push. If committing fails, inspect and explicitly finish or restore the retained note before retrying; do not append again. Note commits are outside undo receipt eligibility.
+Append a note with tkt note ID... --append "text" (or @FILE / - for UTF-8 stdin, at most 64 KiB). Notes preserve lifecycle and existing body bytes; identify the caller with --agent or TKT_AGENT. The literal ## Resolution is reserved even inside examples. The target must be tracked and clean. Only cooperating note processes in the same worktree serialize; external editors, other mutations and other worktrees require coordination. Dry-run writes nothing. Every invocation appends: after a push fails, inspect the retained local commit and retry git push. If committing fails, inspect and explicitly finish or restore the retained note before retrying; do not append again. Note commits are outside undo receipt eligibility. Several IDs get the same note in one commit, or none do.
 
 
 ## GitHub import

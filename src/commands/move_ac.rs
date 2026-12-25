@@ -7,12 +7,13 @@ use crate::core::{ac_transfer, Status};
 use crate::mutation::MutationContext;
 
 pub fn run(id: &str, index: usize, to: &str) -> Result<i32> {
-    if id == to || index == 0 {
-        domain_bail!("source and destination must differ; --ac is 1-based");
-    }
     let ctx = MutationContext::open()?;
     let source = ctx.find_ticket(id)?;
     let destination = ctx.find_ticket(to)?;
+    let (id, to) = (source.id.as_str(), destination.id.as_str());
+    if id == to || index == 0 {
+        domain_bail!("source and destination must differ; --ac is 1-based");
+    }
     for ticket in [source, destination] {
         if let Some(status) = ctx
             .remote_status(ticket)

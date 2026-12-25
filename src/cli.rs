@@ -150,7 +150,9 @@ struct NewArgs {
 
 #[derive(clap::Args)]
 struct NoteArgs {
-    id: String,
+    /// Tickets that get the note, all in one commit
+    #[arg(required = true)]
+    ids: Vec<String>,
     #[arg(long, value_name = "TEXT|@FILE|-")]
     append: String,
 }
@@ -323,13 +325,13 @@ enum Commands {
     /// Retire a ticket without recording it as completed
     Cancel {
         id: String,
-        /// Cancellation category
+        /// Cancellation category (required)
         #[arg(long, value_parser = ["duplicate", "superseded", "obsolete", "wontfix"])]
-        reason: String,
-        /// Why this ticket is being retired
+        reason: Option<String>,
+        /// Why this ticket is being retired (required)
         #[arg(long)]
-        note: String,
-        /// Replacement ticket for duplicate or superseded work
+        note: Option<String>,
+        /// Replacement ticket (required for duplicate or superseded work)
         #[arg(long)]
         by: Option<String>,
         /// Rewrite dependent edges to the replacement named by --by
@@ -739,8 +741,8 @@ pub fn run() -> i32 {
                 drop_edges,
             } => crate::commands::cancel::run(
                 &id,
-                &reason,
-                &note,
+                reason.as_deref(),
+                note.as_deref(),
                 by.as_deref(),
                 repoint,
                 drop_edges,
@@ -758,8 +760,8 @@ pub fn run() -> i32 {
                 apply,
             } => crate::commands::unclaim::run(&ids, &older_than, apply, current_agent.as_ref()),
             Commands::Undo => crate::commands::undo::run(),
-            Commands::Note(NoteArgs { id, append }) => {
-                crate::commands::note::run(&id, &append, current_agent.as_ref())
+            Commands::Note(NoteArgs { ids, append }) => {
+                crate::commands::note::run(&ids, &append, current_agent.as_ref())
             }
             Commands::Edit {
                 id,

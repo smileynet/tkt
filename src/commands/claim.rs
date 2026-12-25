@@ -12,6 +12,7 @@ use crate::mutation::MutationContext;
 pub fn run(id: &str, agent: Option<&AgentId>, force: bool) -> Result<i32> {
     let ctx = MutationContext::open()?;
     let t = ctx.find_ticket(id)?;
+    let id = t.id.as_str();
 
     if let Some(remote_status) = ctx.remote_status(t) {
         if remote_status != "open" {

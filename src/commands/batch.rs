@@ -100,11 +100,9 @@ pub fn run(
 
     let dir = tickets_dir()?;
     let corpus = core::load_corpus(&dir)?;
-    if let Some(parent) = parent {
-        if !corpus.iter().any(|ticket| ticket.id == parent) {
-            domain_bail!(NotFound, "parent ticket {} not found", parent);
-        }
-    }
+    let parent = parent
+        .map(|id| core::find_parent(&corpus, id))
+        .transpose()?;
     let agent_eligibility = if !agents.is_empty() {
         core::AgentEligibility::allow(agents).map_err(|error| {
             crate::DomainError::new(crate::ErrorKind::Validation, error.to_string())

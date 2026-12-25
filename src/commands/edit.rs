@@ -30,6 +30,7 @@ pub fn run(
 ) -> Result<i32> {
     let ctx = MutationContext::open()?;
     let t = ctx.find_ticket(id)?;
+    let id = t.id.as_str();
 
     if let Some(remote_status) = ctx.remote_status(t) {
         if remote_status == "done" {
@@ -91,6 +92,7 @@ pub fn run(
         if parent.is_empty() {
             file.remove_parent();
         } else {
+            let parent = core::find_parent(&ctx.corpus, parent)?;
             validate_parent_assignment(parent, id, &ctx.corpus)?;
             file.set_parent(parent);
         }
@@ -296,9 +298,6 @@ fn validate_parent_assignment(parent: &str, own_id: &str, corpus: &[core::Ticket
     }
     if let Err(error) = core::validate::validate_parent_ref(own_id, parent) {
         domain_bail!("{}", error);
-    }
-    if !corpus.iter().any(|ticket| ticket.id == parent) {
-        domain_bail!(NotFound, "parent ticket {} not found", parent);
     }
 
     let existing = crate::findings::check_parent_cycles(corpus);

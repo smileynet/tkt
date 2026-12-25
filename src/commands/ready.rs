@@ -27,11 +27,9 @@ pub fn run(
     let dir = tickets_dir()?;
     let pcfg = project_config(&dir)?;
     let corpus = core::load_corpus(&dir)?;
-    if let Some(id) = parent {
-        if !corpus.iter().any(|ticket| ticket.id == id) {
-            super::common::domain_bail!(NotFound, "no parent ticket with id {}", id);
-        }
-    }
+    let parent = parent
+        .map(|id| core::find_parent(&corpus, id))
+        .transpose()?;
     let capabilities = pcfg.ready_capabilities();
     let front = core::frontier_with_capabilities(&corpus, &capabilities);
 

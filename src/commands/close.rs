@@ -20,6 +20,7 @@ pub fn run(
 ) -> Result<i32> {
     let ctx = MutationContext::open()?;
     let t = ctx.find_ticket(id)?;
+    let id = t.id.as_str();
     let transfer_errors: Vec<_> = core::ac_transfer::transfer_errors(&ctx.corpus)
         .into_iter()
         .filter(|(source, _)| source == id)
