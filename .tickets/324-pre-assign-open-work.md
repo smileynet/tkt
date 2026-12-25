@@ -1,7 +1,7 @@
 ---
 id: "324"
 title: "Pre-assign open tickets to an agent without claiming them"
-status: in_progress
+status: done
 blocked_by: []
 validation_criteria:
   - "A disposable repo shows an open ticket assigned to agent A is hidden from B in ready, claimable by A without --force, and refused for reassignment without --force"
@@ -26,3 +26,11 @@ A primary can pre-assign open work to a named worker without starting it. `ready
 - [ ] `ready` hides pre-assigned open work from other identities and reports it as hidden, as for restricted work.
 - [ ] `query -o json` and `capabilities -o json` expose the new field or command.
 - [ ] Docs and the roles reference describe pre-assignment versus claim.
+
+## Resolution (2026-12-25)
+
+tkt assign ID... --to AGENT and tkt unassign ID... set or clear the owner of open or backlog tickets in one commit, leaving status alone. ready, claim and query already honoured assignee. Roles reference and contract describe assignment versus claim. Done in e0a5357.
+
+### Verification
+1. ✓ A disposable repo shows an open ticket assigned to agent A is hidden from B in ready, claimable by A without --force, and refused for reassignment without --force — "e0a5357: assigning_reserves_open_work_until_its_agent_claims_it covers hidden from B, claimable by A without --force, and refused reassignment without --force."
+2. ✓ cargo test passes — "Full gate on this tree: 569 Rust tests passed, 0 failed, 1 ignored (subprocess entry point); tooling passed."
