@@ -282,7 +282,7 @@ enum Commands {
         /// Check all AC boxes at once
         #[arg(long)]
         check_all: bool,
-        /// Force close even if all ACs are unchecked
+        /// Close past unmet gates; --resolution must say why, and the ticket keeps it
         #[arg(long)]
         force: bool,
         /// Evidence of validation — supply one per validation criterion. Repeatable:

@@ -129,7 +129,7 @@ pub fn check_frontier_health(corpus: &[Ticket]) -> Vec<Finding> {
     findings
 }
 
-/// Flag done tickets that have validation_criteria but were closed without evidence.
+/// Flag done tickets closed with validation criteria nobody proved.
 pub fn check_validation_evidence(corpus: &[Ticket]) -> Vec<Finding> {
     let mut findings = Vec::new();
 
@@ -137,23 +137,72 @@ pub fn check_validation_evidence(corpus: &[Ticket]) -> Vec<Finding> {
         if t.validation_criteria.is_empty() {
             continue;
         }
-        // Check if the body contains a Verification section with evidence
         let has_verification = t.body.contains("### Verification") && t.body.contains("✓");
+        let unproven: Vec<&str> = resolution(t)
+            .lines()
+            .filter(|line| {
+                let numbered = line
+                    .split_once(". ")
+                    .filter(|(n, _)| n.parse::<u32>().is_ok());
+                // Closes before 0.6.0 ticked the criterion and wrote "(no evidence)".
+                numbered.is_some_and(|(_, rest)| {
+                    rest.starts_with(core::UNPROVEN_MARK) || rest.ends_with("— \"(no evidence)\"")
+                })
+            })
+            .filter_map(|line| line.split_once('.').map(|(number, _)| number))
+            .collect();
 
-        if !has_verification {
-            findings.push(Finding {
-                file: filename(t),
-                rule: "low-evidence-closure".into(),
-                message: format!(
+        let (rule, message) = if !has_verification {
+            (
+                "low-evidence-closure",
+                format!(
                     "{} validation criteria defined but no evidence recorded",
                     t.validation_criteria.len()
                 ),
-                severity: "warning".into(),
-            });
-        }
+            )
+        } else if !unproven.is_empty() {
+            (
+                "unproven-criteria",
+                format!(
+                    "closed without evidence for validation criteria {}",
+                    unproven.join(", ")
+                ),
+            )
+        } else {
+            continue;
+        };
+        findings.push(Finding {
+            file: filename(t),
+            rule: rule.into(),
+            message,
+            severity: "warning".into(),
+        });
     }
 
     findings
+}
+
+/// List closes that --force took past an unmet gate.
+pub fn check_forced_closures(corpus: &[Ticket]) -> Vec<Finding> {
+    corpus
+        .iter()
+        .filter(|t| t.status == Status::Done)
+        .filter_map(|t| {
+            let gates = resolution(t)
+                .lines()
+                .find_map(|line| line.strip_prefix(core::FORCED_CLOSE_PREFIX))?;
+            Some(Finding {
+                file: filename(t),
+                rule: "forced-closure".into(),
+                message: format!("closed with --force past: {gates}"),
+                severity: "warning".into(),
+            })
+        })
+        .collect()
+}
+
+fn resolution(t: &Ticket) -> &str {
+    core::resolution_section_range(&t.body).map_or("", |range| &t.body[range])
 }
 
 /// Check that cancellation history includes one of the supported reasons and a note.

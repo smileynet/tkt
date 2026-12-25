@@ -72,60 +72,54 @@ pub fn run(
     // caller missing several inputs fixes them in ONE retry instead of being
     // drip-fed one rejection per round-trip. Each entry pairs a human reason
     // with the exact flag(s) that satisfy it.
-    if !force {
-        let ac_stats = t.file.ac_stats();
-        let mut unmet: Vec<String> = Vec::new();
-        let mut remedies: Vec<&str> = Vec::new();
+    let policy = ctx.config.close_require_validation_evidence;
+    let mut unmet: Vec<String> = Vec::new();
+    let ac_stats = t.file.ac_stats();
+    let mut remedies: Vec<&str> = Vec::new();
 
-        if ctx.config.close_require_resolution && note.is_none() {
-            unmet.push("no resolution (--resolution / --note)".to_string());
-            remedies.push("--resolution \"...\"");
-        }
-        if ctx.config.close_require_validation_criteria && criteria.is_empty() {
-            unmet.push(
-                "ticket has no validation_criteria (add via tkt edit --validation)".to_string(),
-            );
-            remedies.push("tkt edit <id> --validation \"...\"");
-        }
-        if ctx.config.close_require_validation_evidence == EvidencePolicy::Required
-            && !criteria.is_empty()
-            && evidence.is_empty()
-        {
-            unmet.push(format!(
-                "{} validation criteria present but no --evidence provided",
-                criteria.len()
-            ));
-            remedies.push("--evidence \"...\"");
-        }
-        if ctx.config.close_require_checked_acs
-            && ac_stats.total > 0
-            && ac_stats.unchecked == ac_stats.total
-            && ac_indices.is_empty()
-            && !check_all
-        {
-            unmet.push(format!(
-                "all {} acceptance criteria unchecked",
-                ac_stats.total
-            ));
-            remedies.push("--check-all (or --ac N,N)");
-        }
+    if ctx.config.close_require_resolution && note.is_none() {
+        unmet.push("no resolution (--resolution / --note)".to_string());
+        remedies.push("--resolution \"...\"");
+    }
+    if ctx.config.close_require_validation_criteria && criteria.is_empty() {
+        unmet.push("ticket has no validation_criteria (add via tkt edit --validation)".to_string());
+        remedies.push("tkt edit <id> --validation \"...\"");
+    }
+    if policy == EvidencePolicy::Required && !criteria.is_empty() && evidence.is_empty() {
+        unmet.push(format!(
+            "{} validation criteria present but no --evidence provided",
+            criteria.len()
+        ));
+        remedies.push("--evidence \"...\"");
+    }
+    if ctx.config.close_require_checked_acs
+        && ac_stats.total > 0
+        && ac_stats.unchecked == ac_stats.total
+        && ac_indices.is_empty()
+        && !check_all
+    {
+        unmet.push(format!(
+            "all {} acceptance criteria unchecked",
+            ac_stats.total
+        ));
+        remedies.push("--check-all (or --ac N,N)");
+    }
 
-        if !unmet.is_empty() {
-            let hint = format!(
-                "supply: {} — or use --force to close anyway",
-                remedies.join(", ")
-            );
-            return Err(crate::DomainError::with_hint(
-                crate::ErrorKind::GateFailed,
-                format!(
-                    "close blocked by {} unmet gate(s): {}",
-                    unmet.len(),
-                    unmet.join("; ")
-                ),
-                hint,
-            )
-            .into());
-        }
+    if !unmet.is_empty() && !force {
+        let hint = format!(
+            "supply: {} — or use --force with --resolution saying why",
+            remedies.join(", ")
+        );
+        return Err(crate::DomainError::with_hint(
+            crate::ErrorKind::GateFailed,
+            format!(
+                "close blocked by {} unmet gate(s): {}",
+                unmet.len(),
+                unmet.join("; ")
+            ),
+            hint,
+        )
+        .into());
     }
 
     if criteria.is_empty() && !evidence.is_empty() {
@@ -135,65 +129,72 @@ pub fn run(
         );
     }
 
-    // Non-blocking advisory: evidence recommended but config is "warn", not "true".
-    if ctx.config.close_require_validation_evidence == EvidencePolicy::Warn
-        && !criteria.is_empty()
-        && evidence.is_empty()
-        && !force
-    {
-        eprintln!(
-            "  {} {} validation criteria present but no --evidence provided",
-            crate::color::sym_warn(),
-            criteria.len()
+    let unproven: Vec<usize> = (0..criteria.len())
+        .filter(|&i| {
+            evidence_map
+                .as_ref()
+                .is_none_or(|items| items[i].is_empty())
+        })
+        .collect();
+    if policy == EvidencePolicy::Required && !evidence.is_empty() && !unproven.is_empty() {
+        // Singular/plural guard (English-only): one missing slot reads "criterion".
+        let gap = format!(
+            "{} of {} validation {} still need evidence (missing: {})",
+            unproven.len(),
+            criteria.len(),
+            if unproven.len() == 1 {
+                "criterion"
+            } else {
+                "criteria"
+            },
+            unproven
+                .iter()
+                .map(|i| (i + 1).to_string())
+                .collect::<Vec<_>>()
+                .join(", ")
         );
+        if !force {
+            return Err(crate::DomainError::with_hint(
+                crate::ErrorKind::GateFailed,
+                gap,
+                "supply one --evidence per criterion (positional or N=text), or --force with --resolution saying why".to_string(),
+            )
+            .into());
+        }
+        unmet.push(gap);
     }
 
-    // Partial evidence gate: evidence provided but doesn't cover all criteria
-    let missing_evidence: Vec<usize> = evidence_map
-        .as_ref()
-        .map(|items| {
-            items
-                .iter()
-                .enumerate()
-                .filter(|(_, item)| item.is_empty())
-                .map(|(index, _)| index + 1)
-                .collect()
-        })
-        .unwrap_or_default();
-    if !criteria.is_empty() && !evidence.is_empty() && !missing_evidence.is_empty() && !force {
-        let gap = missing_evidence.len();
-        let missing = missing_evidence
-            .iter()
-            .map(|index| index.to_string())
-            .collect::<Vec<_>>()
-            .join(", ");
-        // Singular/plural guard (English-only): one missing slot reads "criterion".
-        let criteria_word = if gap == 1 { "criterion" } else { "criteria" };
-        match ctx.config.close_require_validation_evidence {
-            EvidencePolicy::Required => {
-                return Err(crate::DomainError::with_hint(
-                    crate::ErrorKind::GateFailed,
-                    format!(
-                        "{} of {} validation {} still need evidence (missing: {})",
-                        gap,
-                        criteria.len(),
-                        criteria_word,
-                        missing
-                    ),
-                    "supply one --evidence per criterion (positional or N=text), or --force to close anyway".to_string(),
-                )
-                .into());
-            }
-            EvidencePolicy::Warn => {
-                eprintln!(
-                    "  {} {} evidence items for {} criteria ({} unevidenced)",
-                    crate::color::sym_warn(),
-                    evidence.len(),
-                    criteria.len(),
-                    gap
-                );
-            }
-            EvidencePolicy::Disabled => {}
+    if !unmet.is_empty() && note.is_none_or(|reason| reason.trim().is_empty()) {
+        return Err(crate::DomainError::with_hint(
+            crate::ErrorKind::GateFailed,
+            format!(
+                "--force needs a reason to pass {} unmet gate(s): {}",
+                unmet.len(),
+                unmet.join("; ")
+            ),
+            "say why in --resolution \"...\"; the ticket keeps it".to_string(),
+        )
+        .into());
+    }
+
+    if policy != EvidencePolicy::Disabled && !unproven.is_empty() {
+        if evidence.is_empty() {
+            eprintln!(
+                "  {} {} validation criteria present but no --evidence provided",
+                crate::color::sym_warn(),
+                criteria.len()
+            );
+        } else {
+            eprintln!(
+                "  {} {} evidence items for {} criteria ({} unevidenced)",
+                crate::color::sym_warn(),
+                evidence.len(),
+                criteria.len(),
+                unproven.len()
+            );
+        }
+        for &i in &unproven {
+            eprintln!("    {}. {}", i + 1, criteria[i]);
         }
     }
 
@@ -208,23 +209,24 @@ pub fn run(
         .ok()
         .filter(|b| b.starts_with("spike/"));
 
-    // Build resolution text with evidence if available
-    let full_resolution = if let Some(ref emap) = evidence_map {
-        let mut parts = vec![resolution.to_string()];
-        parts.push(String::new());
-        parts.push("### Verification".to_string());
+    let mut full_resolution = resolution.to_string();
+    if !unmet.is_empty() {
+        full_resolution.push_str(&format!(
+            "\n\n{}{}",
+            core::FORCED_CLOSE_PREFIX,
+            unmet.join("; ")
+        ));
+    }
+    if !criteria.is_empty() && (evidence_map.is_some() || policy != EvidencePolicy::Disabled) {
+        full_resolution.push_str("\n\n### Verification");
         for (i, criterion) in criteria.iter().enumerate() {
-            let ev = emap
-                .get(i)
-                .filter(|s| !s.is_empty())
-                .map(|s| s.as_str())
-                .unwrap_or("(no evidence)");
-            parts.push(format!("{}. ✓ {} — \"{}\"", i + 1, criterion, ev));
+            let line = match evidence_map.as_ref().map(|items| items[i].as_str()) {
+                Some(proof) if !proof.is_empty() => format!("✓ {criterion} — \"{proof}\""),
+                _ => format!("{} {criterion} — no evidence", core::UNPROVEN_MARK),
+            };
+            full_resolution.push_str(&format!("\n{}. {line}", i + 1));
         }
-        parts.join("\n")
-    } else {
-        resolution.to_string()
-    };
+    }
 
     let full_resolution =
         if let Some((receipt, head)) = crate::features::check(&ctx.repo, &t.id, &t.title)? {
@@ -273,8 +275,12 @@ pub fn run(
         if let Some(n) = note {
             println!("  Resolution: {}", n);
         }
-        if let Some(ref emap) = evidence_map {
-            println!("  Verification: {} criteria with evidence", emap.len());
+        if evidence_map.is_some() {
+            println!(
+                "  Verification: {} of {} criteria with evidence",
+                criteria.len() - unproven.len(),
+                criteria.len()
+            );
         }
         // Compute what would be unblocked
         let mut corpus_clone = ctx.corpus.clone();

@@ -152,6 +152,8 @@ Record historical forced migrations as historical exceptions. Never re-close the
 
 The CLI catches ONLY purely mechanical problems:
 - Evidence count < criteria count → `evidence-count-mismatch`
+- Criterion marked ✗ (or an older `(no evidence)`) → `unproven-criteria`
+- `Forced past:` in the Resolution → `forced-closure`
 - Template placeholders still present → `template-only-closure`
 
 **Everything else is YOUR job as the reviewing agent:**

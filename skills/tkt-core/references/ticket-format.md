@@ -105,4 +105,4 @@ boxes and two evidence items, not three evidence items.
 - **Durable over precise** — interfaces and contracts, not file paths and line numbers
 - **One concern per ticket** — if title needs "and", split
 - **Acceptance criteria are the contract** — work is done when these pass, nothing more
-- **ACs must be checked before closure** — `tkt close` enforces this by default (`--force` to override)
+- **ACs must be checked before closure** — `tkt close` enforces this by default (`--force` with `--resolution` saying why to override)

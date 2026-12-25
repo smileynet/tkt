@@ -180,6 +180,9 @@ otherwise; valid rows and successful exit semantics are preserved.
 The deep-audit template rule checks actual intent/acceptance sections, ignoring quoted template
 examples. Empty/default prompts and real placeholder ACs remain warnings even
 when checked after closure; historical evidence omissions are not waived.
+The Resolution marks each unproven validation criterion ✗. `close --force` past an
+unmet gate needs `--resolution` saying why and records the gates it passed; `audit`
+reports `unproven-criteria` and `forced-closure`.
 Open/in-progress stub detection retains its sole-placeholder policy.
 
 Audit output adds `outcome` and error/warning/info counts without changing `status` or exit codes. Warning-only advisory results are `status: pass`, `outcome: pass_with_warnings`, and exit 0; brief output says `pass with warnings`. Clean results remain `pass`, and strict failure remains `fail` with exit 1.

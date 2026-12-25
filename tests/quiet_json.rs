@@ -114,7 +114,11 @@ fn write_commands_keep_one_json_success_object_in_quiet_mode() {
             "batch" => cli(&root, &data_home, &["batch", "one:One", "two:Two"]),
             "claim" => cli(&root, &data_home, &["claim", "01"]),
             "edit" => cli(&root, &data_home, &["edit", "01", "--title", "Changed"]),
-            "close" => cli(&root, &data_home, &["close", "01", "--force"]),
+            "close" => cli(
+                &root,
+                &data_home,
+                &["close", "01", "--force", "--note", "Fixture"],
+            ),
             "cancel" => cli(
                 &root,
                 &data_home,
@@ -244,7 +248,7 @@ fn quiet_json_previews_and_writer_noops_remain_structured_without_writing() {
         vec!["--dry-run", "batch", "one:One", "two:Two"],
         vec!["--dry-run", "claim", "01"],
         vec!["--dry-run", "edit", "01", "--title", "Preview"],
-        vec!["--dry-run", "close", "01", "--force"],
+        vec!["--dry-run", "close", "01", "--force", "--note", "Fixture"],
         vec![
             "--dry-run",
             "cancel",

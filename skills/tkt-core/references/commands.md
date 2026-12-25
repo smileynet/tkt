@@ -193,7 +193,7 @@ There are no `--add-blocked-by` or `--remove-blocked-by` flags.
 | `--check-all` | Check all acceptance criteria boxes |
 | `--ac 1,2` | Check specific AC boxes (1-based) |
 | `--evidence "..."` | Proof per validation criterion (repeatable, positional) |
-| `--force` | Close even with unchecked ACs |
+| `--force` | Close past unmet gates. `--resolution` must say why; the ticket records the gates and `audit` lists `forced-closure` |
 
 ## Global flags (all commands)
 

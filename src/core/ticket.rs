@@ -8,6 +8,10 @@ use regex::Regex;
 // --- Constants ---
 
 pub const STATUS_VALUES: &[&str] = &["open", "in_progress", "done", "backlog", "cancelled"];
+/// Resolution markers that `close` writes and `audit` reads.
+pub const UNPROVEN_MARK: &str = "✗";
+pub const FORCED_CLOSE_PREFIX: &str = "Forced past: ";
+
 pub const CANCELLATION_REASONS: &[&str] = &["duplicate", "superseded", "obsolete", "wontfix"];
 pub const ENV_VALUES: &[&str] = &["corp", "personal", "either"];
 
