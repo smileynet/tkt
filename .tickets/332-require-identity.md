@@ -1,13 +1,14 @@
 ---
 id: "332"
 title: "Let a project require a name on notes and claims"
-status: open
+status: in_progress
 blocked_by: []
 priority: medium
 validation_criteria:
   - "With the setting on, note and claim without a name write nothing and say how to give one."
   - "With the setting off, both work as today and print the hint."
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 160 of 502 notes in one project say `By: anonymous`, because those sessions had not set `TKT_AGENT`. With several sessions on one board, nobody can ask the author.
 
