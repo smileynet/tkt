@@ -53,7 +53,7 @@ The next minor targets 0.6.0. Tickets 306–312 and 314 cover branch observation
 | 320 | [Preserve scope in session summaries](../.tickets/320-session-context-fidelity.md) | ✅ done |
 | 321 | [Qualify standalone and combined workflows](../.tickets/321-qualify-workflow-pack.md) | ✅ done |
 | 322 | [Restore Windows debug startup for CLI checks](../.tickets/322-windows-debug-startup.md) | ✅ done |
-| 323 | [Clear the reservation upstream lint](../.tickets/323-reservation-clippy.md) | open |
+| 323 | [Clear the reservation upstream lint](../.tickets/323-reservation-clippy.md) | in_progress |
 
 ## Graph reading
 

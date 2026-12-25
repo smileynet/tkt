@@ -1,12 +1,13 @@
 ---
 id: "323"
 title: "Clear the reservation upstream predicate lint on pinned Rust"
-status: open
+status: in_progress
 blocked_by: []
 validation_criteria:
   - "Check missing, allocation and unrelated upstream behavior."
   - "Run cargo clippy --all-targets -- -D warnings and reservation regressions."
 tags: ["stream:quality", "kind:bug"]
+assignee: "claude"
 ---
 ## What to build
 
