@@ -72,3 +72,19 @@ By: claude
 
 <!-- tkt-note:v1 61968-1798221568660494000 -->
 2026-12-25: the feat session reports its retest of f00fedf (exe sha256 bd64d1ea01d78d60ef9d0ea2370e374efcd76f61122b07d33881af4990c6a987) passed on Windows x64: tests/paired.py with the installed feat 0.7.1, the live tracker test with a feat 0.8.0 build, and feat 0.8.0 reading a cancelled ticket. Not covered: paired.py with feat 0.8.0 (needs it installed, after this release), macOS, Linux, and the optional Rack Shift part.
+
+## Note — 2026-12-25
+
+By: claude
+
+<!-- tkt-note:v1 52752-1798223284107122900 -->
+2026-12-25, checks on the owner's machines with f00fedf unless stated.
+macOS 27.2.1 arm64: 577 Rust tests passed, 1 ignored; 73 tooling tests passed, 6 skipped; clippy clean. Codex 0.177.4 and Claude Code 2.1.347 packages install and load inside the loopback-only sandbox.
+Ubuntu 26.04.1 x64: 576 Rust tests passed plus the one that first failed: mise's cargo shim put a broken node shim first, and it passed with the real cargo and node on PATH. 73 tooling tests passed, 6 skipped, using the dist binary from our own hosted run. Codex 0.172.0 and Claude Code 2.1.358 packages install and load.
+Linux arm64 hosted build ran under qemu in an Ubuntu 24.04 container: init, new, claim, close, cancel, query and validate worked.
+Antigravity was not checked on either machine: both lack ~/.config/grey-matter/antigravity.json, the owner's personal or work classification, and the check refuses to guess.
+Windows installer gap fixed on main in cc49dda: the hosted build now adds a checksum check before sealing and refuses to seal without it. Tested with the f00fedf zip in PowerShell 5 and 7: the real zip installs, an altered one is refused and nothing is installed. The new workflow step has not run on GitHub yet.
+Reservations, f00fedf on Windows with local bare repositories: 24 clones created 48 tickets at once with 48 distinct contiguous numbers (11-58), main unmoved, 6.1-32.9 s per writer. Also correct: refused ledger write then retry, server connection killed after accepting (one range used), refused branch push (commit kept locally), no-push, preview, offline, single-branch clone, non-main default, fork numbering from the parent, and a deleted ledger (refused, not recreated). A 0.4.0 client ignores reservations and created 01; the merge check refused that branch. After a refused branch push and a manual git push, the local marker must be cleared with tkt allocation --abandon KEY, as documented. Not rehearsed on GitHub: branch protection and the required merge check. No production ledger was created.
+Kimi is deferred by the owner until after 0.6.0, see 336.
+New local draft 93c79fa02ef8e79b8c2187348fbab4234b5a7e2f from main 9f1b7c2 (D:/code/tkt-release-0.6.0-03) contains the installer fix; src, skills and dependencies match f00fedf. Windows product gate passed: 580 Rust tests, 81 tooling tests, 7 skipped; Codex, Claude Code and Antigravity packages load. Not pushed or built on GitHub.
+Still open: hosted build of 93c79fa, installer and 0.4.0 upgrade on macOS and Ubuntu 26.04, running the two macOS builds, carrier audit, staging, publication.
