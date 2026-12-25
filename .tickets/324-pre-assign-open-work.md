@@ -1,12 +1,13 @@
 ---
 id: "324"
 title: "Pre-assign open tickets to an agent without claiming them"
-status: open
+status: in_progress
 blocked_by: []
 validation_criteria:
   - "A disposable repo shows an open ticket assigned to agent A is hidden from B in ready, claimable by A without --force, and refused for reassignment without --force"
   - "cargo test passes"
 tags: ["stream:workflow", "kind:enhancement"]
+assignee: "claude"
 ---
 ## Intent Source
 Observed in a consumer repo (2026-12): a primary agent filed 26 review tickets for one worker session and was asked to "assign them to this harness and session" while leaving them `open`. tkt records `assignee` only through `claim`, which also moves the ticket to `in_progress`. The agent had to write `assignee:` into each file's frontmatter by hand, bypassing tkt's commit and plan sync.
