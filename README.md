@@ -295,6 +295,9 @@ tkt edit 02 --add-tag urgent --remove-tag someday
 tkt edit 02 --status backlog       # pull from frontier
 ```
 
+`tkt open 02` opens the first web link in a ticket, such as its pull request, in your
+browser. `tkt open 02 --list` prints every link and opens nothing.
+
 New and batch also accept `--parent ID`. Query emits the stored parent and
 `tkt query --parent ID` filters children. Invalid parent targets and introduced
 parent cycles are rejected before writing.

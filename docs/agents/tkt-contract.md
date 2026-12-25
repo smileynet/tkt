@@ -31,6 +31,7 @@ tkt close <id> [--note "..."] [--resolution "..."] [--ac N,N] [--check-all] [--f
 tkt edit <id> [--title T] [--body TEXT|@FILE|-] [--parent ID] [--tags T] [--add-tag T] [--remove-tag T] [--blocked-by IDS] [--priority P|''] [--env E|''] [--spec S|''] [--status S] [--ac N,N] [--validation VC]
 tkt renumber <old> <new> [--file NAME]            # birth-window only
 tkt query [--status S] [--priority P] [--parent ID] [--all-context] # context-scoped JSON Lines; bypass context explicitly
+tkt open <id> [--list]                            # open the first http(s) link in the body; --list prints all
 tkt blocked                                       # open tickets with unsatisfied deps
 tkt capabilities                                  # machine-readable JSON feature manifest
 tkt rebase [--dry-run]                            # resolve ID collisions with upstream

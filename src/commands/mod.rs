@@ -22,6 +22,7 @@ pub mod move_ac;
 pub mod native_nudge;
 pub mod new;
 pub mod note;
+pub mod open;
 pub mod query;
 pub mod ready;
 pub mod rebase;

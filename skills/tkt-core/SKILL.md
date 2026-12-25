@@ -38,6 +38,7 @@ After interruption, inspect the working tree, index, commit trailers and fetched
 | Creating several related tickets at once | one commit/push instead of N; share `--tags`/`--blocked-by` | `tkt batch "slug:title" "slug:title" ... --tags STREAM` |
 | Coordinating primary/workers or handing off ownership | keep identity separate from machine capabilities | Read [role examples](references/roles.md) |
 | Preparing a completed-work report | inspect Git dates and explicit unknowns | `tkt done --week -o json` |
+| Reading a PR or doc a ticket links to | get its links without opening a browser | `tkt open <id> --list` |
 | Checking project health | find cycles, broken deps, stale WIP | `tkt validate` / `tkt audit` |
 | Querying tickets | filter text/tags and select fields | `tkt query --match sharing --tag cli --fields id,status,title -o json` |
 | Working in a specific environment | see only relevant work | Set `machine.capabilities` in config (or `CREW_ENV=corp` for legacy env filtering) → `tkt ready` filters by `requires` |

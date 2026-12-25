@@ -605,6 +605,7 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
         ("hooks-remove", &["hooks", "remove"]),
         ("migrate", &["migrate", "--from", "tk", "--confirm"]),
         ("undo", &["undo"]),
+        ("open", &["open", "01"]),
         ("doctor", &["doctor", "--fix"]),
     ];
     let mut covered: std::collections::BTreeSet<_> =
@@ -658,6 +659,11 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
                 ])
                 .status
                 .success()),
+            "open" => {
+                let path = f.root.join(".tickets/01-fixture.md");
+                let text = std::fs::read_to_string(&path).unwrap();
+                std::fs::write(path, text + "\nhttps://example.com/\n").unwrap();
+            }
             "migrate" => {
                 std::fs::write(f.root.join(".tickets/legacy.md"), "---\nstatus: open\ndeps: []\n---\n\n# Legacy fixture\n\nOwner migration specification\n").unwrap();
             }
@@ -805,6 +811,7 @@ fn local_mutation_previews_preserve_files_git_and_process_markers() {
             "native-remove" => "\"action\":\"remove\"",
             "draft" | "allocation" | "note" | "undo" | "unclaim" => "\"dry_run\":true",
             "doctor" => "--fix is not yet implemented",
+            "open" => "\"dry_run\":true",
             _ => "would",
         };
         let changed: Vec<_> = before

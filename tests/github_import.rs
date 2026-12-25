@@ -556,13 +556,16 @@ fn rejected_push_reallocates_from_the_same_snapshot_and_preserves_other_commits(
             );
         } else {
             assert!(!out.status.success(), "{out:?}");
-            assert!(std::fs::read_to_string(f.root.join("README.md"))
-                .unwrap()
-                .contains(if mode == "advanced" {
-                    "Other local mutation"
-                } else {
-                    "Concurrent mutator data"
-                }));
+            assert!(
+                std::fs::read_to_string(f.root.join("README.md"))
+                    .unwrap()
+                    .contains(if mode == "advanced" {
+                        "Other local mutation"
+                    } else {
+                        "Concurrent mutator data"
+                    }),
+                "{mode}: {out:?}"
+            );
             assert!(f.root.join(".tickets/02-github-101.md").is_file());
             assert!(f.root.join(".git/tkt-github-import.json").exists());
             let before = snapshot(&f.root);

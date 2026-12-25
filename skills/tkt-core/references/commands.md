@@ -40,6 +40,7 @@ Create or replace eligibility with mutually exclusive `--agents codex,claude` or
 | `tkt ready` | Unblocked tasks sorted by priority |
 | `tkt ready --json` | JSON Lines output |
 | `tkt ready --priority high` | Urgent/high eligible frontier; priority is a threshold |
+| `tkt open <id>` | Open the first http(s) link in the ticket in a browser; `--list` prints every link and opens nothing |
 | `tkt blocked` | Tasks with unsatisfied dependencies |
 | `tkt query` | Context-scoped tasks as JSON Lines; stderr notice when context narrows results |
 | `tkt query --all-context` | Bypass tag context without changing it; other explicit filters still apply |

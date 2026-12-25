@@ -447,6 +447,14 @@ enum Commands {
     },
     /// Show blocked tickets with their blockers
     Blocked,
+    /// Open the first web link in a ticket in your browser
+    Open {
+        /// Ticket id
+        id: String,
+        /// Print every link instead of opening one
+        #[arg(long)]
+        list: bool,
+    },
     /// Show all direct children and computed progress; parent status is unchanged
     Children {
         /// Parent ticket id (ignores tag context)
@@ -851,6 +859,7 @@ pub fn run() -> i32 {
                 fields.as_deref(),
             ),
             Commands::Blocked => crate::commands::blocked::run(),
+            Commands::Open { id, list } => crate::commands::open::run(&id, list),
             Commands::Children { id } => crate::commands::children::run(&id),
             Commands::MoveAc { id, ac, to } => crate::commands::move_ac::run(&id, ac, &to),
             Commands::Hooks { action } => crate::commands::hooks::run(action),
@@ -978,6 +987,7 @@ fn command_name(cmd: &Commands) -> String {
         Commands::Validate { .. } => "validate",
         Commands::Query { .. } => "query",
         Commands::Blocked => "blocked",
+        Commands::Open { .. } => "open",
         Commands::Children { .. } => "children",
         Commands::MoveAc { .. } => "move-ac",
         Commands::Hooks { .. } => "hooks",
@@ -1281,6 +1291,11 @@ fn notable_flags(cmd: &Commands) -> Vec<&'static str> {
             }
             if priority.is_some() {
                 flags.push("priority");
+            }
+        }
+        Commands::Open { list, .. } => {
+            if *list {
+                flags.push("list");
             }
         }
         // Commands with no notable optional flags

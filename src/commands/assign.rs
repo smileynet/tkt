@@ -55,12 +55,14 @@ pub fn run(
     }
 
     let mut paths = Vec::new();
+    let mut effects = Vec::new();
     for ticket in &changed {
         let mut file = ticket.file.clone();
         file.set_assignee(to);
-        file.write()?;
+        effects.push(file.write_effect());
         paths.push(ctx.rel_path(&file.path));
     }
+    crate::effects::replace_together(effects)?;
     let names: Vec<&str> = changed.iter().map(|ticket| ticket.id.as_str()).collect();
     let action = match to {
         Some(agent) => format!("assign {} to {}", names.join(", "), agent.as_str()),

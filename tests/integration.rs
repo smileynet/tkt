@@ -468,10 +468,9 @@ fn test_plan_dirty_rejected_and_absent_unchanged() {
 #[cfg(windows)]
 fn a_failed_ticket_write_leaves_the_plan_and_other_tickets_alone() {
     let (_tmp, clone) = setup_repo();
-    assert_eq!(
-        run_tkt(&clone, &["new", "locked", "--title", "Locked"]).0,
-        0
-    );
+    for slug in ["locked", "other"] {
+        assert_eq!(run_tkt(&clone, &["new", slug, "--title", slug]).0, 0);
+    }
     std::fs::create_dir_all(clone.join("docs")).unwrap();
     std::fs::write(clone.join("docs/plan.md"), "| 02 | Locked | open |\n").unwrap();
     git(&clone, &["add", "docs/plan.md"]);
@@ -483,6 +482,8 @@ fn a_failed_ticket_write_leaves_the_plan_and_other_tickets_alone() {
         std::fs::set_permissions(&ticket, permissions).unwrap();
     };
     for args in [
+        vec!["assign", "03", "02", "--to", "worker"],
+        vec!["unassign", "03", "02", "--force"],
         vec!["claim", "02"],
         vec!["note", "01", "02", "--append", "Both or neither"],
         vec![

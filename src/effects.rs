@@ -338,7 +338,7 @@ impl PreparedFiles {
                     executable,
                 } => core::atomic_create(&path, &text, executable)?,
                 FileEffect::RemoveOwned { path, text } => remove_owned(&path, &text)?,
-                FileEffect::UnlinkEntry(path) => match std::fs::remove_file(&path) {
+                FileEffect::UnlinkEntry(path) => match core::remove_file(&path) {
                     Ok(()) => (),
                     Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
                     Err(error) => return Err(file_error("unlink entry", &path, error)),
@@ -378,7 +378,7 @@ fn remove_owned(path: &std::path::Path, expected: &str) -> Result<()> {
         .duration_since(std::time::UNIX_EPOCH)?
         .as_nanos();
     let staged = path.with_file_name(format!(".tkt-removed-{}-{nonce}", std::process::id()));
-    crate::core::rename(path, &staged).map_err(|e| file_error("stage owned removal", path, e))?;
+    core::rename(path, &staged).map_err(|e| file_error("stage owned removal", path, e))?;
     let actual = read_text(&staged).map_err(|error| {
         DomainError::with_hint(
             error
@@ -399,7 +399,7 @@ fn remove_owned(path: &std::path::Path, expected: &str) -> Result<()> {
             "changed during removal; foreign content restored",
         ));
     }
-    std::fs::remove_file(&staged)
+    core::remove_file(&staged)
         .map_err(|e| file_error("finish owned removal; inspect staging file", &staged, e))?;
     Ok(())
 }
@@ -417,8 +417,7 @@ pub(crate) fn restore_foreign(path: &std::path::Path, staged: &std::path::Path) 
         )
         .into());
     }
-    std::fs::remove_file(staged)
-        .map_err(|e| file_error("remove restored staging link", staged, e))?;
+    core::remove_file(staged).map_err(|e| file_error("remove restored staging link", staged, e))?;
     Ok(())
 }
 

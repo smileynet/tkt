@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`.
+- Opted-in repositories can resolve Feat with `tkt feature-provider -o json`. Required closure checks now verify the installed executable and bridge identity. Migrate the policy provider to `feat` and the local override to `tkt.featPath`. Any Feat release that keeps the same protocol works, including 0.8.0. Update tkt before Feat: older builds of tkt refuse Feat 0.8.0.
 - A plan can list only the next few tickets. Set `plan.partial = true` and `tkt sync-plan` checks and repairs just the rows it has. Without it, `--fix` now says how many rows it is adding when there are more than three.
 - `tkt new` and `tkt batch` name existing tickets with similar titles, including closed ones, so repeats are easier to catch. Nothing is blocked, and `TKT_ADVICE=0` turns it off. Repeats worded differently are not found.
 - Commands find a ticket by its number without the leading zeros, so `tkt claim 1` claims `01`. If two tickets fit, nothing changes and both are named.
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ticket changes made on a branch other than the default now say so, because others will not see them until that branch is merged. JSON results carry the same `branch` details.
 - Reserve open tickets for one agent with `tkt assign ID... --to AGENT`, without starting them. `ready` hides them from everyone else. Clear the assignee with `tkt unassign`.
 - `tkt edit --status open` (or `backlog`) on a claimed ticket now says who it is still assigned to, since `ready` hides it from other agents, and how to clear that.
+- `tkt open ID` opens the first web link in a ticket in your browser. `--list` prints all of them and opens nothing.
 - Find claims nobody is working on with `tkt unclaim --older-than 24h`. It shows each owner, age and last note, and returns them to open only with `--apply`.
 - A close without proof now shows in the ticket. The Resolution marks each unproven validation criterion with ✗ instead of ✓, `close` lists them in its warning, and `tkt audit` reports them as `unproven-criteria`, or as `low-evidence-closure` when no evidence was given at all.
 - `tkt doctor` names each project push or close setting that is looser than your own, and how to use yours. `tkt init` no longer overrides settings your user config already has.
@@ -80,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `node tools/deploy.mjs` selects roots so installed Claude/Codex plugins count as the skill copy and refreshes local plugins. Audits identify unowned skill directories and duplicate loading across configured packs. The bash wrapper remains an alternative entry point; no extra deploy step is needed.
 
 ### Fixed
-- On Windows, tkt waits up to about a second when another program, such as a virus scanner, briefly holds a file it is saving. Before, the command failed with "Access is denied".
+- On Windows, tkt waits up to about a second when another program, such as a virus scanner, briefly holds a file it is saving or removing. Before, the command failed with "Access is denied".
 - If a ticket cannot be saved, the plan and any other tickets in the same command go back to how they were, so you can retry.
 - `tkt new` and `tkt batch` stop before creating anything when your checkout is behind and has uncommitted changes. Before, the new ticket was created, then deleted when the push failed.
 - `tkt init -q` no longer prints the agent instruction block. `tkt init --agent-only -q` still does.

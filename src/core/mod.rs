@@ -51,24 +51,29 @@ pub fn atomic_create(path: &Path, contents: &str, executable: bool) -> anyhow::R
             Ok(())
         }
     };
-    let prepared = permissions.and_then(|()| match std::fs::hard_link(&staging, path) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Err(DomainError::new(
-            ErrorKind::Conflict,
-            format!(
-                "{} already exists; preserved without overwrite",
-                path.display()
-            ),
-        )
-        .into()),
-        Err(error) => Err(DomainError::with_hint(
-            ErrorKind::Io,
-            format!("cannot write {}: {}", path.display(), error),
-            "new-file publication requires same-filesystem hard-link support".into(),
-        )
-        .into()),
-    });
-    let cleanup = std::fs::remove_file(&staging);
+    let prepared =
+        permissions.and_then(
+            |()| match while_held(|| std::fs::hard_link(&staging, path)) {
+                Ok(()) => Ok(()),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    Err(DomainError::new(
+                        ErrorKind::Conflict,
+                        format!(
+                            "{} already exists; preserved without overwrite",
+                            path.display()
+                        ),
+                    )
+                    .into())
+                }
+                Err(error) => Err(DomainError::with_hint(
+                    ErrorKind::Io,
+                    format!("cannot write {}: {}", path.display(), error),
+                    "new-file publication requires same-filesystem hard-link support".into(),
+                )
+                .into()),
+            },
+        );
+    let cleanup = remove_file(&staging);
     prepared?;
     cleanup.map_err(|error| {
         DomainError::with_hint(
@@ -132,14 +137,24 @@ pub fn atomic_write(path: &Path, contents: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Rename, waiting out programs that briefly hold a file. Virus scanners and indexers open
-/// files just after they change, and Windows refuses to replace or move them meanwhile.
+/// Rename, waiting out programs that briefly hold a file.
 pub(crate) fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+    while_held(|| std::fs::rename(from, to))
+}
+
+/// Remove a file, waiting out programs that briefly hold it.
+pub(crate) fn remove_file(path: &Path) -> std::io::Result<()> {
+    while_held(|| std::fs::remove_file(path))
+}
+
+/// Virus scanners and indexers open files just after they change, and Windows refuses to
+/// replace, link or remove them meanwhile.
+fn while_held(action: impl Fn() -> std::io::Result<()>) -> std::io::Result<()> {
     const ACCESS_DENIED: i32 = 5;
     const SHARING_VIOLATION: i32 = 32;
     let mut wait = std::time::Duration::from_millis(10);
     loop {
-        match std::fs::rename(from, to) {
+        match action() {
             Err(e)
                 if cfg!(windows)
                     && matches!(e.raw_os_error(), Some(ACCESS_DENIED | SHARING_VIOLATION))
@@ -232,6 +247,29 @@ mod tests {
             "successful atomic writes clean up their temp file"
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn removal_waits_for_a_briefly_held_file() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 1;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("staged");
+        std::fs::write(&path, "x").unwrap();
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(&path)
+            .unwrap();
+        assert!(std::fs::remove_file(&path).is_err());
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            drop(held);
+        });
+        super::remove_file(&path).unwrap();
+        release.join().unwrap();
+        assert!(!path.exists());
     }
 
     #[test]

@@ -23,6 +23,21 @@ pub fn enabled(repo: &Path) -> Result<bool> {
 
 const APP: &str = "smileynet.feature-register";
 
+/// The protocol decides, not Feat's version: a new release that keeps it must keep working.
+fn compatible(cap: &Value) -> bool {
+    cap["application"] == APP
+        && cap["protocol"] == 1
+        && cap["register_schema"] == 2
+        && cap["ok"] == true
+        && cap["cli"]["commands"].as_array().is_some_and(|commands| {
+            [
+                "bridge", "gate", "ticket", "snapshot", "bugbash", "validate", "impact",
+            ]
+            .iter()
+            .all(|name| commands.iter().any(|c| c["name"] == *name))
+        })
+}
+
 fn verified(repo: &Path, path: &Path) -> Result<String> {
     let state = dirs::home_dir()
         .context("Missing home")?
@@ -85,21 +100,7 @@ fn provider(repo: &Path) -> Result<(PathBuf, String)> {
     };
     let sha = verified(repo, &path)?;
     let cap = request(repo, &path, &["capabilities", "-o", "json"])?;
-    ensure!(
-        cap["application"] == APP
-            && cap["protocol"] == 1
-            && cap["register_schema"] == 2
-            && cap["ok"] == true
-            && cap["release"]
-                .as_str()
-                .is_some_and(|v| v.starts_with("0.7."))
-            && cap["cli"]["commands"].as_array().is_some_and(|commands| [
-                "bridge", "gate", "ticket", "snapshot", "bugbash", "validate", "impact"
-            ]
-            .iter()
-            .all(|name| commands.iter().any(|c| c["name"] == *name))),
-        "Incompatible Feat provider"
-    );
+    ensure!(compatible(&cap), "Incompatible Feat provider");
     ensure!(
         verified(repo, &path)? == sha,
         "Provider changed during verification"
@@ -248,4 +249,37 @@ pub fn check(repo: &Path, id: &str, title: &str) -> Result<Option<(String, Strin
         format!("Feature verification {receipt} at {head}"),
         head,
     )))
+}
+
+#[cfg(test)]
+mod compatibility_tests {
+    use super::*;
+
+    #[test]
+    fn any_release_with_the_same_protocol_is_compatible() {
+        let commands: Vec<Value> = [
+            "bridge", "gate", "ticket", "snapshot", "bugbash", "validate", "impact",
+        ]
+        .iter()
+        .map(|name| json!({"name": name}))
+        .collect();
+        let cap = |release: &str| {
+            json!({"application": APP, "protocol": 1, "register_schema": 2, "ok": true,
+                "release": release, "cli": {"commands": commands}})
+        };
+        for release in ["0.7.1", "0.8.0", "1.0.0"] {
+            assert!(compatible(&cap(release)), "{release}");
+        }
+        for (key, value) in [
+            ("application", json!("other")),
+            ("protocol", json!(2)),
+            ("register_schema", json!(3)),
+            ("ok", json!(false)),
+            ("cli", json!({"commands": &commands[1..]})),
+        ] {
+            let mut changed = cap("0.8.0");
+            changed[key] = value;
+            assert!(!compatible(&changed), "{key}");
+        }
+    }
 }
