@@ -1,5 +1,8 @@
 // GitHub.com adapter for the release reconciler; writes require explicit opt-in.
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { ReleaseError } from "./release-version.mjs";
 
 export function githubReleaseApi({ execute = false, run = (args, input) => spawnSync("gh", args, { input, encoding: "utf8", maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } }) } = {}) {
@@ -17,14 +20,15 @@ export function githubReleaseApi({ execute = false, run = (args, input) => spawn
     if (result.error || result.status !== 0) throw new ReleaseError("GitHub command failed; inspect remote state before resuming");
     return result.stdout;
   }
-  function request(endpoint, { method = "GET", body, binary = false, pages = false } = {}) {
+  function request(endpoint, { method = "GET", body, file, pages = false } = {}) {
     if (method !== "GET" && !execute) throw new ReleaseError("GitHub adapter is read-only");
     const args = ["api", "--hostname", "github.com", "--method", method, "-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2026-03-10"];
     if (pages) args.push("--paginate", "--slurp");
-    if (body !== undefined) args.push("-H", `Content-Type: ${binary ? "application/octet-stream" : "application/json"}`, "--input", "-");
+    if (file !== undefined) args.push("-H", "Content-Type: application/octet-stream", "--input", file);
+    else if (body !== undefined) args.push("-H", "Content-Type: application/json", "--input", "-");
     args.push(endpoint);
     let result;
-    try { result = JSON.parse(invoke(args, body === undefined ? undefined : binary ? body : JSON.stringify(body))); }
+    try { result = JSON.parse(invoke(args, body === undefined ? undefined : JSON.stringify(body))); }
     catch (error) {
       if (error instanceof SyntaxError) throw new ReleaseError("invalid JSON from GitHub");
       throw error;
@@ -62,7 +66,13 @@ export function githubReleaseApi({ execute = false, run = (args, input) => spawn
     },
     upload(repo, releaseId, { name, bytes }) {
       const base = repository(repo);
-      return request(`https://uploads.github.com/${base}/releases/${id(releaseId)}/assets?name=${encodeURIComponent(name)}`, { method: "POST", body: bytes, binary: true });
+      const endpoint = `https://uploads.github.com/${base}/releases/${id(releaseId)}/assets?name=${encodeURIComponent(name)}`;
+      // gh sends no Content-Length for piped input, and GitHub rejects such uploads.
+      const temporary = mkdtempSync(join(tmpdir(), "release-upload-")), file = join(temporary, "asset");
+      try {
+        writeFileSync(file, bytes);
+        return request(endpoint, { method: "POST", file });
+      } finally { rmSync(temporary, { recursive: true, force: true }); }
     },
     publish(repo, releaseId) { return request(`${repository(repo)}/releases/${id(releaseId)}`, { method: "PATCH", body: { draft: false } }); },
   };

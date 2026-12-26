@@ -73,7 +73,7 @@ export function versionEdits(read, has, version, date) {
   if (headers.length !== 1 || new RegExp(`^## \\[${version.replaceAll(".", "\\.")}\\]`, "m").test(changelog)) throw new ReleaseError("expected one Unreleased heading and no existing candidate section");
   const start = headers[0].index + headers[0][0].length;
   const following = changelog.slice(start), end = following.search(/^## \[/m);
-  const notes = following.slice(0, end === -1 ? undefined : end).replace(/<!--[\s\S]*?-->/g, "").replace(/^\[(?:Unreleased|\d+\.\d+\.\d+)\]:.*$/gm, "").trim();
+  const notes = following.slice(0, end === -1 ? undefined : end).replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*$/gm, "").replace(/^\[(?:Unreleased|\d+\.\d+\.\d+)\]:.*$/gm, "").trim();
   if (!notes.replace(/^#+.*$|^\[[^\]]+\]:.*$/gm, "").trim()) throw new ReleaseError("Unreleased needs user-facing entries");
   let promoted = changelog.slice(0, start) + `\n\n## [${version}] - ${date}` + changelog.slice(start);
   promoted = promoted.replace(/^(\[Unreleased\]:\s+)(\S+\/compare\/)v([^\s]+)\.\.\.HEAD[ \t]*$/m, (_, prefix, url, previous) => `${prefix}${url}v${version}...HEAD\n[${version}]: ${url}v${previous}...v${version}`);
