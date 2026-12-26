@@ -169,3 +169,16 @@ Found and fixed, each seen on GitHub:
 Also seen working: reading releases (run 51877867107), pushing an integration commit to temporary branches, since deleted (run 51878024292), and preparing the crate without sending it (run 51878649464).
 
 Not tried: creating, listing and publishing a draft release, sending the crate, and pushing main, stable or the tag.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 42392-1798250185345233000 -->
+Candidate ce324c97cc24c38863ffd18020fb61d11ee67728, 2026-12-26 UTC. It replaces f03588161b116fce6d332f931a9269ae5b01a6c8. Nothing was published.
+
+- Windows 594 passed, macOS and Linux 588 passed each, none failed. Clippy, tooling checks and all four plugin packages pass.
+- GitHub build run 51879820682 passed. Installers and upgrades from 0.4.0 pass on Windows, macOS and Linux with its files.
+- Independent audit: go for staging, no blockers.
+- feat and grey-matter checks on the new files are pending.
+- After staging: run publish.yml once on GitHub without execute.
