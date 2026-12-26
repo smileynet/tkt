@@ -151,3 +151,21 @@ Publishing check, 2026-12-25. Nothing was published.
 - Blocker in the staged candidate 5da6c48: publish.yml checks the immutable-releases setting with github.token. GitHub's permission list requires Administration read for that endpoint, which a workflow token cannot be granted, so the run should stop before it pushes anything. This is read from the code and GitHub's list, not seen in a run. The dry run does not reach this check.
 - The fix changes the candidate, so 0.6.0 needs a new draft and staging.
 - Also unproven in a real run: release-github.mjs needs permissions.push from the repository endpoint with the same token.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 76400-1798249198003506000 -->
+Publishing rehearsal on GitHub, 2026-12-26 UTC. Nothing was published. 5da6c48 and cb7a07e are retired; the new candidate is f03588161b116fce6d332f931a9269ae5b01a6c8.
+
+Found and fixed, each seen on GitHub:
+- A job token gets HTTP 403 for the immutable-releases setting. The dispatcher now reads it with the owner's sign-in.
+- The repository endpoint reports push: false for job tokens. The job now proves write access with releases/generate-notes.
+- The pre-publish gate failed on a fresh machine, because one test built offline (run 51876733814). It passes since 284bb5d (run 51877699892).
+- Release uploads were piped without a length and refused with HTTP 400. They now come from a file.
+- A missing crates.io token now stops the job before any write.
+
+Also seen working: reading releases (run 51877867107), pushing an integration commit to temporary branches, since deleted (run 51878024292), and preparing the crate without sending it (run 51878649464).
+
+Not tried: creating, listing and publishing a draft release, sending the crate, and pushing main, stable or the tag.
