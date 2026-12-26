@@ -783,6 +783,43 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <script type="application/json" id="gm-entries">
 [
   {
+    "date": "2026-12-26",
+    "kind": "shipped",
+    "id": "2026-12-26-published-060",
+    "tickets": [
+      "313"
+    ],
+    "title": "0.6.0 is out",
+    "summary": "You and anyone else can now install it on Windows, macOS and Linux. It is the first release since 0.4.0.",
+    "changes": [
+      "Install or upgrade with the usual one-line command",
+      "Open a ticket's web link straight from the command line",
+      "Damaged downloads are refused on every system"
+    ],
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Rehearse publishing"
+        },
+        {
+          "label": "Publish 0.6.0"
+        },
+        {
+          "label": "Install it on each platform"
+        }
+      ]
+    },
+    "links": [
+      {
+        "label": "Release notes and downloads",
+        "href": "https://github.com/smileynet/tkt/releases/tag/v0.6.0"
+      }
+    ],
+    "details": "Commit ce324c9, publishing run 51948590510. The published files match the staged ones. Not tested: number reservations against GitHub itself under load, Linux arm64 and the Kimi app."
+  },
+  {
     "date": "2026-12-25",
     "kind": "progress",
     "id": "2026-12-25-restaged-060",
@@ -5715,8 +5752,8 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-26T01:59:37.024Z",
-  "frontier": ["313"],
+  "generated": "2026-12-26T12:46:15.577Z",
+  "frontier": [],
   "executionOrder": ["298","299","303","304","305","300","301","302","306","327","328","329","330","331","332","333","334","335","315","316","317","318","319","320","321","322","323","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
@@ -5963,7 +6000,7 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"310","title":"Reserve ranges for batch and GitHub import","status":"done","blocked_by":["309"],"tags":["stream:tooling","kind:enhancement"],"body_id":"86aac6942987d3e2ab88bc6478a9e3ba4aa9c045"},
     {"id":"311","title":"Keep offline drafts outside numbered ticket storage","status":"done","blocked_by":["310"],"tags":["stream:tooling","kind:enhancement"],"body_id":"e195b89502a2a9c284abd10fc3b954ee03b34e77"},
     {"id":"312","title":"Document allocation modes and machine results","status":"done","blocked_by":["311"],"tags":["stream:tooling","kind:enhancement"],"body_id":"aa6cfdfc41877423ea620d7388c55c9b3c9985aa"},
-    {"id":"313","title":"Verify allocation rollout and release tkt 0.6.0","status":"open","blocked_by":["312"],"tags":["stream:tooling","kind:enhancement"],"body_id":"f05d7f2ebf805f37f0bdda3cb860ff2e079fa88e"},
+    {"id":"313","title":"Verify allocation rollout and release tkt 0.6.0","status":"done","blocked_by":["312"],"tags":["stream:tooling","kind:enhancement"],"body_id":"e26468b3adaaa1f2eff122ee7f066bf47c2d3fe4"},
     {"id":"314","title":"Bind proposed ticket identities to reservation records and route Git writes through plans","status":"done","blocked_by":[],"tags":["stream:tooling"],"body_id":"d7408be45a68d22cb98599e75e73999eb362f7c5"},
     {"id":"315","title":"Freeze standalone skill routing and compatibility fixtures","status":"done","blocked_by":[],"tags":["stream:quality","triage:ready-for-agent","kind:enhancement"],"body_id":"3ff7b551ec8ea8ece666c06149fb4c40e9a6afab"},
     {"id":"316","title":"Verify machine policy across tkt deployment and native release checks","status":"done","blocked_by":[],"tags":["stream:config","triage:ready-for-agent","kind:enhancement"],"body_id":"ac6f6454c7ad175ddaaafaef253b18031aee10e8"},
@@ -5994,7 +6031,7 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"339","title":"Say when an edit changes nothing","status":"backlog","priority":"low","blocked_by":[],"tags":["stream:tooling","kind:bug"],"body_id":"5a1d7a9d035808564d51fb48b5e0dc8cc11e713a"},
     {"id":"34","title":"tkt audit command: batch closure quality check","status":"done","blocked_by":["27"],"tags":[],"body_id":"aa5f1ae129504599f589cfd71dd5d37c2db541f9"},
     {"id":"340","title":"Bring the full test run under a minute on Windows","status":"backlog","priority":"low","blocked_by":[],"tags":["stream:tooling","kind:enhancement"],"body_id":"de7a5da09da0c2d7f44c80c964abceb1b55e097c"},
-    {"id":"341","title":"Fix the small findings from the 0.6.0 audit","status":"backlog","blocked_by":[],"tags":["stream:tooling"],"body_id":"d940b8c0a40da278ae5560fa87609f94503e2392"},
+    {"id":"341","title":"Fix the small findings from the 0.6.0 audit","status":"backlog","blocked_by":[],"tags":["stream:tooling"],"body_id":"20e57dc07051ab7c9a85ed89efcf383584852717"},
     {"id":"35","title":"Streamline tkt close workflow (--resolution, --check-all flags)","status":"done","priority":"high","blocked_by":[],"tags":[],"body_id":"650313b2d64ba954cef184d8a451a5e4fb563940"},
     {"id":"36","title":"agent command discovery: guidance for projects adopting tkt","status":"done","blocked_by":[],"tags":[],"body_id":"500c78e7b2c598b4726378e38e60ef07554c9733"},
     {"id":"37","title":"research skill distribution: reference copies vs deployment source","status":"done","blocked_by":[],"tags":[],"body_id":"ec20a1d517cc00015d2762550157416e79418881"},
