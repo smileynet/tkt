@@ -197,3 +197,19 @@ tkt 0.6.0 staged, 2026-12-26 UTC. Nothing was published.
 - feat session: pass (0.8.0 on Linux and macOS; 0.7.1 plus the 0.8.0 tracker test on Windows). grey-matter session: pass with 431198f, Windows only.
 
 Before publishing: the owner adds CARGO_REGISTRY_TOKEN and gives a separate go-ahead. A practice release in a private repository is proposed, not approved. Not tried: creating, filling and publishing a real release, sending the crate, pushing main, stable and the tag.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 40924-1798271014320323100 -->
+Practice release, 2026-12-26 UTC, approved by the owner. Nothing was published for tkt.
+
+Private repository smileynet/tkt-release-practice, run 51916644237, using ce324c97cc24c38863ffd18020fb61d11ee67728's publishing code with the job token. Only crates.io was faked, and files were random bytes.
+
+- Clean release: main, branch, tag, draft, 23 files, publish, immutable and stable all worked. 193 requests, 105 seconds.
+- Interrupted at the 9th upload, then resumed at once: it continued the same draft.
+- Failed crate send: a plain retry was refused; --retry-unconfirmed finished it. No duplicate draft or second send.
+- No list lag and no failed request in 449 requests.
+
+Not covered: sending the real crate, the real token, and the integration gate (covered separately by run 51877699892 on an earlier commit).
