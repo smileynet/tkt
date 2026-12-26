@@ -182,3 +182,18 @@ Candidate ce324c97cc24c38863ffd18020fb61d11ee67728, 2026-12-26 UTC. It replaces 
 - Independent audit: go for staging, no blockers.
 - feat and grey-matter checks on the new files are pending.
 - After staging: run publish.yml once on GitHub without execute.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 30316-1798250367898186400 -->
+tkt 0.6.0 staged, 2026-12-26 UTC. Nothing was published.
+
+- Candidate ce324c97cc24c38863ffd18020fb61d11ee67728, branch codex/release-tkt-0.6.0-8da4e593, build run 51879820682.
+- Staging: smileynet/grey-matter branch codex/stage-tkt-060-20261225-2, review commit 41e2cde6cbc254c52803d11164dc1554b1096eb4, folder docs/agents/releases/20261225. It replaces codex/stage-tkt-060-20261225 (candidate 5da6c48).
+- From fresh copies on Linux, the staged reader and the dispatcher plan passed.
+- Trial run of publish.yml without execute passed on GitHub: run 51880733832.
+- feat session: pass (0.8.0 on Linux and macOS; 0.7.1 plus the 0.8.0 tracker test on Windows). grey-matter session: pass with 431198f, Windows only.
+
+Before publishing: the owner adds CARGO_REGISTRY_TOKEN and gives a separate go-ahead. A practice release in a private repository is proposed, not approved. Not tried: creating, filling and publishing a real release, sending the crate, pushing main, stable and the tag.
