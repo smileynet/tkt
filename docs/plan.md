@@ -12,8 +12,7 @@ readiness and unknowns. There is no active tag context. Dashboard work (#228 and
 v0.4.0 is historical completed work (#146, local tag `v0.4.0`); the old prepublication
 warning is retired. Later release readiness is governed by [release maintenance](releasing.md):
 on December 25, 2026 the owner dropped the unpublished 0.5.0 and moved straight to
-0.6.0, the first release after 0.4.0. Verification, staging and the final audit must
-pass first. Kimi live update timing remains unverified.
+0.6.0, the first release after 0.4.0, published on December 26, 2026. Kimi live update timing remains unverified.
 
 ## Work prepared for 0.5.0, released in 0.6.0
 
@@ -30,8 +29,10 @@ pass first. Kimi live update timing remains unverified.
 
 ## 0.6.0 release
 
-**Staged 2026-12-25, not published.** Candidate `ce324c9`; review commit `41e2cde` on
-`codex/stage-tkt-060-20261225-2` in smileynet/grey-matter. Publishing needs the owner's word.
+**Published 2026-12-26.** Tag `v0.6.0` at `ce324c9`, on
+[GitHub](https://github.com/smileynet/tkt/releases/tag/v0.6.0) and
+[crates.io](https://crates.io/crates/tkt/0.6.0); review commit `41e2cde` on
+`codex/stage-tkt-060-20261225-2` in smileynet/grey-matter.
 
 The 0.5.0 candidate `f48e54b` and its receipts are retired and prove nothing about 0.6.0. Ticket 313 owns the release: every check runs fresh on the 0.6.0 candidate. Tickets 306–312 and 314 cover branch observation, reservations, recovery, ranges, offline drafts, guidance and merge enforcement; 322–335 cover setup, ownership and proof. Keep each repository on one designated creator until all writers have upgraded and branch protection is verified.
 
