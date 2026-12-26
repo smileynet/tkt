@@ -44,3 +44,10 @@ By: claude
 Shared publisher follow-up: the grey-matter session filed the list-lag and failed-read fixes for after its 0.3.0, based on tkt 8da4e59, and will send the commit. Sync it then and drop tkt's workarounds where the shared code covers them.
 
 Known limit in 0.6.0: a restarted publishing run relies on GitHub's release list, so a lagging list could make it create a second draft. It then stops with 'multiple releases match the candidate tag'. Before retrying a stopped run, confirm the existing draft shows on the releases page; add that step to docs/releasing.md.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 80968-1798289165083354900 -->
+Seen while publishing 0.6.0: right after a dispatch, GitHub returned the new run before its title was filled in, so dispatch-publication.mjs failed with 'observed run differs from saved dispatch identity' although it was the right run. Observing again passed. Treat a queued run with missing details as not ready yet, and say in docs/releasing.md to observe, never redispatch, on that message.
