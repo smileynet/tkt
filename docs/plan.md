@@ -30,8 +30,8 @@ pass first. Kimi live update timing remains unverified.
 
 ## 0.6.0 release
 
-**Staged 2026-12-25, not published.** Candidate `5da6c48`; review commit `b457864` on
-`codex/stage-tkt-060-20261225` in smileynet/grey-matter. Publishing needs the owner's word.
+**Staged 2026-12-25, not published.** Candidate `ce324c9`; review commit `41e2cde` on
+`codex/stage-tkt-060-20261225-2` in smileynet/grey-matter. Publishing needs the owner's word.
 
 The 0.5.0 candidate `f48e54b` and its receipts are retired and prove nothing about 0.6.0. Ticket 313 owns the release: every check runs fresh on the 0.6.0 candidate. Tickets 306–312 and 314 cover branch observation, reservations, recovery, ranges, offline drafts, guidance and merge enforcement; 322–335 cover setup, ownership and proof. Keep each repository on one designated creator until all writers have upgraded and branch protection is verified.
 
