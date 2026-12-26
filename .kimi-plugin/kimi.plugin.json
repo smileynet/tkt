@@ -1,7 +1,7 @@
 {
   "$schema": "https://catalog.msh.team/misc/kimi.plugin.schema.json",
   "name": "tkt",
-  "version": "0.4.0",
+  "version": "0.6.0",
   "description": "Git-native ticket tracking and workflow skills for ready work, ticket execution, orientation, and reconciliation. Requires the tkt CLI and Git. Supports optional project feature gates.",
   "keywords": [
     "tickets",
