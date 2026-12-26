@@ -100,7 +100,9 @@ per-channel result and reconcile the actual release, registry and stable state.
 
 The dispatcher reads the repository's immutable-releases setting with the owner's sign-in,
 for `plan` and `dispatch`, and passes the answer to CI. A job token cannot read it. CI still
-requires the published release to report itself immutable.
+requires the published release to report itself immutable, so leave the setting on. Use the
+dispatcher to retry, never GitHub's Re-run button: a re-run trusts the earlier answer.
+The local tools need a `gh` newer than 2.89; 2.105 works.
 
 Production execution requires separately authorized immutable-release enablement
 and a `CARGO_REGISTRY_TOKEN` repository secret. The secret is exposed only to the

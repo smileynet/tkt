@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -33,6 +33,7 @@ test("publisher workflow is manual, serialized, defaults to planning and isolate
   assert.equal(checkouts[0].with.ref, "${{ github.sha }}"); assert.equal(checkouts[1].with.ref, "${{ inputs.review_sha }}");
   const secretSteps = job.steps.filter((step) => step.env?.RELEASE_CARGO_TOKEN);
   assert.equal(secretSteps.length, 1); assert.match(secretSteps[0].run, /publish-reviewed\.mjs/);
+  assert.ok(secretSteps[0].run.indexOf('-z "$RELEASE_CARGO_TOKEN"') < secretSteps[0].run.indexOf("publish-reviewed.mjs"));
   assert.ok(job.steps.filter((step) => step.run?.includes("npm ci")).every((step) => !step.env?.RELEASE_CARGO_TOKEN));
   assert.doesNotMatch(job.steps.map((step) => step.run ?? "").join("\n"), /cargo publish|gh release create|git push/);
 });
@@ -88,8 +89,15 @@ test("CI proves write access before trusting that no draft release exists", () =
   assert.deepEqual(ci.releases("smileynet/tkt").map((release) => release.id), [1, 2]);
   ci.releases("smileynet/tkt");
   assert.deepEqual(calls.map((args) => args.find((arg) => arg.startsWith("repos/"))), ["repos/smileynet/tkt/releases/generate-notes", ...Array(2).fill("repos/smileynet/tkt/releases?per_page=100")]);
-  assert.throws(() => ciReleaseApi({}, { api: {}, run: reply(false) }).releases("smileynet/tkt"), /cannot write releases/);
+  assert.throws(() => ciReleaseApi({}, { api: {}, run: reply(false) }).releases("smileynet/tkt"), /release request failed/);
   assert.throws(() => ci.releases("other/repo"), /repository/);
+});
+test("CI uploads from a file, because GitHub refuses an upload without a length", () => {
+  let sent, path;
+  const run = (args) => { path = args[args.indexOf("--input") + 1]; sent = readFileSync(path, "utf8"); assert.ok(args.at(-1).endsWith("/releases/7/assets?name=a%20b.txt")); return { status: 0, stdout: '{"id":9}' }; };
+  assert.equal(ciReleaseApi({ execute: true }, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a b.txt", bytes: Buffer.from("asset") }).id, 9);
+  assert.equal(sent, "asset"); assert.equal(existsSync(path), false);
+  assert.throws(() => ciReleaseApi({}, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a", bytes: Buffer.from("a") }), /read-only/);
 });
 test("mutable releases stop both the plan and the dispatch before an attempt", () => fixture(async (f) => {
   f.services.api.immutableEnabled = async () => false;
