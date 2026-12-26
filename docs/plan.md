@@ -316,7 +316,7 @@ Latest 2026-11-04 delivery: #261 and parent #191 are complete after critic accep
 | 310 | Reserve ranges for batch and GitHub import | ✅ done |
 | 311 | Keep offline drafts outside numbered ticket storage | ✅ done |
 | 312 | Document allocation modes and machine results | ✅ done |
-| 313 | Verify allocation rollout and release tkt 0.6.0 | open |
+| 313 | Verify allocation rollout and release tkt 0.6.0 | ✅ done |
 | 314 | Bind proposed ticket identities to reservation records and route Git writes through plans | ✅ done |
 | 324 | Pre-assign open tickets to an agent without claiming them | ✅ done |
 | 325 | Report local-only publication accurately in ticket previews | ✅ done |

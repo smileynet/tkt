@@ -1,7 +1,7 @@
 ---
 id: "313"
 title: "Verify allocation rollout and release tkt 0.6.0"
-status: open
+status: done
 blocked_by: ["312"]
 validation_criteria:
   - "Verify concurrency and installation, then stage and publish after the predecessor and all gates pass."
@@ -11,7 +11,7 @@ tags: ["stream:tooling", "kind:enhancement"]
 Owner-approved ticket allocation waves, December 12, 2026. See tkt #306 and the ticket-number-allocation proposal.
 
 ## Acceptance criteria
-- [ ] Verify concurrency and installation, then stage and publish after the predecessor and all gates pass.
+- [x] Verify concurrency and installation, then stage and publish after the predecessor and all gates pass.
 
 ## Note — 2026-12-12
 
@@ -213,3 +213,10 @@ Private repository smileynet/tkt-release-practice, run 51916644237, using ce324c
 - No list lag and no failed request in 449 requests.
 
 Not covered: sending the real crate, the real token, and the integration gate (covered separately by run 51877699892 on an earlier commit).
+
+## Resolution (2026-12-26)
+
+tkt 0.6.0 was published on 2026-12-26 with the owner's approval, on GitHub and crates.io, and stable moved to it. 0.5.0 was dropped. Publishing was rehearsed first in a private repository, since deleted, which led to fixes for stale lists, failed reads and refused uploads. Not tested: many people reserving numbers at once through GitHub itself, the Linux arm64 build, and the plugin inside the Kimi app.
+
+### Verification
+1. ✓ Verify concurrency and installation, then stage and publish after the predecessor and all gates pass. — "Concurrency, with local bare repositories: 24 clones created 48 tickets at once with 48 distinct numbers; reservations were not load-tested against GitHub itself. Candidate ce324c9: Windows 594 passed, macOS and Linux 588 each, 0 failed; audit go. Publishing run 51948590510 passed: v0.6.0 is immutable, all 23 staged files match the published bytes, and the crates.io checksum matches. The real installers gave tkt 0.6.0 (ce324c9) on Windows, macOS and Linux."
