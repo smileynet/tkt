@@ -28,3 +28,10 @@ More from the final 0.6.0 audit, 2026-12-25. None blocked staging.
 7. The warning about a ticket file left after a lost push does not say to delete it. Left there, it causes a duplicate-id error.
 8. tkt open cuts a link at joining characters (U+200C, U+200D), as in some Persian or emoji links. Percent-encoded links are not affected.
 9. The tar update is a major version and the release tools are shared, so do it together with grey-matter ticket 322.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 36992-1798249211154130000 -->
+After 0.6.0: sync the shared upload fix from grey-matter 7125510b5864add0a7620fdf35f1dac1028bccf9 (scripts/release-github.mjs, SHA-256 079dabec4b902c01c02986653a55672435a55edf8039d6072af572050e71d825, as reported by the grey-matter session; verify when syncing). Update tools/release-vendor.json and remove tkt's own upload() from ciReleaseApi in tools/publish-reviewed.mjs. Keep its immutableEnabled and releases() overrides: a job token still cannot make those reads. Tell the grey-matter session whether the first real upload worked.
