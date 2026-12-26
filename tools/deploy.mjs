@@ -297,16 +297,17 @@ function refreshCodex(pack, args) {
   const label = codexPlugin(pack);
   if (!label) return;
   const id = label.slice("Codex plugin ".length);
+  const marketplace = id.split("@")[1];
   if (args.dryRun) { console.log(`\nwould refresh Codex plugin ${id}`); return; }
   const staged = stageLocalPlugin(pack);
   if (spawnSync("codex", ["--version"], { stdio: "ignore" }).error) {
     console.log(`  codex not on PATH: plugin refresh skipped (${id} stays as installed)`);
-    if (!sameAppContent(staged, join(CODEX_HOME(), "plugins", "cache", id.split("@")[1], pack.name, pack.version))) {
+    if (!sameAppContent(staged, join(CODEX_HOME(), "plugins", "cache", marketplace, pack.name, pack.version))) {
       leftBehind.push({ app: `Codex (${pack.name})`, reason: "codex is not on PATH", finish: `codex plugin add ${id}` });
     }
     return;
   }
-  const listing = JSON.parse(execFileSync("codex", ["plugin", "list", "--json"], { encoding: "utf8" }));
+  const listing = JSON.parse(execFileSync("codex", ["plugin", "list", "--marketplace", marketplace, "--json"], { encoding: "utf8" }));
   const installed = listing.installed?.find((p) => p.pluginId === id && p.enabled);
   const source = installed?.source?.source === "local" ? real(installed.source.path) : null;
   if (source !== real(pack.dir) && source !== real(staged)) {
@@ -321,7 +322,7 @@ function refreshCodex(pack, args) {
   if (source !== real(staged)) {
     // Codex refuses a second source for a known marketplace; the plugin stays enabled between.
     const market = (...a) => execFileSync("codex", ["plugin", "marketplace", ...a], { stdio: "inherit" });
-    market("remove", id.split("@")[1]);
+    market("remove", marketplace);
     try { market("add", staged); }
     catch (error) { market("add", pack.dir); throw error; }
   }
