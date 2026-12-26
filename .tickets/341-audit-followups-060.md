@@ -35,3 +35,12 @@ By: claude
 
 <!-- tkt-note:v1 36992-1798249211154130000 -->
 After 0.6.0: sync the shared upload fix from grey-matter 7125510b5864add0a7620fdf35f1dac1028bccf9 (scripts/release-github.mjs, SHA-256 079dabec4b902c01c02986653a55672435a55edf8039d6072af572050e71d825, as reported by the grey-matter session; verify when syncing). Update tools/release-vendor.json and remove tkt's own upload() from ciReleaseApi in tools/publish-reviewed.mjs. Keep its immutableEnabled and releases() overrides: a job token still cannot make those reads. Tell the grey-matter session whether the first real upload worked.
+
+## Note — 2026-12-26
+
+By: claude
+
+<!-- tkt-note:v1 7516-1798249815903966000 -->
+Shared publisher follow-up: the grey-matter session filed the list-lag and failed-read fixes for after its 0.3.0, based on tkt 8da4e59, and will send the commit. Sync it then and drop tkt's workarounds where the shared code covers them.
+
+Known limit in 0.6.0: a restarted publishing run relies on GitHub's release list, so a lagging list could make it create a second draft. It then stops with 'multiple releases match the candidate tag'. Before retrying a stopped run, confirm the existing draft shows on the releases page; add that step to docs/releasing.md.
