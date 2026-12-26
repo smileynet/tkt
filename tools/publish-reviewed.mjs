@@ -3,6 +3,7 @@
 // Usage: node tools/publish-reviewed.mjs --repo DIR --review-repo DIR --review-sha SHA
 //   --index FILE --development-out DIR --cargo FILE --rustc FILE [--execute] [--immutable-confirmed]
 //   [--retry-unconfirmed]
+import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,10 +39,31 @@ export function publisherOptions(args, env = process.env) {
   };
   return options;
 }
-// A job token cannot read the immutable-releases setting, so the owner's dispatcher reads it
-// and says so. The published release must still report itself immutable.
-export function ciReleaseApi(options, api = githubReleaseApi({ execute: options.execute === true })) {
-  return { ...api, immutableEnabled: () => options.immutableConfirmed === true };
+const gh = (args) => spawnSync("gh", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } });
+// Replace the two reads that a job token cannot make, observed on GitHub 2026-12-26:
+// - The immutable-releases setting needs administrator access, so the owner's dispatcher reads
+//   it and says so. The published release must still report itself immutable.
+// - GitHub reports push: false for every job token. Drafts are hidden without write access, so
+//   prove it with a request that needs contents: write and changes nothing.
+export function ciReleaseApi(options, { api = githubReleaseApi({ execute: options.execute === true }), run = gh } = {}) {
+  const read = (args) => {
+    const result = run(["api", "--hostname", "github.com", "-H", "X-GitHub-Api-Version: 2026-03-10", ...args]);
+    if (result.error || result.status !== 0) throw new ReleaseError("the publishing job cannot write releases or list them; inspect remote state before resuming");
+    return JSON.parse(result.stdout);
+  };
+  let writable = false;
+  return {
+    ...api,
+    immutableEnabled: () => options.immutableConfirmed === true,
+    releases(repository) {
+      if (repository !== "smileynet/tkt") throw new ReleaseError("invalid tkt release repository");
+      if (!writable) read(["--method", "POST", `repos/${repository}/releases/generate-notes`, "-f", "tag_name=v0.0.0"]);
+      writable = true;
+      const pages = read(["--method", "GET", "--paginate", "--slurp", `repos/${repository}/releases?per_page=100`]);
+      if (!Array.isArray(pages) || pages.some((page) => !Array.isArray(page))) throw new ReleaseError("invalid paginated GitHub response");
+      return pages.flat();
+    },
+  };
 }
 export async function runPublisher(options, services) {
   const review = realpathSync.native(options.reviewRepo), repo = realpathSync.native(options.repo);

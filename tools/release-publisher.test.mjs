@@ -72,11 +72,24 @@ async function fixture(fn) {
   finally { removeTree(root); }
 }
 test("CI trusts only an explicit immutable-releases confirmation and never reads the setting", () => {
-  const api = { releases: () => [], immutableEnabled: () => assert.fail("a job token cannot read this") };
+  const api = { assets: () => [], immutableEnabled: () => assert.fail("a job token cannot read this") };
   const confirmed = publisherOptions([...args(), "--immutable-confirmed"]);
-  assert.equal(ciReleaseApi(confirmed, api).immutableEnabled(), true);
-  assert.equal(ciReleaseApi(publisherOptions(args()), api).immutableEnabled(), false);
-  assert.equal(ciReleaseApi(confirmed, api).releases, api.releases);
+  assert.equal(ciReleaseApi(confirmed, { api }).immutableEnabled(), true);
+  assert.equal(ciReleaseApi(publisherOptions(args()), { api }).immutableEnabled(), false);
+  assert.equal(ciReleaseApi(confirmed, { api }).assets, api.assets);
+});
+test("CI proves write access before trusting that no draft release exists", () => {
+  const calls = [], reply = (allowed) => (args) => {
+    calls.push(args);
+    if (args.includes("POST")) return allowed ? { status: 0, stdout: '{"name":"","body":""}' } : { status: 1, stdout: "" };
+    return { status: 0, stdout: '[[{"id":1}],[{"id":2}]]' };
+  };
+  const ci = ciReleaseApi({}, { api: {}, run: reply(true) });
+  assert.deepEqual(ci.releases("smileynet/tkt").map((release) => release.id), [1, 2]);
+  ci.releases("smileynet/tkt");
+  assert.deepEqual(calls.map((args) => args.find((arg) => arg.startsWith("repos/"))), ["repos/smileynet/tkt/releases/generate-notes", ...Array(2).fill("repos/smileynet/tkt/releases?per_page=100")]);
+  assert.throws(() => ciReleaseApi({}, { api: {}, run: reply(false) }).releases("smileynet/tkt"), /cannot write releases/);
+  assert.throws(() => ci.releases("other/repo"), /repository/);
 });
 test("mutable releases stop both the plan and the dispatch before an attempt", () => fixture(async (f) => {
   f.services.api.immutableEnabled = async () => false;
