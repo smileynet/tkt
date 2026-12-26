@@ -27,6 +27,8 @@ test("built identity belongs to packaged source or its own checkout across rebui
     assert.equal(result.status, 0, result.stderr); return result.stdout;
   };
   try {
+    // The builds below are offline, and a fresh machine has not downloaded the locked crates yet.
+    execFileSync("cargo", ["fetch", "--quiet", "--locked", "--manifest-path", join(repo, "Cargo.toml")], { stdio: "pipe" });
     mkdirSync(parent); init(parent); writeFileSync(join(parent, "foreign"), "foreign"); const foreign = commit(parent, "Foreign ancestor");
     makeSource(source);
     const metadata = join(source, ".cargo_vcs_info.json"), packaged = "a".repeat(40);

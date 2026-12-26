@@ -11,6 +11,7 @@ import { readStagedTktCandidate } from "./release-staging.mjs";
 import { requireGithubRemote } from "./release-git.mjs";
 import { ReleaseError } from "./release-version.mjs";
 import { githubActionsReadApi } from "./release-ci-artifacts.mjs";
+import { githubReleaseApi } from "./release-github.mjs";
 import { stagedLocations } from "./publish-reviewed.mjs";
 const encode = (value) => JSON.stringify(value, null, 2) + "\n";
 function canonical(path) { return existsSync(path) ? realpathSync.native(path) : resolve(canonical(dirname(path)), basename(path)); }
@@ -37,6 +38,7 @@ export function publicationDispatchApi({ run = (args, input) => spawnSync("gh", 
       if (result.error || result.status !== 0) throw new ReleaseError("candidate branch could not be verified before dispatch");
       try { return JSON.parse(result.stdout); } catch { throw new ReleaseError("invalid candidate branch response"); }
     },
+    immutableEnabled: (repo) => githubReleaseApi({ run }).immutableEnabled(repo),
     dispatch: (repo, id, body) => request(repo, id, "/dispatches", body),
     runs: (repo, id, branch) => request(repo, id, `/runs?event=workflow_dispatch&branch=${encodeURIComponent(branch)}&per_page=100`),
   };
@@ -50,6 +52,8 @@ export async function dispatchPublication(options, { api = publicationDispatchAp
   if (candidate.repository !== "smileynet/tkt" || !spec) throw new ReleaseError("reviewed tkt publication binding is required");
   const workflow = await api.workflow(candidate.repository, spec.workflowId);
   if (workflow?.id !== spec.workflowId || workflow.path !== ".github/workflows/publish.yml" || workflow.state !== "active") throw new ReleaseError("reviewed publisher workflow is unavailable or changed");
+  // CI cannot read this setting: it needs administrator access, which a job token never has.
+  if (options.mode !== "observe" && await api.immutableEnabled(candidate.repository) !== true) throw new ReleaseError("turn on immutable releases for the repository before publishing");
   if (options.mode === "plan" || (options.mode === "dispatch" && !options.execute)) return { status: "pass", mode: "dry-run", publisher: "cargo-dist", writes: false, candidateSha: candidate.candidateSha, reviewSha: options.reviewSha, workflowId: spec.workflowId, ref: spec.branch };
   if (typeof options.state !== "string" || !options.state) throw new ReleaseError("dispatch/observe requires an external state file");
   const statePath = canonical(resolve(options.state)), review = realpathSync.native(options.reviewRepo);
@@ -97,7 +101,7 @@ export async function dispatchPublication(options, { api = publicationDispatchAp
       if (ref?.ref !== spec.branch || ref.object?.type !== "commit" || ref.object.sha !== spec.workflowSha) throw new ReleaseError("remote dispatch branch differs from the reviewed candidate");
       state.attempted = true; save();
       let response;
-      try { response = await api.dispatch(candidate.repository, spec.workflowId, { ref: spec.branch.slice(11), inputs: { review_sha: options.reviewSha, index_file: options.index, request_id: state.requestId, execute: true, retry_unconfirmed: retry } }); }
+      try { response = await api.dispatch(candidate.repository, spec.workflowId, { ref: spec.branch.slice(11), inputs: { review_sha: options.reviewSha, index_file: options.index, request_id: state.requestId, execute: true, immutable_confirmed: true, retry_unconfirmed: retry } }); }
       catch { return await observe(); }
       if (Number.isSafeInteger(response?.workflow_run_id) && response.workflow_run_id > 0) { state.runId = response.workflow_run_id; save(); }
     }

@@ -98,6 +98,10 @@ again automatically after timeout or runner loss. `observe` makes no remote writ
 A completed run is not itself certification of published channels: read CI's
 per-channel result and reconcile the actual release, registry and stable state.
 
+The dispatcher reads the repository's immutable-releases setting with the owner's sign-in,
+for `plan` and `dispatch`, and passes the answer to CI. A job token cannot read it. CI still
+requires the published release to report itself immutable.
+
 Production execution requires separately authorized immutable-release enablement
 and a `CARGO_REGISTRY_TOKEN` repository secret. The secret is exposed only to the
 publisher step and read by its delayed credential callback. Preparation subprocesses

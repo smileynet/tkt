@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Execute the sole CI publisher against a separate, pinned staging review checkout.
 // Usage: node tools/publish-reviewed.mjs --repo DIR --review-repo DIR --review-sha SHA
-//   --index FILE --development-out DIR --cargo FILE --rustc FILE [--execute] [--retry-unconfirmed]
+//   --index FILE --development-out DIR --cargo FILE --rustc FILE [--execute] [--immutable-confirmed]
+//   [--retry-unconfirmed]
 import { realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,7 @@ import { git, requireGithubRemote } from "./release-git.mjs";
 import { ReleaseError } from "./release-version.mjs";
 import { publishTktCi } from "./release-tkt-ci.mjs";
 import { publicationFailure } from "./release-publish.mjs";
+import { githubReleaseApi } from "./release-github.mjs";
 
 export function stagedLocations({ reviewRepo, index }) {
   if (typeof index !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(index) || index.split("/").some((part) => !part || part === "." || part === "..")) throw new ReleaseError("invalid staged index path");
@@ -19,7 +21,7 @@ export function publisherOptions(args, env = process.env) {
   const options = {};
   while (args.length) {
     const key = args.shift();
-    if (["--execute", "--dry-run", "--retry-unconfirmed"].includes(key)) options[key.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = true;
+    if (["--execute", "--dry-run", "--immutable-confirmed", "--retry-unconfirmed"].includes(key)) options[key.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = true;
     else if (["--repo", "--review-repo", "--review-sha", "--index", "--development-out", "--cargo", "--rustc"].includes(key) && args.length) {
       const name = key.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
       if (options[name] !== undefined) throw new ReleaseError(`duplicate option: ${key}`);
@@ -36,11 +38,16 @@ export function publisherOptions(args, env = process.env) {
   };
   return options;
 }
+// A job token cannot read the immutable-releases setting, so the owner's dispatcher reads it
+// and says so. The published release must still report itself immutable.
+export function ciReleaseApi(options, api = githubReleaseApi({ execute: options.execute === true })) {
+  return { ...api, immutableEnabled: () => options.immutableConfirmed === true };
+}
 export async function runPublisher(options, services) {
   const review = realpathSync.native(options.reviewRepo), repo = realpathSync.native(options.repo);
   if (review === repo || git(review, ["rev-parse", "HEAD"]).trim() !== options.reviewSha || git(review, ["status", "--porcelain=v1", "-z"])) throw new ReleaseError("review must be a separate clean checkout at the pinned review commit");
   requireGithubRemote({ repo: review, repository: "smileynet/grey-matter" });
-  return publishTktCi(options, services);
+  return publishTktCi(options, { api: ciReleaseApi(options), ...services });
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { console.log(JSON.stringify(await runPublisher(publisherOptions(process.argv.slice(2))), null, 2)); }

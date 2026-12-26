@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { publisherOptions, stagedLocations } from "./publish-reviewed.mjs";
+import { ciReleaseApi, publisherOptions, stagedLocations } from "./publish-reviewed.mjs";
 import { dispatchPublication, publicationDispatchApi } from "./dispatch-publication.mjs";
 import { removeTree } from "./test-fixtures.mjs";
 
@@ -25,6 +25,7 @@ test("publisher workflow is manual, serialized, defaults to planning and isolate
   assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
   assert.equal(workflow.on.workflow_dispatch.inputs.execute.default, false);
   assert.equal(workflow.on.workflow_dispatch.inputs.retry_unconfirmed.default, false);
+  assert.equal(workflow.on.workflow_dispatch.inputs.immutable_confirmed.default, false);
   assert.deepEqual(workflow.concurrency, { group: "tkt-release-publisher", "cancel-in-progress": false });
   const job = workflow.jobs.publish; assert.equal(job["runs-on"], "ubuntu-22.04");
   const checkouts = job.steps.filter((step) => step.uses?.startsWith("actions/checkout@"));
@@ -62,13 +63,26 @@ async function fixture(fn) {
   const api = {
     workflow: async () => ({ id: 12, path: ".github/workflows/publish.yml", state: "active" }),
     ref: async () => ({ ref: branch, object: { type: "commit", sha: candidate.candidateSha } }),
-    dispatch: async (repository, id, body) => { state.calls++; assert.equal(repository, "smileynet/tkt"); assert.equal(id, 12); assert.equal(body.inputs.execute, true); state.run = { id: 17, head_sha: candidate.candidateSha, head_branch: branch.slice(11), event: "workflow_dispatch", workflow_id: 12, path: ".github/workflows/publish.yml", display_title: `Publish reviewed tkt ${body.inputs.request_id}`, repository: { full_name: "smileynet/tkt", id: 11 }, head_repository: { id: 11 }, status: "queued", conclusion: null }; if (state.fail) throw Error("response lost"); return { workflow_run_id: 17 }; },
+    immutableEnabled: async () => true,
+    dispatch: async (repository, id, body) => { state.calls++; assert.equal(body.inputs.immutable_confirmed, true); assert.equal(repository, "smileynet/tkt"); assert.equal(id, 12); assert.equal(body.inputs.execute, true); state.run = { id: 17, head_sha: candidate.candidateSha, head_branch: branch.slice(11), event: "workflow_dispatch", workflow_id: 12, path: ".github/workflows/publish.yml", display_title: `Publish reviewed tkt ${body.inputs.request_id}`, repository: { full_name: "smileynet/tkt", id: 11 }, head_repository: { id: 11 }, status: "queued", conclusion: null }; if (state.fail) throw Error("response lost"); return { workflow_run_id: 17 }; },
     runs: async () => state.run && !state.invisible ? [structuredClone(state.run)] : [],
   };
   const services = { api, actions: { run: async () => structuredClone(state.run) }, readCandidate: async () => structuredClone(candidate), checkReview: () => {} };
   try { await fn({ root, options, state, candidate, services, run: (extra = {}) => dispatchPublication({ ...options, ...extra }, services) }); }
   finally { removeTree(root); }
 }
+test("CI trusts only an explicit immutable-releases confirmation and never reads the setting", () => {
+  const api = { releases: () => [], immutableEnabled: () => assert.fail("a job token cannot read this") };
+  const confirmed = publisherOptions([...args(), "--immutable-confirmed"]);
+  assert.equal(ciReleaseApi(confirmed, api).immutableEnabled(), true);
+  assert.equal(ciReleaseApi(publisherOptions(args()), api).immutableEnabled(), false);
+  assert.equal(ciReleaseApi(confirmed, api).releases, api.releases);
+});
+test("mutable releases stop both the plan and the dispatch before an attempt", () => fixture(async (f) => {
+  f.services.api.immutableEnabled = async () => false;
+  for (const extra of [{ mode: "plan" }, { execute: true }]) await assert.rejects(f.run(extra), /immutable releases/);
+  assert.equal(f.state.calls, 0);
+}));
 test("local dispatch defaults to a read-only plan", () => fixture(async (f) => {
   assert.equal((await f.run()).mode, "dry-run"); assert.equal(f.state.calls, 0);
 }));

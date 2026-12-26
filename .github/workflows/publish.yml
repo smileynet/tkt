@@ -19,6 +19,10 @@ on:
         description: Publish the reviewed identity (requires separate authorization)
         default: false
         type: boolean
+      immutable_confirmed:
+        description: Set by dispatch-publication.mjs after it reads the immutable-releases setting
+        default: false
+        type: boolean
       retry_unconfirmed:
         description: Explicitly permit recovery of an unconfirmed registry attempt
         default: false
@@ -61,6 +65,7 @@ jobs:
           REVIEW_SHA: ${{ inputs.review_sha }}
           INDEX_FILE: ${{ inputs.index_file }}
           EXECUTE_MODE: ${{ inputs.execute }}
+          IMMUTABLE_CONFIRMED: ${{ inputs.immutable_confirmed }}
           RETRY_MODE: ${{ inputs.retry_unconfirmed }}
           MISE_TRUSTED_CONFIG_PATHS: ${{ runner.temp }}/tkt-release-development/worktree
         run: |
@@ -69,6 +74,7 @@ jobs:
           git config --global user.email 'release@users.noreply.github.com'
           args=(--repo "$GITHUB_WORKSPACE/candidate" --review-repo "$GITHUB_WORKSPACE/review" --review-sha "$REVIEW_SHA" --index "$INDEX_FILE" --development-out "$RUNNER_TEMP/tkt-release-development" --cargo "$(rustup which cargo)" --rustc "$(rustup which rustc)")
           if [ "$EXECUTE_MODE" = true ]; then args+=(--execute); fi
+          if [ "$IMMUTABLE_CONFIRMED" = true ]; then args+=(--immutable-confirmed); fi
           if [ "$RETRY_MODE" = true ]; then args+=(--retry-unconfirmed); fi
           node tools/publish-reviewed.mjs "${args[@]}" > "$RUNNER_TEMP/tkt-publication-result.json"
       - uses: actions/upload-artifact@v7
