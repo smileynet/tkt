@@ -102,6 +102,10 @@ The dispatcher reads the repository's immutable-releases setting with the owner'
 for `plan` and `dispatch`, and passes the answer to CI. A job token cannot read it. CI still
 requires the published release to report itself immutable, so leave the setting on. Use the
 dispatcher to retry, never GitHub's Re-run button: a re-run trusts the earlier answer.
+To retry a stopped run, inspect the channels first, then dispatch with a new `--state` file;
+the old file only observes the old run. If the registry intent file was uploaded but the
+crate is not on crates.io, also pass `--retry-unconfirmed`. A wrong or expired crates.io
+token is only noticed when the crate is sent.
 The local tools need a `gh` newer than 2.89; 2.105 works.
 
 Production execution requires separately authorized immutable-release enablement

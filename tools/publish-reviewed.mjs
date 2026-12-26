@@ -41,18 +41,28 @@ export function publisherOptions(args, env = process.env) {
   return options;
 }
 const gh = (args) => spawnSync("gh", args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } });
-// Replace three calls that fail in the publishing job, observed on GitHub 2026-12-26:
+// Replace the calls that fail in the publishing job. The first three were observed on GitHub 2026-12-26:
 // - The immutable-releases setting needs administrator access, so the owner's dispatcher reads
 //   it and says so. The published release must still report itself immutable.
 // - GitHub reports push: false for every job token. Drafts are hidden without write access, so
 //   prove it with a request that needs contents: write and changes nothing.
 // - gh sends piped input without a length, which the upload host refuses, so upload from a file.
-export function ciReleaseApi(options, { api = githubReleaseApi({ execute: options.execute === true }), run = gh } = {}) {
+// - The release list can lag behind a change, which would stop the run with main and the tag
+//   already public. Read known releases by ID, and wait for each change to show.
+export function ciReleaseApi(options, { api = githubReleaseApi({ execute: options.execute === true }), run = gh, wait = (ms) => new Promise((done) => setTimeout(done, ms)) } = {}) {
   const call = (args) => {
     const result = run(["api", "--hostname", "github.com", "-H", "X-GitHub-Api-Version: 2026-03-10", ...args]);
     if (result.error || result.status !== 0) throw new ReleaseError("GitHub release request failed; inspect remote state before resuming");
     return JSON.parse(result.stdout);
   };
+  const writes = (repository, releaseId) => {
+    if (options.execute !== true) throw new ReleaseError("GitHub adapter is read-only");
+    if (repository !== "smileynet/tkt" || (releaseId !== undefined && (!Number.isSafeInteger(releaseId) || releaseId <= 0))) throw new ReleaseError("invalid tkt release change");
+  };
+  // Gives up quietly: the reconciler inspects next and decides what an unseen change means.
+  const settle = async (seen) => { for (let tries = 0; tries < 15 && !await seen(); tries += 1) await wait(2000); };
+  const known = new Set();
+  const byId = (repository, releaseId) => call(["--method", "GET", `repos/${repository}/releases/${releaseId}`]);
   let writable = false;
   return {
     ...api,
@@ -63,15 +73,30 @@ export function ciReleaseApi(options, { api = githubReleaseApi({ execute: option
       writable = true;
       const pages = call(["--method", "GET", "--paginate", "--slurp", `repos/${repository}/releases?per_page=100`]);
       if (!Array.isArray(pages) || pages.some((page) => !Array.isArray(page))) throw new ReleaseError("invalid paginated GitHub response");
-      return pages.flat();
+      const listed = pages.flat();
+      for (const release of listed) if (release?.draft === true) known.add(release.id);
+      return [...listed.filter((release) => !known.has(release?.id)), ...[...known].map((releaseId) => byId(repository, releaseId))];
     },
-    upload(repository, releaseId, { name, bytes }) {
-      if (options.execute !== true) throw new ReleaseError("GitHub adapter is read-only");
-      if (repository !== "smileynet/tkt" || !Number.isSafeInteger(releaseId) || releaseId <= 0) throw new ReleaseError("invalid tkt release upload");
+    createDraft(repository, { tag, title, notes }) {
+      writes(repository);
+      if (!/^v\d+\.\d+\.\d+$/.test(tag) || !title?.trim() || !notes?.trim()) throw new ReleaseError("invalid draft identity");
+      const created = call(["--method", "POST", `repos/${repository}/releases`, "-f", `tag_name=${tag}`, "-f", `name=${title}`, "-f", `body=${notes}`, "-F", "draft=true"]);
+      if (!Number.isSafeInteger(created?.id) || created.id <= 0 || created.draft !== true || created.tag_name !== tag) throw new ReleaseError("draft creation was not confirmed");
+      known.add(created.id);
+    },
+    async publish(repository, releaseId) {
+      writes(repository, releaseId);
+      call(["--method", "PATCH", `repos/${repository}/releases/${releaseId}`, "-F", "draft=false"]);
+      await settle(() => { const release = byId(repository, releaseId); return release.draft === false && release.immutable === true; });
+    },
+    async upload(repository, releaseId, { name, bytes }) {
+      writes(repository, releaseId);
       const folder = mkdtempSync(join(tmpdir(), "tkt-release-upload-")), file = join(folder, "asset");
       try {
         writeFileSync(file, bytes);
-        return call(["--method", "POST", "-H", "Content-Type: application/octet-stream", "--input", file, `https://uploads.github.com/repos/${repository}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`]);
+        const uploaded = call(["--method", "POST", "-H", "Content-Type: application/octet-stream", "--input", file, `https://uploads.github.com/repos/${repository}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`]);
+        await settle(async () => (await api.assets(repository, releaseId)).some((asset) => asset?.name === name));
+        return uploaded;
       } finally { rmSync(folder, { recursive: true, force: true }); }
     },
   };

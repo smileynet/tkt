@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { ciReleaseApi, publisherOptions, stagedLocations } from "./publish-reviewed.mjs";
+import { reconcileGithubRelease } from "./release-publish.mjs";
 import { dispatchPublication, publicationDispatchApi } from "./dispatch-publication.mjs";
 import { removeTree } from "./test-fixtures.mjs";
 
@@ -92,12 +94,36 @@ test("CI proves write access before trusting that no draft release exists", () =
   assert.throws(() => ciReleaseApi({}, { api: {}, run: reply(false) }).releases("smileynet/tkt"), /release request failed/);
   assert.throws(() => ci.releases("other/repo"), /repository/);
 });
-test("CI uploads from a file, because GitHub refuses an upload without a length", () => {
+test("CI uploads from a file, because GitHub refuses an upload without a length", async () => {
   let sent, path;
   const run = (args) => { path = args[args.indexOf("--input") + 1]; sent = readFileSync(path, "utf8"); assert.ok(args.at(-1).endsWith("/releases/7/assets?name=a%20b.txt")); return { status: 0, stdout: '{"id":9}' }; };
-  assert.equal(ciReleaseApi({ execute: true }, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a b.txt", bytes: Buffer.from("asset") }).id, 9);
+  let reads = 0;
+  const api = { assets: () => (reads += 1) > 2 ? [{ name: "a b.txt" }] : [] };
+  assert.equal((await ciReleaseApi({ execute: true }, { api, run, wait: async () => {} }).upload("smileynet/tkt", 7, { name: "a b.txt", bytes: Buffer.from("asset") })).id, 9);
+  assert.equal(reads, 3);
   assert.equal(sent, "asset"); assert.equal(existsSync(path), false);
-  assert.throws(() => ciReleaseApi({}, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a", bytes: Buffer.from("a") }), /read-only/);
+  await assert.rejects(async () => ciReleaseApi({}, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a", bytes: Buffer.from("a") }), /read-only/);
+});
+test("CI finishes a release while GitHub's release list lags behind", async () => {
+  const bytes = Buffer.from("asset"), sha256 = createHash("sha256").update(bytes).digest("hex"), sha = "a".repeat(40);
+  const candidate = { product: "tkt", version: "0.6.0", candidateSha: sha, repository: "smileynet/tkt", title: "tkt 0.6.0", notes: "Notes\n", assets: [{ name: "a.txt", bytes, size: bytes.length, sha256 }], gates: { status: "pass", candidateSha: sha, product: "tkt", version: "0.6.0", pending: [] } };
+  let release, lag = 2;
+  const assets = [], calls = [];
+  const run = (args) => {
+    const method = args[args.indexOf("--method") + 1], path = args.find((arg) => arg.includes("repos/smileynet/tkt/releases")), field = (name) => args.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1);
+    calls.push(`${method} ${path}`);
+    let reply = {};
+    if (path.startsWith("https://uploads")) assets.push(reply = { id: 9, name: "a.txt", state: "uploaded", size: bytes.length, digest: `sha256:${sha256}` });
+    else if (path.endsWith("?per_page=100")) reply = [[]]; // the list never catches up
+    else if (method === "POST" && path.endsWith("/releases")) reply = release = { id: 7, tag_name: field("tag_name"), name: field("name"), body: field("body"), draft: field("draft") === "true", immutable: false };
+    else if (method === "PATCH") release.publishing = true;
+    else if (path.endsWith("/releases/7")) { if (release.publishing && (lag -= 1) < 0) Object.assign(release, { draft: false, immutable: true }); reply = { ...release }; }
+    return { status: 0, stdout: JSON.stringify(reply) };
+  };
+  const api = { tag: () => ({ sha, annotated: true, objectSha: sha }), assets: () => [...assets] };
+  const result = await reconcileGithubRelease({ candidate, publisher: "cargo-dist", execute: true, api: ciReleaseApi({ execute: true, immutableConfirmed: true }, { api, run, wait: async () => {} }) });
+  assert.deepEqual([result.phase, result.releaseId, result.immutable], ["published", 7, true]);
+  assert.equal(calls.filter((entry) => entry === "POST repos/smileynet/tkt/releases").length, 1);
 });
 test("mutable releases stop both the plan and the dispatch before an attempt", () => fixture(async (f) => {
   f.services.api.immutableEnabled = async () => false;
