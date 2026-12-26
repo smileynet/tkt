@@ -31,7 +31,7 @@ function fixture() {
   cpSync(join(repo, "assets"), join(source, prefix, "assets"), { recursive: true });
   const crate = (sha = env.GITHUB_SHA, entries = assets) => {
     writeFileSync(join(source, prefix, ".cargo_vcs_info.json"), JSON.stringify({ git: { sha1: sha }, path_in_vcs: "" }));
-    tar.create({ file: join(input, `${prefix}.crate`), cwd: source, sync: true, gzip: true },
+    tar.createSync({ file: join(input, `${prefix}.crate`), cwd: source, gzip: true },
       [".cargo_vcs_info.json", ...entries].map(path => join(prefix, path)));
   };
   crate();

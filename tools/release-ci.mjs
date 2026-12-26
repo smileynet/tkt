@@ -54,16 +54,16 @@ export function sealStage({ repo, input, output, env = process.env }) {
   const vcsChunks = [], prefix = `tkt-${identity.version}/`;
   const runtimeAssets = new Set(["assets/native-write-nudge.mjs", "assets/pre-commit.sh"]);
   const assetHashes = new Map();
-  tar.list({ file: join(input, crate), sync: true, strict: true, onReadEntry(entry) {
+  tar.listSync({ file: join(input, crate), strict: true, onEntry(entry) {
     const name = entry.path.slice(prefix.length);
     if (!entry.path.startsWith(prefix) || entry.type !== "File" || name.split("/").includes("..") || !(runtimeAssets.has(name) || name.startsWith("src/") || [".cargo_vcs_info.json", "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "build.rs", "README.md", "CHANGELOG.md", "LICENSE"].includes(name))) throw new ReleaseError(`unexpected crate entry: ${entry.path}`);
     // Removing the name also makes a second copy fail the allowlist above.
     if (runtimeAssets.delete(name)) {
       const digest = createHash("sha256");
       assetHashes.set(name, digest);
-      entry.on("data", chunk => digest.update(chunk));
+      for (const chunk of entry.body) digest.update(chunk);
     }
-    if (name === ".cargo_vcs_info.json") entry.on("data", (chunk) => vcsChunks.push(chunk));
+    if (name === ".cargo_vcs_info.json") vcsChunks.push(entry.bytes());
   } });
   if (runtimeAssets.size) throw new ReleaseError("missing runtime asset: " + [...runtimeAssets].join(", "));
   for (const [name, digest] of assetHashes) {

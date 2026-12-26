@@ -57,7 +57,7 @@ function extract(file, dest, expected) {
   const files = new Set();
   const entries = new Set();
   let total = 0;
-  tar.list({ file, sync: true, strict: true, onReadEntry(entry) {
+  tar.listSync({ file, strict: true, onEntry(entry) {
     safePath(entry.path);
     if (entries.has(entry.path)) throw new ArtifactError(`duplicate archive entry: ${entry.path}`);
     entries.add(entry.path);
@@ -71,7 +71,7 @@ function extract(file, dest, expected) {
   } });
   if (expected && (files.size !== Object.keys(expected).length || Object.keys(expected).some((path) => !files.has(path)))) throw new ArtifactError("archive is missing expected files");
   mkdirSync(dest, { recursive: true });
-  tar.extract({ file, cwd: dest, sync: true, strict: true, preserveOwner: false, chmod: true });
+  tar.extractSync({ file, cwd: dest, strict: true, preserveOwner: false, chmod: true });
   if (expected) for (const path of files) {
     if (sha256(read(join(dest, path))) !== expected[path].sha256) throw new ArtifactError(`extracted file hash differs: ${path}`);
     if (process.platform !== "win32" && (lstatSync(join(dest, path)).mode & 0o111) !== expected[path].executable) throw new ArtifactError(`executable mode differs: ${path}`);
@@ -222,7 +222,7 @@ export function buildArtifacts({ repo, ref, out, compatibility = { status: "not-
       writeFileSync(join(tree, "README.md"), `# ${identity.name}\n\n${pack.manifest.description}\n\nThis ${host} plugin archive contains version ${identity.version}, with ${identity.skills} workflow skills and their supporting resources. It was built from commit ${candidateSha}.\n\n## Install\n\n${installInstructions}\n\n${refresh} Read each bundled SKILL.md for workflow-specific prerequisites; install any required command-line tools separately. This archive supplies skills and references, not third-party executables. Retain all bundled license and attribution notices when redistributing it.\n${helpers}`);
       const files = inventory(tree);
       const name = `${identity.name}-${identity.version}-${host}.tar.gz`;
-      tar.create({ cwd: tree, file: join(staged, name), sync: true, gzip: true, portable: true, noMtime: true, strict: true, noDirRecurse: true }, Object.keys(files).sort());
+      tar.createSync({ cwd: tree, file: join(staged, name), gzip: true, portable: true, noMtime: true, strict: true, noDirRecurse: true }, Object.keys(files).sort());
       metadata.assets.push({ host, name, sha256: sha256(read(join(staged, name))), files });
     }
     writeFileSync(join(staged, "release-metadata.json"), encoded(metadata));
