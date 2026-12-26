@@ -104,7 +104,9 @@ requires the published release to report itself immutable, so leave the setting 
 dispatcher to retry, never GitHub's Re-run button: a re-run trusts the earlier answer.
 To retry a stopped run, inspect the channels first, then dispatch with a new `--state` file;
 the old file only observes the old run. If the registry intent file was uploaded but the
-crate is not on crates.io, also pass `--retry-unconfirmed`. A wrong or expired crates.io
+crate is not on crates.io, wait 10 minutes, check again, then also pass
+`--retry-unconfirmed`. Delete a duplicate draft, or a draft file GitHub lists in state
+`starter`, by hand before retrying. A wrong or expired crates.io
 token is only noticed when the crate is sent.
 The local tools need a `gh` newer than 2.89; 2.105 works.
 

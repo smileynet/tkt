@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { ciReleaseApi, publisherOptions, stagedLocations } from "./publish-reviewed.mjs";
+import { ciRegistry, ciReleaseApi, publisherOptions, retryReads, stagedLocations } from "./publish-reviewed.mjs";
 import { reconcileGithubRelease } from "./release-publish.mjs";
 import { dispatchPublication, publicationDispatchApi } from "./dispatch-publication.mjs";
 import { removeTree } from "./test-fixtures.mjs";
@@ -75,34 +75,50 @@ async function fixture(fn) {
   finally { removeTree(root); }
 }
 test("CI trusts only an explicit immutable-releases confirmation and never reads the setting", () => {
-  const api = { assets: () => [], immutableEnabled: () => assert.fail("a job token cannot read this") };
+  const api = { tag: () => {}, immutableEnabled: () => assert.fail("a job token cannot read this") };
   const confirmed = publisherOptions([...args(), "--immutable-confirmed"]);
   assert.equal(ciReleaseApi(confirmed, { api }).immutableEnabled(), true);
   assert.equal(ciReleaseApi(publisherOptions(args()), { api }).immutableEnabled(), false);
-  assert.equal(ciReleaseApi(confirmed, { api }).assets, api.assets);
+  assert.equal(ciReleaseApi(confirmed, { api }).tag, api.tag);
 });
-test("CI proves write access before trusting that no draft release exists", () => {
+test("CI proves write access before trusting that no draft release exists", async () => {
   const calls = [], reply = (allowed) => (args) => {
     calls.push(args);
     if (args.includes("POST")) return allowed ? { status: 0, stdout: '{"name":"","body":""}' } : { status: 1, stdout: "" };
     return { status: 0, stdout: '[[{"id":1}],[{"id":2}]]' };
   };
   const ci = ciReleaseApi({}, { api: {}, run: reply(true) });
-  assert.deepEqual(ci.releases("smileynet/tkt").map((release) => release.id), [1, 2]);
-  ci.releases("smileynet/tkt");
+  assert.deepEqual((await ci.releases("smileynet/tkt")).map((release) => release.id), [1, 2]);
+  await ci.releases("smileynet/tkt");
   assert.deepEqual(calls.map((args) => args.find((arg) => arg.startsWith("repos/"))), ["repos/smileynet/tkt/releases/generate-notes", ...Array(2).fill("repos/smileynet/tkt/releases?per_page=100")]);
-  assert.throws(() => ciReleaseApi({}, { api: {}, run: reply(false) }).releases("smileynet/tkt"), /release request failed/);
-  assert.throws(() => ci.releases("other/repo"), /repository/);
+  await assert.rejects(ciReleaseApi({}, { api: {}, run: reply(false), sleep() {} }).releases("smileynet/tkt"), /release request failed/);
+  await assert.rejects(ci.releases("other/repo"), /repository/);
 });
 test("CI uploads from a file, because GitHub refuses an upload without a length", async () => {
-  let sent, path;
+  let sent, path, reads = 0;
   const run = (args) => { path = args[args.indexOf("--input") + 1]; sent = readFileSync(path, "utf8"); assert.ok(args.at(-1).endsWith("/releases/7/assets?name=a%20b.txt")); return { status: 0, stdout: '{"id":9}' }; };
-  let reads = 0;
-  const api = { assets: () => (reads += 1) > 2 ? [{ name: "a b.txt" }] : [] };
-  assert.equal((await ciReleaseApi({ execute: true }, { api, run, wait: async () => {} }).upload("smileynet/tkt", 7, { name: "a b.txt", bytes: Buffer.from("asset") })).id, 9);
-  assert.equal(reads, 3);
+  const shown = [{ name: "a b.txt", state: "uploaded", digest: "sha256:x" }];
+  const ci = ciReleaseApi({ execute: true }, { api: { assets: () => (reads += 1) > 2 ? shown : [] }, run, wait: async () => {} });
+  assert.equal(ci.upload("smileynet/tkt", 7, { name: "a b.txt", bytes: Buffer.from("asset") }).id, 9);
   assert.equal(sent, "asset"); assert.equal(existsSync(path), false);
-  await assert.rejects(async () => ciReleaseApi({}, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a", bytes: Buffer.from("a") }), /read-only/);
+  assert.deepEqual(await ci.assets("smileynet/tkt", 7), shown); assert.equal(reads, 3);
+  assert.throws(() => ciReleaseApi({}, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a", bytes: Buffer.from("a") }), /read-only/);
+});
+test("CI repeats a failed read but never a write", () => {
+  const tries = (args, failures) => { let calls = 0; const result = retryReads(() => ({ status: (calls += 1) > failures ? 0 : 1 }), () => {})(args); return [calls, result.status]; };
+  assert.deepEqual(tries(["api", "--method", "GET", "repos/x"], 1), [2, 0]);
+  assert.deepEqual(tries(["api", "--method", "GET", "repos/x"], 9), [4, 1]);
+  for (const method of ["POST", "PATCH"]) assert.deepEqual(tries(["api", "--method", method, "repos/x/releases"], 1), [1, 1]);
+});
+test("CI waits for a sent crate to reach the cached index, and only then", async () => {
+  let reads = 0, showsAfter = Infinity;
+  const base = { inspect: async (version) => { if ((reads += 1) === 1) throw new Error("one failed read"); return { phase: reads > showsAfter ? "published" : "missing", version }; } };
+  const ci = ciRegistry({ registry: base, wait: async () => {}, prepare: async () => ({ evidence: 1, publish: async () => "sent", close() {} }) });
+  assert.equal((await ci.registry.inspect("0.6.0")).phase, "missing"); assert.equal(reads, 2);
+  const prepared = await ci.prepareUpload({});
+  showsAfter = 5;
+  assert.equal(await prepared.publish({}), "sent");
+  assert.equal((await ci.registry.inspect("0.6.0")).phase, "published"); assert.equal(typeof prepared.close, "function");
 });
 test("CI finishes a release while GitHub's release list lags behind", async () => {
   const bytes = Buffer.from("asset"), sha256 = createHash("sha256").update(bytes).digest("hex"), sha = "a".repeat(40);
