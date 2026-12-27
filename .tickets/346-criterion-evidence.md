@@ -12,7 +12,7 @@ tags: ["studio-workflow"]
 
 Preview structured completion evidence per criterion.
 
-External prerequisites: feat #984. Verify these before starting.
+External prerequisites: feat:984. Verify these before starting.
 
 ## Acceptance criteria
 
