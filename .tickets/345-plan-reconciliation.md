@@ -12,7 +12,7 @@ tags: ["studio-workflow"]
 
 Compare plan references with live tickets and decisions.
 
-External prerequisites: feat #981. Verify these before starting.
+External prerequisites: feat:981. Verify these before starting.
 
 ## Acceptance criteria
 
