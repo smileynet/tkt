@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-27
+
+### Added
+- Create linked tickets from a JSON plan with batch --input. Preview local references and recover assigned IDs on retry.
+- Generate checklists and validation from stable criterion IDs. Preview migration and resolve divergent text before applying.
+- Review coordinated edits against a specific commit and apply with the returned digest. Invalid dependency graphs stop the batch.
+- Pass pending ticket links to feat 0.10.0 for separate review. Existing ticket formats and ordinary batch commands remain supported.
+
 ## [0.6.1] - 2026-12-27
 
 ### Fixed
