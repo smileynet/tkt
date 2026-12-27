@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-27
+
 ### Fixed
 - The tkt-work skill keeps planning references separate from filed ticket IDs and distinguishes suggested features from required evidence.
 - Plugin refresh checks the configured tkt marketplace so unrelated marketplaces cannot interfere with discovery.
@@ -280,7 +282,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local-only telemetry: opt-in JSONL recording, never leaves your machine
 - Debug mode: `TKT_DEBUG=1|json` for real-time diagnostics to stderr
 
-[Unreleased]: https://github.com/smileynet/tkt/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/smileynet/tkt/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/smileynet/tkt/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/smileynet/tkt/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/smileynet/tkt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/smileynet/tkt/compare/v0.2.1...v0.3.0

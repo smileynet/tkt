@@ -508,7 +508,7 @@ dependencies = [
 
 [[package]]
 name = "tkt"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "anyhow",
  "clap",
