@@ -74,7 +74,13 @@ struct ImportArgs {
 
 #[derive(clap::Args)]
 struct BatchArgs {
-    #[arg(required = true)]
+    /// Structured create or edit JSON file (- for stdin)
+    #[arg(long,conflicts_with_all=["items","template","spec","parent","env","priority","status","blocked_by","validation_criteria","tags","requires","agents","exclude_agents"])]
+    input: Option<String>,
+    /// Apply an edit using the digest from its dry run
+    #[arg(long, requires = "input")]
+    review: Option<String>,
+    #[arg(required_unless_present = "input")]
     items: Vec<String>,
     /// Body template from .tickets/templates/<name>.md
     #[arg(long)]
@@ -689,6 +695,13 @@ pub fn run() -> i32 {
                 &exclude_agents,
             ),
             Commands::Batch(BatchArgs {
+                input: Some(path),
+                review,
+                ..
+            }) => crate::commands::structured::run(&path, review.as_deref()),
+            Commands::Batch(BatchArgs {
+                input: None,
+                review: _,
                 items,
                 template,
                 spec,

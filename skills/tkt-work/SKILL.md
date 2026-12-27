@@ -191,3 +191,7 @@ The [command reference](../tkt-core/references/commands.md) owns exhaustive beha
 Keep planning IDs out of tracker links. A draft or feature suggestion never authorizes filing a ticket. For existing work, distinguish suggested rules from required policy mappings. Inspect the current revision, required checks and targets before collecting evidence. Link only actual authorized ticket IDs. Design approval alone supplies no observation.
 
 Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.
+
+## Coordinated work
+
+When batch --help advertises --input, use a structured JSON plan for linked creation or coordinated edits. Follow the examples in tkt manual. Preview with --dry-run, preserve stable criterion IDs, and use the reviewed digest and exact HEAD for edits. Managed validation and checkboxes are generated together. Reconcile divergent legacy text before opting in. Submit pending feature links separately using the applied IDs. The tracker cannot approve decisions. Inspect interrupted commits and pushes before retrying.

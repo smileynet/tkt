@@ -133,6 +133,16 @@ pub fn collect_corpus_findings(dir: &std::path::Path) -> anyhow::Result<Vec<Find
     all_findings.extend(check_dangling_deps(&corpus));
     all_findings.extend(check_cancelled_tickets(&corpus));
     all_findings.extend(check_blocked_by_cancelled(&corpus));
+    for t in &corpus {
+        if let Err(e) = core::managed::check(&t.file) {
+            all_findings.push(Finding {
+                file: filename(t),
+                rule: "managed-criteria".into(),
+                message: e.to_string(),
+                severity: "error".into(),
+            });
+        }
+    }
     all_findings.extend(check_cycles(&corpus));
     all_findings.extend(check_dangling_parent(&corpus));
     all_findings.extend(check_parent_cycles(&corpus));

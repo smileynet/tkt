@@ -22,7 +22,7 @@ anyhow = "1"
 thiserror = "2"
 dirs = "5"
 serde_json = "1"
-serde = "1" # Strict duplicate-key rejection for owned native configuration merges.
+serde = { version = "1", features = ["derive"] } # Strict duplicate-key rejection for owned native configuration merges.
 
 [build-dependencies]
 serde_json = "1"

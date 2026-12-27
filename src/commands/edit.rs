@@ -38,6 +38,9 @@ pub fn run(
         }
     }
 
+    if t.file.get("criterion_ids").is_some() && validation_criteria.is_some() {
+        domain_bail!("Use batch --input to change managed criteria");
+    }
     let mut file = t.file.clone();
     let mut changed: Vec<&str> = Vec::new();
 
@@ -229,6 +232,7 @@ pub fn run(
         domain_bail!("nothing to edit — pass at least one field option");
     }
 
+    core::managed::check(&file)?;
     let plan = if changed.contains(&"status") {
         super::sync_plan::update_status(&ctx.repo, id, Status::parse(file.get("status").unwrap())?)?
     } else {

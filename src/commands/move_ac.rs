@@ -15,6 +15,9 @@ pub fn run(id: &str, index: usize, to: &str) -> Result<i32> {
         domain_bail!("source and destination must differ; --ac is 1-based");
     }
     for ticket in [source, destination] {
+        if ticket.file.get("criterion_ids").is_some() {
+            domain_bail!("Use batch --input for managed criteria");
+        }
         if let Some(status) = ctx
             .remote_status(ticket)
             .filter(|status| status != ticket.status.as_str())

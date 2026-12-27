@@ -89,3 +89,11 @@ new and batch name up to five tickets whose titles share enough words with the n
 A ticket change committed on a branch other than the default says so on stderr, and as branch{name,default} in JSON: others will not see it until that branch is merged. TKT_ADVICE=0 silences it.
 
 Global --dry-run writes nothing, including Git refs, locks, cadence and diagnostic caches. Remote-backed previews use cached refs; final remote-dependent allocation/publication remains unresolved.
+
+## Structured ticket plans
+
+Check `tkt batch --help` for `--input`. Preview with `tkt -o json --dry-run batch --input plan.json` (or `-` for stdin). Use one JSON object per invocation. Keep ordinary batch flags separate.
+
+- Create with `{"create":[{"ref":"base","slug":"base","title":"Set up","body":"Intent and verification","criteria":[{"id":"smoke","text":"Smoke test passes"}],"tags":["core"],"depends_on":[],"features":["setup@1"]}]}`. Use `@base` for a local dependency in another row, or a full existing ID. Omit the checklist from body. Drop --dry-run to allocate. Only the applied result.ids are authoritative. Retry the same request in the same checkout to recover IDs. Inspect partial writes or publication failures before retrying. Review result.pending_links separately with feat maintain. Creation never changes decisions.
+- Edit with `{"head":"FULL_HEAD_SHA","edit":[{"id":"01","title":"New title","depends_on":[],"tags":["core"],"criteria":[{"id":"smoke","text":"Smoke test passes"}]}]}`. Use git rev-parse HEAD. Supply only fields being replaced. Inspect result.changes and replace --dry-run with `--review DIGEST` from result.review. Keep targets clean.
+- To migrate a legacy ticket explicitly, supply criteria matching its existing validation and checklist. Reconcile divergent text and transfers first. Stable IDs follow reordering. Changed text clears the check. Managed checklists contain only generated items. Put notes under a separate heading.

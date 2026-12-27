@@ -1,6 +1,7 @@
 //! Every integration test, in one program: they run side by side and link once.
 //! Run one file with `cargo test --test all FILE::`.
 
+mod structured;
 mod support;
 
 mod ac_transfer;

@@ -28,6 +28,7 @@ pub mod ready;
 pub mod rebase;
 pub mod renumber;
 pub mod reopen;
+pub mod structured;
 pub mod sync_plan;
 pub mod telemetry;
 pub mod unclaim;

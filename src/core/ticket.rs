@@ -1193,7 +1193,7 @@ fn parse_blocked_by(raw: &str) -> Vec<String> {
 ///   - "cargo test passes"
 ///   - "login returns JWT"
 /// ```
-fn parse_validation_criteria(raw: &str) -> Vec<String> {
+pub(super) fn parse_validation_criteria(raw: &str) -> Vec<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Vec::new();

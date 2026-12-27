@@ -96,6 +96,7 @@ fn feature_manifest(cli: &Command) -> Value {
             }
         },
         "ticket_relations": {
+            "structured_batch":"batch --input FILE or stdin (-) accepts create rows with ref, slug, title, body, criteria [{id,text}], tags, depends_on and features. Returns result.ids and pending_links. For head and edit rows preview with --dry-run then --review result.review.",
             "parent": "Optional existing ticket ID; new/batch/edit --parent, query --parent for direct children, ready --parent for their eligible frontier; any ticket with children is excluded from ready. children ID reports computed progress, never auto-closes",
             "assignee": "Optional invocation AgentId recorded by claim; ready hides other owners; --agent/TKT_AGENT identifies the caller, eligibility remains separate",
             "compatibility": "Optional additive fields/config; old tickets remain valid without parent, assignee or namespace declarations"
@@ -160,6 +161,10 @@ fn input_schema(command: &Command) -> Value {
     }
     let mut schema =
         json!({"type": "object", "properties": properties, "additionalProperties": false});
+    if command.get_name() == "batch" {
+        schema["oneOf"] = json!([{"required":["items"]},{"required":["input"]}]);
+        schema["dependentRequired"] = json!({"review":["input"]});
+    }
     if !required.is_empty() {
         schema["required"] = json!(required);
     }

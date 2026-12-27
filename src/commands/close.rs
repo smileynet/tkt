@@ -21,6 +21,7 @@ pub fn run(
     let ctx = MutationContext::open()?;
     let t = ctx.find_ticket(id)?;
     let id = t.id.as_str();
+    core::managed::check(&t.file)?;
     let transfer_errors: Vec<_> = core::ac_transfer::transfer_errors(&ctx.corpus)
         .into_iter()
         .filter(|(source, _)| source == id)

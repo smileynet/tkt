@@ -30,6 +30,7 @@ Work is tracked with [tkt](https://github.com/smileynet/tkt) in `.tickets/`. Tic
 tkt ready                      # work that can start now
 tkt claim <id>                 # take it before you start
 tkt new <slug> --title "..."   # file work you discover
+tkt batch --input plan.json --dry-run  # preview linked work
 tkt close <id> --check-all --evidence "..." --resolution "..."
 ```
 

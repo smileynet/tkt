@@ -20,6 +20,7 @@ tkt ready [--json] [--parent ID] [--priority P]    # eligible frontier; optional
 tkt context [TAGS...] [--clear]                   # set/show/clear active tag context for scoped work
 tkt migrate [--from FORMAT] [--detect] [--confirm] # convert foreign ticket schemas (tk → tkt; preview first)
 tkt new <slug> --title "..." [--body TEXT|@FILE|- | --template NAME] [--spec S] [--parent ID] [--blocked-by NN,NN] [--priority P] [--env E] [--status S] [--tags T] [--validation VC] [--requires R]
+tkt batch --input FILE [--review DIGEST] [--dry-run]
 tkt batch <slug[:title]>... [--template NAME] [--spec S] [--parent ID] [--blocked-by IDS] [--priority P] [--env E] [--status S] [--tags T] [--validation VC] [--requires R]
 tkt claim <id>                                    # status→in_progress, pushed
 tkt assign <id>... --to AGENT [--force]           # reserve open/backlog work; status unchanged
@@ -331,3 +332,7 @@ cached objects cause a read error rather than an implicit network mutation.
 ## Optional product gates
 
 Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.
+
+## Coordinated work
+
+When batch --help advertises --input, use a structured JSON plan for linked creation or coordinated edits. Follow the examples in tkt manual. Preview with --dry-run, preserve stable criterion IDs, and use the reviewed digest and exact HEAD for edits. Managed validation and checkboxes are generated together. Reconcile divergent legacy text before opting in. Submit pending feature links separately using the applied IDs. The tracker cannot approve decisions. Inspect interrupted commits and pushes before retrying.

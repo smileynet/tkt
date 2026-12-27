@@ -112,8 +112,8 @@ fn capabilities_describes_supported_values_aliases_and_mutating_modes() {
         serde_json::json!(["slug"])
     );
     assert_eq!(
-        manifest["commands"]["batch"]["inputSchema"]["required"],
-        serde_json::json!(["items"])
+        manifest["commands"]["batch"]["inputSchema"]["oneOf"],
+        serde_json::json!([{"required":["items"]},{"required":["input"]}])
     );
     assert_eq!(
         manifest["commands"]["init"]["inputSchema"]["properties"]["write"]["value_optional"],
