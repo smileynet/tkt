@@ -188,4 +188,6 @@ The [command reference](../tkt-core/references/commands.md) owns exhaustive beha
 
 ## Optional product gates
 
+Keep planning IDs out of tracker links. A draft or feature suggestion never authorizes filing a ticket. For existing work, distinguish suggested rules from required policy mappings. Inspect the current revision, required checks and targets before collecting evidence. Link only actual authorized ticket IDs. Design approval alone supplies no observation.
+
 Projects with a committed .features/policy.json require feature proof before tkt close, including --force. Follow claim guidance and keep unresolved work open. Suggestions on new tickets are advisory. In these projects reopen also accepts completed tickets, preserves resolution history and reports current feature context. Missing providers block closure. Check the features entry in tkt capabilities before working in a gated repo.
