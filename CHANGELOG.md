@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The tkt-work skill keeps planning references separate from filed ticket IDs and distinguishes suggested features from required evidence.
+- Plugin refresh checks the configured tkt marketplace so unrelated marketplaces cannot interfere with discovery.
+- Maintainer release tools use the updated archive dependency. Ticket formats and CLI commands are unchanged.
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
