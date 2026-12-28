@@ -11,12 +11,13 @@ A git-native ticket tracker where tasks are markdown files and `git push` is the
 
 ## Quick Start
 
+[Install tkt](#install) first. For GrungeBytes projects, use the [Depot Studio instructions](https://monolith.taileb70f7.ts.net:8792/studio/feature-decisions.html#install) and the Forgejo release below.
+
 Agents and scripts can discover every command and flag with `tkt capabilities
 -o json`, including input schemas, aliases, mutation modes and output formats.
 See the [manifest reference](skills/tkt-core/references/capabilities.md).
 
 ```bash
-cargo install tkt
 tkt init
 
 tkt new auth --title "Implement authentication" \
@@ -45,7 +46,42 @@ Dependencies resolve automatically. Close a task and its dependents appear in th
 
 ## Install
 
-### Pre-built binaries (fastest)
+### GrungeBytes release
+
+[Depot Studio setup](https://monolith.taileb70f7.ts.net:8792/studio/feature-decisions.html#install) · [Updates and rollback](https://monolith.taileb70f7.ts.net:8792/studio/feature-decisions.html#updates) · [Forgejo 0.7.0](https://monolith.taileb70f7.ts.net:8820/grungebytes/tkt/releases/tag/v0.7.0) · [All releases](https://monolith.taileb70f7.ts.net:8820/grungebytes/tkt/releases)
+
+Connect to Tailscale and sign in to GrungeBytes Forgejo. Download the uploaded archive ending in `windows-x64.zip`, `linux-x64.tar.gz` or `macos-arm64.tar.gz` for your machine and the same release’s `SHA256SUMS.txt`. Skip automatic source archives. Follow [Depot’s checksum steps](https://monolith.taileb70f7.ts.net:8792/studio/feature-decisions.html#install). Stop if the filename is missing or the full SHA-256 differs. Extract to a fresh folder outside the project. Choose the platform binary for the CLI. Archives named after agents contain plugins only.
+
+With Git on PATH, check for an existing installation with `Get-Command tkt -All` or `command -v tkt`. If found, follow [Updates and rollback](#updates-and-rollback). Otherwise run the commands from the folder containing the executable.
+
+**Windows PowerShell**
+
+```powershell
+$bin = Join-Path $HOME ".local\bin"
+New-Item -ItemType Directory -Force -Path $bin | Out-Null
+Copy-Item .\tkt.exe $bin
+$env:Path = "$bin;$env:Path"
+```
+
+**Linux or Apple Silicon Mac**
+
+```sh
+mkdir -p "$HOME/.local/bin"
+install -m 755 ./tkt "$HOME/.local/bin/tkt"
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Add that folder to your user Path or persist the export in your shell profile. Check `tkt --version` for 0.7.0. For project decisions, install [feat 0.10.0](https://monolith.taileb70f7.ts.net:8820/grungebytes/feat/releases/tag/v0.10.0) next using [Depot Studio setup](https://monolith.taileb70f7.ts.net:8792/studio/feature-decisions.html#install). In a trusted Git checkout, run `feat-cli doctor -o json` and `tkt feature-provider -o json`. Both paths must resolve to the same installed executable and both SHA-256 values must match. Stop on a mismatch.
+
+### Updates and rollback
+
+Keep the previous verified packages. Check the active path, close processes using tkt and repeat the checksum and copy steps for the same destination. For package-managed installs, use the original package manager. Update tkt before feat, then check versions and the provider again. To roll back, reinstall the previous compatible packages and repeat those checks. Update [Codex plugins](#codex-plugin) separately.
+
+### Alternative distribution channels
+
+The public packages below have their own release schedule. For the reviewed GrungeBytes build use Forgejo above.
+
+#### Pre-built binaries on GitHub
 
 ```bash
 # macOS / Linux
@@ -71,11 +107,11 @@ cargo binstall tkt
 
 ### From source
 
-Requires Rust 1.85.0 or newer.
+Requires Rust 1.85.0 or newer and an SSH key registered with Forgejo. This builds the current default branch.
 
 ```bash
-git clone https://github.com/smileynet/tkt.git
-cargo install --path tkt
+git clone ssh://git@monolith.taileb70f7.ts.net:2222/grungebytes/tkt.git
+cargo install --locked --path tkt
 ```
 
 ### Verify
@@ -135,17 +171,20 @@ legacy steering files or install the Rust CLI.
 
 ### Codex plugin
 
-Install the workflow skills from the Codex marketplace:
+Verify and extract `tkt-0.7.0-codex.tar.gz` from the same Forgejo release into its own versioned folder. Replace `TKT_FOLDER` with the absolute path containing `.agents/plugins/marketplace.json`. Keep that folder and install the CLI separately.
 
 ```sh
-codex plugin marketplace add smileynet/tkt
+codex plugin marketplace add "TKT_FOLDER"
 codex plugin add tkt@tkt
+codex plugin list -m tkt --json
 ```
 
-The plugin supplies four workflow skills; install the `tkt` CLI separately using
-one of the methods above.
+Check that tkt is enabled at version 0.7.0. Start a new session and look for `tkt-work`.
 
-For local development, replace `smileynet/tkt` with the checkout's absolute path.
+To replace a dedicated local marketplace, verify the new archive first and keep the previous folder. Check the source with the list command above. Only for a marketplace you created solely for this plugin, run `codex plugin remove tkt@tkt`, then `codex plugin marketplace remove tkt`. Repeat setup with the new folder or the previous one for rollback.
+
+For local development, use the checkout’s absolute path instead.
+
 After edits, run `node tools/deploy.mjs` once to refresh the cached plugin and harness roots,
 then start a new chat. The skill installer skips Codex scan roots when this plugin
 is enabled, removing only copies it previously installed. `--allow-dual` overrides
@@ -176,6 +215,8 @@ unverified. A GitHub release does not register, install or refresh Kimi plugins.
 
 ### Claude Code and Antigravity
 
+For GrungeBytes, verify the corresponding `-claude.tar.gz` or `-agy.tar.gz` release archive and follow its bundled README. The example below uses the public GitHub marketplace.
+
 ```sh
 claude plugin marketplace add smileynet/tkt
 claude plugin install tkt@tkt
@@ -190,7 +231,7 @@ For a source checkout, `node tools/deploy.mjs` deploys the skills once per suppo
 harness and builds the Antigravity plugin when configured. Node 22+ is a maintainer
 prerequisite, separate from the installed tkt binary's Git requirement.
 
-GitHub marketplace and source-clone examples follow the development default branch.
+The GitHub marketplace example follows its development default branch.
 Stable plugins use the release-only `stable` ref after verified publication; version
 fields do not pin a default-branch install. Prebuilt/registry commands install published
 versions, not staged candidates. See [release maintenance](docs/releasing.md) for
