@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.15.0";
+const DEPLOY_VERSION = "1.16.0";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -1373,12 +1373,11 @@ function qwenDeploy(pack, args) {
     const manifestBytes = Buffer.from(JSON.stringify(qwenExtensionManifest(pack, { contextFileName: "QWEN.md" }), null, 2) + "\n");
     const qwenMdBytes = Buffer.from(qwenBridgeMarkdown(pack));
     const extra = [[manifestPath, manifestBytes], [qwenMdPath, qwenMdBytes]];
-    if (pack.manifest.hooks && Array.isArray(pack.deploy.claudeFiles)) {
-      for (const rel of pack.deploy.claudeFiles) {
-        const src = resolve(pack.dir, rel);
-        if (!real(src).startsWith(real(pack.dir) + sep) || !isFile(src)) throw new PackError(`qwen hooks file missing: ${rel}`);
-        extra.push([join(out, rel), readFileSync(src)]);
-      }
+    const hookFiles = pack.manifest.hooks ? pack.deploy.claudeFiles ?? [] : [];
+    for (const rel of [...hookFiles, ...(pack.deploy.qwenRules ?? [])]) {
+      const src = resolve(pack.dir, rel);
+      if (!real(src).startsWith(real(pack.dir) + sep) || !isFile(src)) throw new PackError(`qwen extension file missing: ${rel}`);
+      extra.push([join(out, rel), readFileSync(src)]);
     }
     if (!args.dryRun) {
       if (!projectionMatches(resources, project, [out], extra, pack)) {

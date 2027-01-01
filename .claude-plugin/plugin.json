@@ -39,6 +39,9 @@
       "agyRules": [
         ".claude-plugin/agy-rules/tickets.md"
       ],
+      "qwenRules": [
+        "rules/tickets.md"
+      ],
       "forbidRefs": [
         "frontier-work",
         "read-handoff",
