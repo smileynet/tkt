@@ -11,11 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Releases include a Qwen Code extension archive, `tkt-<version>-qwen.tar.gz`, with the same skills, hooks and ticket rule as the GitHub install.
 
 ### Changed
+- Versions 0.6.1 and 0.7.0 were not published on GitHub or crates.io, so this release also brings their changes, listed below.
+- Upgrade everyone on a project together if you use `batch --input`. If someone on 0.6.0 edits the criteria of a ticket made that way, 0.7.1 refuses to close it until the ticket file is corrected by hand.
 - Kiro and OpenCode are no longer actively tested. Setup for them is still included.
 
 ### Fixed
-- `--blocked-by 1` is stored as the real ticket ID, such as `01`, so the ticket becomes ready when that one closes.
-- The README install steps work for everyone, without access to a private network.
+- `--blocked-by 1` is stored as the real ticket ID, such as `01`, so the ticket becomes ready when that one closes. Links saved the old way are not repaired: run `tkt edit ID --blocked-by 1` once on each stuck ticket.
 - On Windows, the Qwen Code extension's ticket summary and its guard against closing tickets by hand now work from cmd and PowerShell, not only Git Bash.
 - The Qwen Code extension no longer loads tkt's contributor guide into every session. It loads a short note on skill names instead.
 
@@ -302,8 +303,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local-only telemetry: opt-in JSONL recording, never leaves your machine
 - Debug mode: `TKT_DEBUG=1|json` for real-time diagnostics to stderr
 
-[Unreleased]: https://github.com/smileynet/tkt/compare/v0.6.1...HEAD
-[0.6.1]: https://github.com/smileynet/tkt/compare/v0.6.0...v0.6.1
+[Unreleased]: https://github.com/smileynet/tkt/compare/v0.6.0...HEAD
 [0.6.0]: https://github.com/smileynet/tkt/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/smileynet/tkt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/smileynet/tkt/compare/v0.2.1...v0.3.0

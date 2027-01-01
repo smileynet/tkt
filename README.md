@@ -98,8 +98,6 @@ the version is already installed. To go back, install the earlier version, for e
 `cargo install tkt --version 0.6.0` or the installer from that version's release page.
 Plugins update [separately](#codex-plugin).
 
-GrungeBytes contributors: use the internal Forgejo release and Depot Studio's setup guide.
-
 ### Upgrading from v0.4.0
 
 Install the new version by any method above. Existing tickets and valid settings are
