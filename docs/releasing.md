@@ -11,6 +11,11 @@ For a Kimi archive, pass `--kimi /path/to/plugin-builder/scripts/validate_plugin
 to `verify` or `verify-native`. This checks package structure using the trusted
 plugin-builder validator. Verify live installation, skill loading and updates separately.
 
+For the Qwen Code archive, pass `--qwen` to select the Qwen Code binary. On Windows, npm
+installs `qwen` as a `.cmd` shim that Node cannot start directly, so pass the path to its
+`cli.js`. The check installs the archive in a disposable Qwen home and compares the
+installed files and skill names. It needs no account.
+
 ## Local preparation and verification
 
 Maintainers need Node 22+, Git, the Rust toolchain and mise. Run
@@ -27,8 +32,9 @@ These are alternative entry points. Default preparation is read-only. Only an ap
 version/scope permits `--execute`, which makes a separate local draft branch/worktree,
 notes and sealed plugin bundles. Cargo.toml owns the version; preparation derives the
 root Cargo.lock and all plugin manifests from it, including
-`.kimi-plugin/kimi.plugin.json`. The sealed host archives include Codex, Claude,
-Antigravity and a self-contained Kimi package. Preparation creates no tag or
+`.kimi-plugin/kimi.plugin.json` and `qwen-extension.json`. The five sealed host archives
+are Codex, Claude, Antigravity, a self-contained Kimi package and a Qwen Code extension
+(`tkt-<version>-qwen.tar.gz`). Preparation creates no tag or
 publication. Old patch/minor/major shell modes and automatic mise bump aliases are
 removed.
 

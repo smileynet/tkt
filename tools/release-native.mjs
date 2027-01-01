@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Validate and locally load sealed plugin bundles in disposable native harness homes.
 // Usage: node scripts/release-native.mjs --artifacts DIR --out NEW_DIR [--execute]
-//        [--codex BINARY] [--claude BINARY] [--agy BINARY] [--kimi PATH_TO_VALIDATE_PLUGIN_PY]
+//        [--codex BINARY] [--claude BINARY] [--agy BINARY] [--qwen BINARY_OR_CLI_JS]
+//        [--kimi PATH_TO_VALIDATE_PLUGIN_PY]
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { promisify } from "node:util";
 import { createInterface } from "node:readline";
 import { tmpdir, arch, release } from "node:os";
@@ -87,6 +89,40 @@ export async function validateKimiPackage(validator, pack, run) {
   return { nativeVersion: "validate_plugin.py@" + validatorSha256, validatorSha256, scope: "package-only" };
 }
 
+// Qwen has no catalog command, so one headless session runs against a loopback stub: its init
+// event lists the slash commands and its request shows which skills the model is offered.
+export async function validateQwenPackage({ pack, name, expected, files, env, run }) {
+  env.QWEN_HOME = join(env.HOME, ".qwen");
+  mkdirSync(env.QWEN_HOME, { recursive: true });
+  writeFileSync(join(env.QWEN_HOME, "settings.json"), encode({ $version: 4, security: { auth: { selectedType: "openai" } }, general: { enableAutoUpdate: false }, privacy: { usageStatisticsEnabled: false } }));
+  await run(["extensions", "install", pack, "--consent"]);
+  const installed = join(env.QWEN_HOME, "extensions", name);
+  for (const [file, record] of Object.entries(files)) if (!existsSync(join(installed, file)) || hash(readFileSync(join(installed, file))) !== record.sha256) throw new ReleaseError(`Qwen installed bytes differ: ${file}`);
+  const requests = [];
+  const stub = createServer((request, response) => {
+    let body = "";
+    request.on("data", (data) => { body += data; }).on("end", () => {
+      requests.push(body);
+      const chunk = (delta, finish_reason) => `data: ${JSON.stringify({ id: "stub", created: 1, model: "stub", object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+      response.writeHead(200, { "content-type": "text/event-stream" });
+      response.end(chunk({ role: "assistant", content: "ok" }, null) + chunk({}, "stop") + "data: [DONE]\n\n");
+    });
+  });
+  await new Promise((resolve, reject) => { stub.on("error", reject); stub.listen(0, "127.0.0.1", resolve); });
+  let events;
+  try {
+    Object.assign(env, { OPENAI_API_KEY: "release-probe-dummy-not-a-real-key", OPENAI_MODEL: "stub", OPENAI_BASE_URL: `http://127.0.0.1:${stub.address().port}/v1` });
+    events = (await run(["hello", "-o", "stream-json"])).split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line));
+  } finally { stub.closeAllConnections(); stub.close(); }
+  const prefix = `${name}:`;
+  const commands = (events.find((event) => event.subtype === "init")?.slash_commands ?? []).filter((command) => command.startsWith(prefix));
+  const offered = [...new Set(requests.flatMap((body) => [...body.matchAll(/<name>(?:\\n|\s)*([^\s<\\]+)(?:\\n|\s)*<\/name>/g)].map((match) => match[1])).filter((skill) => skill.startsWith(prefix)))];
+  const policy = Object.fromEntries(expected.map((skill) => [skill, parse(readFileSync(join(pack, "skills", skill, "SKILL.md"), "utf8").split(/^---\s*$/m)[1])]));
+  requireExactNames(commands, expected.filter((skill) => policy[skill]["user-invocable"] !== false).map((skill) => prefix + skill));
+  requireExactNames(offered, expected.filter((skill) => !policy[skill]["disable-model-invocation"]).map((skill) => prefix + skill));
+  return { commands, offeredToModel: offered, invocationPoliciesMatched: true, installedFilesMatched: Object.keys(files).length, model: "loopback stub" };
+}
+
 export function nativeBinary(host, binaries) {
   if (host === "agy") {
     const reason = antigravityBlock();
@@ -96,10 +132,10 @@ export function nativeBinary(host, binaries) {
   return binaries[host];
 }
 
-export async function verifyNative({ artifacts, out, execute = false, codex = "codex", claude = "claude", agy = "agy", kimi, progress = () => {} }) {
+export async function verifyNative({ artifacts, out, execute = false, codex = "codex", claude = "claude", agy = "agy", qwen = "qwen", kimi, progress = () => {} }) {
   artifacts = realpathSync.native(resolve(artifacts)); out = canonical(resolve(out));
   const metadata = verifyArtifacts(artifacts);
-  const result = { schema: 1, status: "not-run", mode: execute ? "native-evidence" : "dry-run", publishable: false, candidateSha: metadata.candidateSha, product: metadata.name, version: metadata.version, platform: { os: process.platform, release: release(), arch: arch() }, isolation: { homes: "disposable", credentials: "environment allowlist; no user configuration", network: process.platform === "darwin" ? "loopback-only sandbox" : "not-enforced" }, plan: metadata.assets.map((asset) => ({ host: asset.host, asset: asset.name, sha256: asset.sha256, binary: { codex, claude, agy, kimi: kimi ?? null }[asset.host] })), rows: [], pending: ["product", "scope", "compatibility", "upgrade", "remaining-platforms"] };
+  const result = { schema: 1, status: "not-run", mode: execute ? "native-evidence" : "dry-run", publishable: false, candidateSha: metadata.candidateSha, product: metadata.name, version: metadata.version, platform: { os: process.platform, release: release(), arch: arch() }, isolation: { homes: "disposable", credentials: "environment allowlist; no user configuration", network: process.platform === "darwin" ? "loopback-only sandbox" : "not-enforced" }, plan: metadata.assets.map((asset) => ({ host: asset.host, asset: asset.name, sha256: asset.sha256, binary: { codex, claude, agy, qwen, kimi: kimi ?? null }[asset.host] })), rows: [], pending: ["product", "scope", "compatibility", "upgrade", "remaining-platforms"] };
   if (!execute) return result;
   if (existsSync(out) || out === artifacts || out.startsWith(artifacts + sep)) throw new ReleaseError("native evidence needs a new directory outside sealed artifacts");
   result.started = new Date().toISOString();
@@ -130,8 +166,10 @@ export async function verifyNative({ artifacts, out, execute = false, codex = "c
         row.status = "pass";
         continue;
       }
-      const binary = nativeBinary(asset.host, {codex, claude, agy});
-      row.nativeVersion = (await run(binary, ["--version"])).trim();
+      const binary = nativeBinary(asset.host, {codex, claude, agy, qwen});
+      // npm installs Qwen on Windows as a .cmd shim, which execFile cannot start; accept its cli.js.
+      const launch = (args) => /\.[cm]?js$/.test(binary) ? run(process.execPath, [binary, ...args]) : run(binary, args);
+      row.nativeVersion = (await launch(["--version"])).trim();
       if (asset.host === "codex") {
         mkdirSync(env.CODEX_HOME);
         const market = JSON.parse(readFileSync(join(pack, ".agents/plugins/marketplace.json"))).name;
@@ -152,6 +190,8 @@ export async function verifyNative({ artifacts, out, execute = false, codex = "c
         row.seededProbe = probe;
         const details = await run(claude, ["--plugin-dir", pack, "plugin", "details", metadata.name]);
         if (Number(/Skills \((\d+)\)/.exec(details)?.[1]) !== expected.length) throw new ReleaseError("Claude inline discovery count differs from artifact");
+      } else if (asset.host === "qwen") {
+        row.catalog = await validateQwenPackage({ pack, name: metadata.name, expected, files: asset.files, env, run: launch });
       } else {
         const validation = JSON.parse(await run(agy, ["plugin", "validate", pack, "--strict", "--json"]));
         if (validation.components?.skills !== expected.length || validation.findings?.length) throw new ReleaseError("agy native validation failed or omitted skills");
@@ -193,7 +233,7 @@ if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realp
     while (args.length) {
       const key = args.shift();
       if (key === "--execute") options.execute = true;
-      else if (["--artifacts", "--out", "--codex", "--claude", "--agy", "--kimi"].includes(key) && args.length) options[key.slice(2)] = args.shift();
+      else if (["--artifacts", "--out", "--codex", "--claude", "--agy", "--qwen", "--kimi"].includes(key) && args.length) options[key.slice(2)] = args.shift();
       else throw new ReleaseError(`unknown/incomplete option: ${key}`);
     }
     if (!options.artifacts || !options.out) throw new ReleaseError("usage: --artifacts DIR --out NEW_DIR [--execute] [--HOST BINARY]");

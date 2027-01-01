@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Releases include a Qwen Code extension archive, `tkt-<version>-qwen.tar.gz`.
+
 ### Fixed
 - The Qwen Code extension no longer loads tkt's contributor guide into every session. It loads a short note on skill names instead.
 

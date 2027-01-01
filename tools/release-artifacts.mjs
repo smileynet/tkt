@@ -15,7 +15,9 @@ export { ArtifactError };
 import { loadPack, lint, agyResources, rewriteMarkdownResources, PackError } from "./deploy.mjs";
 import { checkPack } from "./check-skill-syntax.mjs";
 
-const hosts = ["codex", "claude", "agy", "kimi"];
+const hosts = ["codex", "claude", "agy", "kimi", "qwen"];
+// Hosts whose package is generated with flat skills and a single root manifest.
+const flatManifests = { agy: "plugin.json", kimi: "kimi.plugin.json", qwen: "qwen-extension.json" };
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 function read(path, encoding) {
   try { return readFileSync(path, encoding); }
@@ -100,17 +102,18 @@ function inventory(dir) {
 
 function validatePack(dir, host, identity) {
   if (read(join(dir, "README.md"), "utf8").trim().split(/\s+/).length < 40) throw new ArtifactError(`missing or incomplete ${host} plugin README`);
-  const manifestPath = host === "agy" ? "plugin.json" : host === "kimi" ? "kimi.plugin.json" : `.${host === "codex" ? "codex" : "claude"}-plugin/plugin.json`;
+  const manifestPath = flatManifests[host] ?? `.${host === "codex" ? "codex" : "claude"}-plugin/plugin.json`;
   const manifest = json(join(dir, manifestPath));
   if (manifest.name !== identity.name || manifest.version !== identity.version) throw new ArtifactError(`wrong ${host} bundle identity/version`);
   const syntax = checkPack(dir);
   if (syntax.status !== "pass" || syntax.metrics.skills !== identity.skills) throw new ArtifactError(`extracted ${host} skill validation failed: ${syntax.errors.join("; ")}`);
-  if (host === "agy" || host === "kimi") {
+  if (flatManifests[host]) {
     const skills = readdirSync(join(dir, "skills"))
       .filter((name) => existsSync(join(dir, "skills", name, "SKILL.md")))
       .map((name) => ({ name, src: join(dir, "skills", name) }));
     agyResources({ dir, skills, deploy: {} });
     if (host === "kimi" && (manifest.hooks !== undefined || manifest.mcp !== undefined || existsSync(join(dir, "setup.sh")))) throw new ArtifactError("Kimi bundle must remain skill-only without hooks or an installer");
+    if (host === "qwen") for (const file of [manifest.contextFileName, manifest.hooks]) if (file && !existsSync(join(dir, file))) throw new ArtifactError(`Qwen bundle is missing a declared file: ${file}`);
   } else {
     const pack = loadPack(dir);
     const errors = lint(pack);
@@ -171,10 +174,10 @@ export function buildArtifacts({ repo, ref, out, compatibility = { status: "not-
         const script = ["scripts/build-kimi-plugin.mjs", "tools/build-kimi-plugin.mjs"].find((path) => existsSync(join(source, path)));
         if (!script) throw new ArtifactError("source has no Kimi package builder");
         execFileSync(process.execPath, [join(source, script), "--pack", source, "--out", tree], { encoding: "utf8" });
-      } else if (host === "agy") {
+      } else if (host === "agy" || host === "qwen") {
         const script = ["scripts/deploy.mjs", "tools/deploy.mjs"].find((path) => existsSync(join(source, path)));
         if (!script) throw new ArtifactError("source has no canonical deploy engine");
-        execFileSync(process.execPath, [join(source, script), "agy", "build", "--out", tree], { encoding: "utf8" });
+        execFileSync(process.execPath, [join(source, script), host, "build", "--out", tree], { encoding: "utf8" });
       } else {
         const files = new Set(resources.map((path) => relative(source, path).split(sep).join("/")));
         if (host === "claude") for (const path of privateFiles) files.add(path);
@@ -199,16 +202,15 @@ export function buildArtifacts({ repo, ref, out, compatibility = { status: "not-
           writeFileSync(join(tree, ".claude-plugin/plugin.json"), encoded(manifest));
         }
       }
-      const stampManifests = host === "agy" ? ["plugin.json"]
-        : host === "kimi" ? ["kimi.plugin.json"]
+      const stampManifests = flatManifests[host] ? [flatManifests[host]]
         : [".claude-plugin/plugin.json", ...(existsSync(join(tree, ".codex-plugin/plugin.json")) ? [".codex-plugin/plugin.json"] : [])];
       for (const rel of stampManifests) {
         const manifest = json(join(tree, rel));
         manifest.version = identity.version;
         writeFileSync(join(tree, rel), encoded(manifest));
       }
-      let install = "agy plugin install /absolute/path/to/extracted-plugin";
-      if (host !== "agy" && host !== "kimi") {
+      let install = `${host} ${host === "qwen" ? "extensions" : "plugin"} install /absolute/path/to/extracted-plugin`;
+      if (!flatManifests[host]) {
         const catalog = host === "codex" && existsSync(join(tree, ".agents/plugins/marketplace.json")) ? ".agents/plugins/marketplace.json" : ".claude-plugin/marketplace.json";
         const market = json(join(tree, catalog)).name;
         if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(market)) throw new ArtifactError(`invalid ${host} marketplace name`);
