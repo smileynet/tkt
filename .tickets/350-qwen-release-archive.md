@@ -1,7 +1,7 @@
 ---
 id: "350"
 title: "Releases also build and check a Qwen Code archive"
-status: open
+status: in_progress
 blocked_by: []
 priority: medium
 validation_criteria:
@@ -11,5 +11,6 @@ validation_criteria:
   - "Release docs list the Qwen archive and its check option"
   - "The repository checks pass"
 tags: ["stream:tooling", "kind:enhancement"]
+assignee: "claude"
 ---
 grey-matter ticket 327 added a qwen host to the shared release tools, so tkt's vendored copies are out of date. Sync them, and update release docs and any check that assumes four plugin archives. Each release gains one asset. Publication stays out of scope.
