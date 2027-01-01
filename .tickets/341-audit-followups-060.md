@@ -51,3 +51,10 @@ By: claude
 
 <!-- tkt-note:v1 80968-1798289165083354900 -->
 Seen while publishing 0.6.0: right after a dispatch, GitHub returned the new run before its title was filled in, so dispatch-publication.mjs failed with 'observed run differs from saved dispatch identity' although it was the right run. Observing again passed. Treat a queued run with missing details as not ready yet, and say in docs/releasing.md to observe, never redispatch, on that message.
+
+## Note — 2027-01-01
+
+By: claude
+
+<!-- tkt-note:v1 37724-1798828482488036800 -->
+Items 4, 5 and 9 and the two publisher notes are done in #353 and #355 for 0.7.1. The rest waits.
