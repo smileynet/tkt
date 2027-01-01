@@ -88,3 +88,14 @@ fn qwen_extension_version_matches_crate() {
         env!("CARGO_PKG_VERSION")
     );
 }
+
+/// Without a `contextFileName`, Qwen loads the root AGENTS.md (contributor
+/// guidance) into every user's sessions.
+#[test]
+fn qwen_extension_names_its_own_context_file() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(root.join("qwen-extension.json")).unwrap();
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(json["contextFileName"].as_str(), Some("QWEN.md"));
+    assert!(root.join("QWEN.md").is_file());
+}
