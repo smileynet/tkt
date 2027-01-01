@@ -190,6 +190,15 @@ setup script. For a new version, rebuild and register the same directory, then c
 skills unchanged in testing. Verify the skill in a fresh chat. Delivery timing remains
 unverified. A GitHub release does not register, install or refresh Kimi plugins.
 
+### Qwen Code
+
+```sh
+qwen extensions install smileynet/tkt:tkt
+```
+
+Use Qwen Code 0.29.10 or later. On 0.28.4 the skills load, but the ticket summary and the guard
+against closing tickets by hand do not run.
+
 ### Claude Code and Antigravity
 
 Install from the GitHub marketplace:
