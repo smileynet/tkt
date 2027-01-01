@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2027-01-01
+
 ### Added
 - Releases include a Qwen Code extension archive, `tkt-<version>-qwen.tar.gz`, with the same skills, hooks and ticket rule as the GitHub install.
 
@@ -303,7 +305,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local-only telemetry: opt-in JSONL recording, never leaves your machine
 - Debug mode: `TKT_DEBUG=1|json` for real-time diagnostics to stderr
 
-[Unreleased]: https://github.com/smileynet/tkt/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/smileynet/tkt/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/smileynet/tkt/compare/v0.6.0...v0.7.1
 [0.6.0]: https://github.com/smileynet/tkt/compare/v0.4.0...v0.6.0
 [0.4.0]: https://github.com/smileynet/tkt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/smileynet/tkt/compare/v0.2.1...v0.3.0
