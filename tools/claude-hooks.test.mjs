@@ -298,3 +298,13 @@ test("Antigravity SessionStart hook reads workspacePaths and emits injectSteps",
   assert.equal(ambiguous.stdout,"");
   assert.match(ambiguous.stderr,/multiple ticket roots/);
 }));
+
+test("the checked-in Qwen manifest matches the one built for releases", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tkt-qwen-manifest-")), out = join(dir, "out"), root = fileURLToPath(new URL("..", import.meta.url));
+  try {
+    const built = spawnSync(process.execPath, [join(root, "tools/deploy.mjs"), "qwen", "build", "--pack", root, "--out", out], { encoding: "utf8" });
+    assert.equal(built.status, 0, built.stdout + built.stderr);
+    const read = (path) => JSON.parse(readFileSync(join(path, "qwen-extension.json"), "utf8"));
+    assert.deepEqual(read(root), read(out));
+  } finally { removeTree(dir); }
+});

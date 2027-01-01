@@ -113,7 +113,11 @@ function validatePack(dir, host, identity) {
       .map((name) => ({ name, src: join(dir, "skills", name) }));
     agyResources({ dir, skills, deploy: {} });
     if (host === "kimi" && (manifest.hooks !== undefined || manifest.mcp !== undefined || existsSync(join(dir, "setup.sh")))) throw new ArtifactError("Kimi bundle must remain skill-only without hooks or an installer");
-    if (host === "qwen") for (const file of [manifest.contextFileName, manifest.hooks]) if (file && !existsSync(join(dir, file))) throw new ArtifactError(`Qwen bundle is missing a declared file: ${file}`);
+    if (host === "qwen") {
+      if (typeof manifest.hooks === "string") throw new ArtifactError("Qwen hooks must be declared inline, so they start without a shell");
+      const scripts = [...JSON.stringify(manifest.hooks ?? {}).matchAll(/\$\{extensionPath\}\/([^"]+)/g)].map((match) => match[1]);
+      for (const file of [manifest.contextFileName, ...scripts]) if (file && !existsSync(join(dir, file))) throw new ArtifactError(`Qwen bundle is missing a declared file: ${file}`);
+    }
   } else {
     const pack = loadPack(dir);
     const errors = lint(pack);

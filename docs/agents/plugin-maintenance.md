@@ -81,7 +81,7 @@ Root `plugin.json` was removed after auditing every reader in the repository and
 - **Claude Code & ZCode:** read `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 - **Codex:** reads `.codex-plugin/plugin.json` and `.agents/plugins/marketplace.json`.
 - **Kimi Work:** reads `.kimi-plugin/kimi.plugin.json` (packaged by `tools/build-kimi-plugin.mjs`).
-- **Qwen Code:** reads `qwen-extension.json`. Keep its `contextFileName` set to `QWEN.md`: when it is missing or empty, Qwen loads the root `AGENTS.md` (this contributor guide) into every user's sessions.
+- **Qwen Code:** reads `qwen-extension.json`. Keep its `contextFileName` set to `QWEN.md`: when it is missing or empty, Qwen loads the root `AGENTS.md` (this contributor guide) into every user's sessions. It repeats the hooks from `.claude-plugin/claude-hooks.json` as `command` plus `args`, because Qwen's shell form fails on Windows outside Git Bash; change both together (a test compares them).
 - **Antigravity (`agy`) & DSH:** `tools/deploy.mjs` generates `dist/agy-plugin/plugin.json` and `dist/dsh-plugin/package.json` from `.claude-plugin/plugin.json`; neither reads a root `plugin.json`.
 - **Release & version authority:** `Cargo.toml` is the single version authority. `tests/plugin_manifests.rs` and `tools/release-tools.test.mjs` (`inspectVersions`) fail if any retained manifest drifts from `Cargo.toml` or if a competing root `plugin.json` returns, and `tools/release-artifacts.mjs` stamps every packaged host bundle manifest from the release authority version.
 

@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.16.0";
+const DEPLOY_VERSION = "1.17.0";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -1335,6 +1335,17 @@ function dshDeploy(pack, args) {
 // Qwen Code: native qwen-extension.json. Packs with flat skills/ and a root qwen-extension.json
 // (like tkt) link directly from the checkout; bucketed packs (like grey-matter) stage a flat
 // extension under dist/qwen-extension/ because Qwen v0.28.4 hardcodes depth-1 <extRoot>/skills/.
+// Qwen's Windows shells other than Git Bash pass a quoted hook command to node with the quotes
+// intact, so its hooks are declared inline as command + args, which Qwen starts without a shell.
+function qwenHooks(pack) {
+  const { hooks } = JSON.parse(readFileSync(resolve(pack.dir, pack.manifest.hooks), "utf8"));
+  return JSON.parse(JSON.stringify(hooks), (key, value) => {
+    if (value?.type !== "command") return value;
+    const script = /^node "\$\{CLAUDE_PLUGIN_ROOT\}(\/[^"]+)"$/.exec(value.command)?.[1];
+    if (!script) throw new PackError(`qwen hook command must be node "\${CLAUDE_PLUGIN_ROOT}/<script>": ${value.command}`);
+    return { ...value, command: "node", args: ["${extensionPath}" + script] };
+  });
+}
 export function qwenExtensionManifest(pack, { contextFileName } = {}) {
   const m = pack.manifest;
   return {
@@ -1343,7 +1354,7 @@ export function qwenExtensionManifest(pack, { contextFileName } = {}) {
     version: m.version,
     description: m.description,
     ...(contextFileName ? { contextFileName } : {}),
-    ...(m.hooks ? { hooks: m.hooks } : {}),
+    ...(m.hooks ? { hooks: qwenHooks(pack) } : {}),
   };
 }
 

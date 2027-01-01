@@ -3,7 +3,7 @@
 // Usage: node scripts/release-native.mjs --artifacts DIR --out NEW_DIR [--execute]
 //        [--codex BINARY] [--claude BINARY] [--agy BINARY] [--qwen BINARY_OR_CLI_JS]
 //        [--kimi PATH_TO_VALIDATE_PLUGIN_PY]
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFile, spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -111,16 +111,23 @@ export async function validateQwenPackage({ pack, name, expected, files, env, ru
   await new Promise((resolve, reject) => { stub.on("error", reject); stub.listen(0, "127.0.0.1", resolve); });
   let events;
   try {
-    Object.assign(env, { OPENAI_API_KEY: "release-probe-dummy-not-a-real-key", OPENAI_MODEL: "stub", OPENAI_BASE_URL: `http://127.0.0.1:${stub.address().port}/v1` });
+    Object.assign(env, { OPENAI_API_KEY: "release-probe-dummy-not-a-real-key", OPENAI_MODEL: "stub", QWEN_DEBUG_LOG_FILE: "1", OPENAI_BASE_URL: `http://127.0.0.1:${stub.address().port}/v1` });
     events = (await run(["hello", "-o", "stream-json"])).split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line));
   } finally { stub.closeAllConnections(); stub.close(); }
+  // Qwen reports a failed hook only in its debug log; the session itself succeeds.
+  const sessionStart = Boolean(JSON.parse(readFileSync(join(pack, "qwen-extension.json"), "utf8")).hooks?.SessionStart);
+  if (sessionStart) {
+    const debug = join(env.QWEN_HOME, "debug"), log = existsSync(debug) ? readdirSync(debug).filter((file) => file.endsWith(".txt")).map((file) => readFileSync(join(debug, file), "utf8")).join("\n") : "";
+    const outcomes = [...log.matchAll(/ended for event SessionStart: (\w+)/g)].map((match) => match[1]);
+    if (!outcomes.length || outcomes.some((outcome) => outcome !== "success")) throw new ReleaseError(`Qwen session-start hook did not succeed: ${outcomes.join(", ") || "never ran"}`);
+  }
   const prefix = `${name}:`;
   const commands = (events.find((event) => event.subtype === "init")?.slash_commands ?? []).filter((command) => command.startsWith(prefix));
   const offered = [...new Set(requests.flatMap((body) => [...body.matchAll(/<name>(?:\\n|\s)*([^\s<\\]+)(?:\\n|\s)*<\/name>/g)].map((match) => match[1])).filter((skill) => skill.startsWith(prefix)))];
   const policy = Object.fromEntries(expected.map((skill) => [skill, parse(readFileSync(join(pack, "skills", skill, "SKILL.md"), "utf8").split(/^---\s*$/m)[1])]));
   requireExactNames(commands, expected.filter((skill) => policy[skill]["user-invocable"] !== false).map((skill) => prefix + skill));
   requireExactNames(offered, expected.filter((skill) => !policy[skill]["disable-model-invocation"]).map((skill) => prefix + skill));
-  return { commands, offeredToModel: offered, invocationPoliciesMatched: true, installedFilesMatched: Object.keys(files).length, model: "loopback stub" };
+  return { commands, offeredToModel: offered, invocationPoliciesMatched: true, installedFilesMatched: Object.keys(files).length, sessionStartHook: sessionStart ? "success" : "none declared", model: "loopback stub" };
 }
 
 export function nativeBinary(host, binaries) {

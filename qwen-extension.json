@@ -4,5 +4,35 @@
   "version": "0.7.0",
   "description": "Git-native ticket tracker and workflow skills (tkt-core, tkt-orient, tkt-work, tkt-reconcile): track tasks as markdown files in .tickets/ and work the dependency-graph frontier. Requires the tkt CLI on PATH. Supports optional project feature gates.",
   "contextFileName": "QWEN.md",
-  "hooks": "./.claude-plugin/claude-hooks.json"
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 15,
+            "args": [
+              "${extensionPath}/.claude-plugin/hooks/session-start.mjs"
+            ]
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^Edit$|^Write$|^edit$|^write_file$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 10,
+            "args": [
+              "${extensionPath}/.claude-plugin/hooks/pre-tool-use.mjs"
+            ]
+          }
+        ]
+      }
+    ]
+  }
 }

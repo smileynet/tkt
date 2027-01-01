@@ -11,11 +11,11 @@
   "sourceTree": "per-file SHA-256 values identify the canonical source bytes",
   "files": {
     "tools/release.mjs": "3bd63f49f7c575c3d0d16e9f3f42ff69752b9d8c53f351daa68142bf6e14d84c",
-    "tools/release-artifacts.mjs": "f6aec606840bc0635d3aef9a620e091d56d3604ab630a4a80c99efac14c2fea0",
+    "tools/release-artifacts.mjs": "1b99a03c0d4645813d0f1992ddd14c51c8ce9add573a55722718b431926223e1",
     "tools/release-version.mjs": "13004bc4356f42b4204753696a97d930ac47c4a2801ffd94858936f9e42f84fb",
     "tools/release-git.mjs": "ee25375dc7b4bbb9e80d520ae069d667a4898124587072783f773e1d6b6c311c",
     "tools/release-product.mjs": "44b0530dec3f7184c4a0362efeb40ad47ce0c8ec1133a80e9ede054535d6672e",
-    "tools/release-native.mjs": "b7712f90d6fb56bb0e89c195733cd5567961e8413abfb469bc43da4ad7d56ee7",
+    "tools/release-native.mjs": "664eb05e17eaba7fdb9d127c519feb5412fbe3fcfd59dc5cbed955ca32286d1f",
     "tools/release-verify.mjs": "e9558bd1570799d77cc2ea37a19cf44cd022ecd6995325d60ed347627ebc67c9",
     "tools/release-publish.mjs": "1ece360b681e2556ca7f0eab90b81bdf1e76d950e3210099278019dd0d05df79",
     "tools/release-github.mjs": "079dabec4b902c01c02986653a55672435a55edf8039d6072af572050e71d825",
