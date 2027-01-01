@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Releases include a Qwen Code extension archive, `tkt-<version>-qwen.tar.gz`, with the same skills, hooks and ticket rule as the GitHub install.
 
+### Changed
+- Kiro is no longer actively tested. Its setup is still included.
+
 ### Fixed
 - `--blocked-by 1` is stored as the real ticket ID, such as `01`, so the ticket becomes ready when that one closes.
 - The README install steps work for everyone, without access to a private network.
