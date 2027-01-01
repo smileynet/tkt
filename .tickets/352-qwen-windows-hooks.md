@@ -1,7 +1,7 @@
 ---
 id: "352"
 title: "tkt hooks do nothing when Qwen Code is started from cmd or PowerShell on Windows"
-status: open
+status: in_progress
 blocked_by: []
 priority: high
 validation_criteria:
@@ -9,6 +9,7 @@ validation_criteria:
   - "The session-start hook runs in that session"
   - "The same hooks still work in Claude Code, ZCode and Qwen under Git Bash, including install paths with spaces"
 tags: ["stream:tooling", "kind:bug"]
+assignee: "claude"
 ---
 Observed with Qwen Code 0.32.0 on Windows, tkt archive at 258f5fe, a scripted loopback model and a disposable Qwen home.
 
