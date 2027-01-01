@@ -85,6 +85,8 @@ pub fn run(
                 domain_bail!("--blocked-by: {}", e);
             }
         }
+        let deps = core::resolve_blockers(&ctx.corpus, &deps)?;
+        let deps: Vec<&str> = deps.iter().map(String::as_str).collect();
         if let Err(e) = core::validate::validate_no_self_dep(id, &deps) {
             domain_bail!("{}", e);
         }

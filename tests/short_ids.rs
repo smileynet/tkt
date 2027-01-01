@@ -157,3 +157,35 @@ fn cancel_names_everything_missing_at_once() {
         assert!(absent.is_empty() || !error.contains(absent), "{error}");
     }
 }
+
+#[test]
+fn blockers_are_stored_as_the_tickets_own_id() {
+    let temp = repo(&["01"]);
+    let root = temp.path();
+    ok(
+        root,
+        &["new", "second", "--title", "Second", "--blocked-by", "1"],
+    );
+    ok(root, &["batch", "third:Third", "--blocked-by", "1"]);
+    ok(root, &["new", "fourth", "--title", "Fourth"]);
+    ok(root, &["edit", "4", "--blocked-by", "1,2"]);
+    let blockers = |file: &str| {
+        let text = std::fs::read_to_string(root.join(".tickets").join(file)).unwrap();
+        text.lines()
+            .find(|line| line.starts_with("blocked_by"))
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(blockers("02-second.md"), "blocked_by: [\"01\"]");
+    assert_eq!(blockers("03-third.md"), "blocked_by: [\"01\"]");
+    assert_eq!(blockers("04-fourth.md"), "blocked_by: [\"01\", \"02\"]");
+    refused(root, &["edit", "4", "--blocked-by", "4"]);
+    ok(
+        root,
+        &["new", "fifth", "--title", "Fifth", "--blocked-by", "77"],
+    );
+    assert_eq!(blockers("05-fifth.md"), "blocked_by: [\"77\"]");
+
+    ok(root, &["close", "1", "--resolution", "Done"]);
+    assert!(ok(root, &["ready"]).contains("02"));
+}

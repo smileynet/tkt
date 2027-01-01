@@ -6,7 +6,7 @@ pub mod validate;
 pub use ticket::{
     cancellation_record, corpus_index, find_parent, find_ticket, frontier,
     frontier_with_capabilities, id_width, json_string_escape, load_corpus, max_id, new_ticket_text,
-    resolve_blocked_by_ref, yaml_scalar_escape, AcSelection, AgentEligibility,
+    resolve_blocked_by_ref, resolve_blockers, yaml_scalar_escape, AcSelection, AgentEligibility,
     AgentEligibilityMismatch, AgentId, CorpusIndex, Env, NewTicketParams, Priority, Status, Ticket,
     TicketFile, CANCELLATION_REASONS, DEFAULT_AC_PROMPT, ENV_VALUES, FORCED_CLOSE_PREFIX,
     STATUS_VALUES, UNPROVEN_MARK,

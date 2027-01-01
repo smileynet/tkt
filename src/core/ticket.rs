@@ -973,6 +973,24 @@ pub fn id_width(names: &[String]) -> usize {
         .unwrap_or(2)
 }
 
+/// Write each blocker as its ticket's own ID, so `1` stored for `01` cannot dangle.
+/// An ID with no ticket stays as typed: validate reports it.
+pub fn resolve_blockers<S: AsRef<str>>(corpus: &[Ticket], ids: &[S]) -> Result<Vec<String>> {
+    ids.iter()
+        .map(|id| match find_ticket(corpus, id.as_ref()) {
+            Ok(ticket) => Ok(ticket.id.clone()),
+            Err(error)
+                if error
+                    .downcast_ref::<crate::DomainError>()
+                    .is_some_and(|e| e.kind == crate::ErrorKind::NotFound) =>
+            {
+                Ok(id.as_ref().to_owned())
+            }
+            Err(error) => Err(error),
+        })
+        .collect()
+}
+
 /// Find a ticket by ID. A number finds its ticket without the leading zeros
 /// (`1` for `01`) when no ID matches exactly. More than one match is refused:
 /// taking the first would silently target the wrong ticket.

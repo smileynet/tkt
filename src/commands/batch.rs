@@ -100,6 +100,7 @@ pub fn run(
 
     let dir = tickets_dir()?;
     let corpus = core::load_corpus(&dir)?;
+    let blocked_by = &core::resolve_blockers(&corpus, blocked_by)?[..];
     let parent = parent
         .map(|id| core::find_parent(&corpus, id))
         .transpose()?;
