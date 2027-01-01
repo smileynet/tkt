@@ -2,7 +2,7 @@
   "schema": 1,
   "dependencies": {
     "smol-toml": "1.9.1",
-    "tar": "8.2.1",
+    "tar": "8.2.4",
     "yaml": "2.9.1",
     "yauzl": "3.4.0"
   },
@@ -17,8 +17,8 @@
     "tools/release-product.mjs": "44b0530dec3f7184c4a0362efeb40ad47ce0c8ec1133a80e9ede054535d6672e",
     "tools/release-native.mjs": "664eb05e17eaba7fdb9d127c519feb5412fbe3fcfd59dc5cbed955ca32286d1f",
     "tools/release-verify.mjs": "e9558bd1570799d77cc2ea37a19cf44cd022ecd6995325d60ed347627ebc67c9",
-    "tools/release-publish.mjs": "1ece360b681e2556ca7f0eab90b81bdf1e76d950e3210099278019dd0d05df79",
-    "tools/release-github.mjs": "079dabec4b902c01c02986653a55672435a55edf8039d6072af572050e71d825",
+    "tools/release-publish.mjs": "ad527397fd1e0b445f38029cc3e55c3ddf15698c219313ea1e17fa7f2cd14c8a",
+    "tools/release-github.mjs": "afee537c0cec7b3c45648163d1e50403ae2ee126985aebb8425be969cf5467e5",
     "tools/release-staging.mjs": "07efe3abbcdff1ab8e59f769ca34f390378cd6376fa60e277d414550a41e7ea0",
     "tools/release-publication.mjs": "0d73b0b01c07f1aef09cf1f2169ef21ae5096fad12ed93cc04df69d27710239f",
     "tools/release-registry.mjs": "73d0e49fc1eb9a92969d2d1b3b5d6dc2233dfed5e42fdcd56987e6a07b2f6d75",

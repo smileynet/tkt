@@ -4,15 +4,14 @@
 //   --index FILE --development-out DIR --cargo FILE --rustc FILE [--execute] [--immutable-confirmed]
 //   [--retry-unconfirmed]
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { git, requireGithubRemote } from "./release-git.mjs";
 import { ReleaseError } from "./release-version.mjs";
 import { publishTktCi } from "./release-tkt-ci.mjs";
 import { publicationFailure } from "./release-publish.mjs";
-import { githubReleaseApi } from "./release-github.mjs";
+import { githubReleaseApi, retryReads } from "./release-github.mjs";
 import { githubActionsReadApi } from "./release-ci-artifacts.mjs";
 import { cratesIoTkt } from "./release-registry.mjs";
 import { prepareCargoUpload } from "./release-cargo-upload.mjs";
@@ -44,49 +43,21 @@ export function publisherOptions(args, env = process.env) {
   return options;
 }
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-const pauseSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const gh = (args, input) => spawnSync("gh", args, { input, encoding: "utf8", maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } });
 const ghActions = (args, binary) => spawnSync("gh", args, { encoding: binary ? null : "utf8", maxBuffer: 512 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } });
-// A run makes over 200 requests after main and the tag are public, so one failed read must not
-// stop it. Never repeat a write: its outcome is unknown.
-export function retryReads(run, sleep = pauseSync) {
-  return (args, extra) => {
-    const read = args[args.indexOf("--method") + 1] === "GET" || args.some((arg) => arg.endsWith("/releases/generate-notes"));
-    let result = run(args, extra);
-    for (const delay of read ? [2000, 5000, 15000] : []) {
-      if (!result.error && result.status === 0) break;
-      sleep(delay);
-      result = run(args, extra);
-    }
-    return result;
-  };
-}
-// Replace the calls that fail in the publishing job. The first three were observed on GitHub 2026-12-26:
+// Replace the two reads a publishing job cannot make (observed on GitHub 2026-12-26):
 // - The immutable-releases setting needs administrator access, so the owner's dispatcher reads
 //   it and says so. The published release must still report itself immutable.
 // - GitHub reports push: false for every job token. Drafts are hidden without write access, so
 //   prove it with a request that needs contents: write and changes nothing.
-// - gh sends piped input without a length, which the upload host refuses, so upload from a file.
-// - GitHub's lists can lag behind a change. Read known releases by ID, and wait for every
-//   change this run made to show. If it never does, the reconciler sees that and stops.
-export function ciReleaseApi(options, { run = gh, sleep, wait = pause, api } = {}) {
-  run = retryReads(run, sleep);
-  api ??= githubReleaseApi({ execute: options.execute === true, run });
+export function ciReleaseApi(options, { run = gh, sleep, wait, api } = {}) {
+  api ??= githubReleaseApi({ execute: options.execute === true, run, sleep, wait });
+  const read = retryReads(run, sleep);
   const call = (args) => {
-    const result = run(["api", "--hostname", "github.com", "-H", "X-GitHub-Api-Version: 2026-03-10", ...args]);
+    const result = read(["api", "--hostname", "github.com", "-H", "X-GitHub-Api-Version: 2026-03-10", ...args]);
     if (result.error || result.status !== 0) throw new ReleaseError("GitHub release request failed; inspect remote state before resuming");
     return JSON.parse(result.stdout);
   };
-  const writes = (repository, releaseId) => {
-    if (options.execute !== true) throw new ReleaseError("GitHub adapter is read-only");
-    if (repository !== "smileynet/tkt" || (releaseId !== undefined && (!Number.isSafeInteger(releaseId) || releaseId <= 0))) throw new ReleaseError("invalid tkt release change");
-  };
-  const settled = async (read, shows) => {
-    let state = await read();
-    for (let tries = 0; tries < 90 && !shows(state); tries += 1) { await wait(2000); state = await read(); }
-    return state;
-  };
-  const known = new Set(), published = new Set(), uploaded = new Map();
   let writable = false;
   return {
     ...api,
@@ -97,39 +68,7 @@ export function ciReleaseApi(options, { run = gh, sleep, wait = pause, api } = {
       writable = true;
       const pages = call(["--method", "GET", "--paginate", "--slurp", `repos/${repository}/releases?per_page=100`]);
       if (!Array.isArray(pages) || pages.some((page) => !Array.isArray(page))) throw new ReleaseError("invalid paginated GitHub response");
-      const listed = pages.flat();
-      for (const release of listed) if (release?.draft === true) known.add(release.id);
-      const current = listed.filter((release) => !known.has(release?.id));
-      for (const releaseId of known) current.push(await settled(
-        () => call(["--method", "GET", `repos/${repository}/releases/${releaseId}`]),
-        (release) => !published.has(releaseId) || (release.draft === false && release.immutable === true)));
-      return current;
-    },
-    assets(repository, releaseId) {
-      const names = uploaded.get(releaseId) ?? [];
-      return settled(() => api.assets(repository, releaseId), (assets) => names.every((name) => assets.some((asset) => asset?.name === name && asset.state === "uploaded" && asset.digest)));
-    },
-    createDraft(repository, { tag, title, notes }) {
-      writes(repository);
-      if (!/^v\d+\.\d+\.\d+$/.test(tag) || !title?.trim() || !notes?.trim()) throw new ReleaseError("invalid draft identity");
-      const created = call(["--method", "POST", `repos/${repository}/releases`, "-f", `tag_name=${tag}`, "-f", `name=${title}`, "-f", `body=${notes}`, "-F", "draft=true"]);
-      if (!Number.isSafeInteger(created?.id) || created.id <= 0 || created.draft !== true || created.tag_name !== tag) throw new ReleaseError("draft creation was not confirmed");
-      known.add(created.id);
-    },
-    publish(repository, releaseId) {
-      writes(repository, releaseId);
-      call(["--method", "PATCH", `repos/${repository}/releases/${releaseId}`, "-F", "draft=false"]);
-      known.add(releaseId); published.add(releaseId);
-    },
-    upload(repository, releaseId, { name, bytes }) {
-      writes(repository, releaseId);
-      const folder = mkdtempSync(join(tmpdir(), "tkt-release-upload-")), file = join(folder, "asset");
-      try {
-        writeFileSync(file, bytes);
-        const asset = call(["--method", "POST", "-H", "Content-Type: application/octet-stream", "--input", file, `https://uploads.github.com/repos/${repository}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`]);
-        uploaded.set(releaseId, [...uploaded.get(releaseId) ?? [], name]);
-        return asset;
-      } finally { rmSync(folder, { recursive: true, force: true }); }
+      return pages.flat();
     },
   };
 }

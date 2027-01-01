@@ -25,6 +25,8 @@
 // Copies this pack left in roots it no longer needs are removed (manifest-tracked only). It
 // also packages the agy plugin when ~/.gemini exists, and the Kiro Crew app when ~/.kiro/crew does. With --root, it installs exactly
 // there, except a root read by a harness that has this pack's plugin (--allow-dual overrides).
+// ~/.config/grey-matter/harnesses.json {"notInUse": ["kirocrew"]} makes --no-kirocrew (or agy,
+// dsh, qwen) permanent for this user.
 //
 // Safety: only manifest-tracked dirs are ever removed or overwritten; a foreign dir with the
 // same name is refused unless --force. Codex refresh requires its CLI and a local marketplace.
@@ -39,7 +41,7 @@ import { homedir, platform } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEPLOY_VERSION = "1.17.0";
+const DEPLOY_VERSION = "1.18.0";
 export class PackError extends Error {}
 const HOME = homedir();
 
@@ -746,6 +748,20 @@ function doInstall(pack, args) {
     if (!args.noKirocrew && isDir(KIROCREW_HOME())) kirocrewDeploy(pack, { ...args, out: null, cmd: "install" });
   }
   console.log(`\n${args.dryRun ? "(dry-run) would install" : "installed"} ${pack.skills.length} skills.`);
+}
+
+// A file, because auto-sync timers and GUI-started agents never read shell profiles.
+const SKIP_FLAGS = { agy: "noAgy", kirocrew: "noKirocrew", dsh: "noDsh", qwen: "noQwen" };
+function skipNotInUse(args) {
+  const path = join(HOME, ".config", "grey-matter", "harnesses.json");
+  if (!exists(path)) return;
+  const names = readJson(path)?.notInUse;
+  if (!Array.isArray(names)) { console.log(`warning: ignoring ${tilde(path)}: expected {"notInUse": [...]}`); return; }
+  for (const name of names) {
+    if (!Object.hasOwn(SKIP_FLAGS, name)) { console.log(`warning: ${tilde(path)}: unknown harness ${JSON.stringify(name)}; use ${Object.keys(SKIP_FLAGS).join(", ")}`); continue; }
+    args[SKIP_FLAGS[name]] = true;
+    console.log(`${name} skipped: marked not in use in ${tilde(path)}`);
+  }
 }
 
 function preflightInstall(pack, args) {
@@ -1831,6 +1847,7 @@ if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.arg
   }
   const pack = loadPack(args.pack);
   if (!args.roots.length && ["install", "list"].includes(args.cmd)) warnHookSetup(pack);
+  if (args.cmd === "install" && !args.roots.length) skipNotInUse(args);
   if (args.cmd === "list") doList(pack, args);
   else if (args.cmd === "uninstall") doUninstall(pack, args);
   else if (args.cmd === "check") doCheck(pack, args);

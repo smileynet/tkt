@@ -25,6 +25,10 @@ function identity(candidate, publisher) {
   return { repository: candidate.repository, tag: `v${candidate.version}`, sha: candidate.candidateSha, title: candidate.title, notes: candidate.notes, assets, tagObject: candidate.tagObject, releaseId: candidate.releaseId ?? null };
 }
 
+// GitHub's lists and release flags can trail a write, so look again for up to three minutes.
+const SETTLE_TRIES = 90, SETTLE_MS = 2000;
+class UnsettledError extends ReleaseError {}
+
 export async function reconcileGithubRelease({ candidate, api, publisher, execute = false, publish = true, progress = () => {}, observe = () => {} }) {
   if (typeof execute !== "boolean" || typeof publish !== "boolean") throw new ReleaseError("publication execution mode and publish flag must be boolean");
   const expected = identity(candidate, publisher), repo = expected.repository;
@@ -42,7 +46,12 @@ export async function reconcileGithubRelease({ candidate, api, publisher, execut
     if (!Array.isArray(releases) || releases.some((item) => !item || typeof item.tag_name !== "string" || !Number.isSafeInteger(item.id) || item.id <= 0)) throw new ReleaseError("invalid release-list response");
     const matches = releases.filter((item) => item.tag_name === expected.tag);
     if (matches.length > 1) throw new ReleaseError("multiple releases match the candidate tag");
-    const release = matches[0];
+    let release = matches[0];
+    // The list can lag behind a release this identity already knows; its own record does not.
+    if (releaseId !== null && api.release && (!release || release.id === releaseId)) {
+      release = await api.release(repo, releaseId);
+      if (release?.tag_name !== expected.tag) throw new ReleaseError("release ID belongs to another tag");
+    }
     if (!release) {
       if (releaseId !== null) throw new ReleaseError("observed release ID disappeared; refusing a replacement");
       return observed({ phase: "missing", release: null, missing: [...expected.assets.keys()] });
@@ -56,11 +65,12 @@ export async function reconcileGithubRelease({ candidate, api, publisher, execut
     for (const asset of remoteAssets) {
       const local = expected.assets.get(asset?.name);
       if (!local) throw new ReleaseError(`unexpected asset: ${asset?.name}`);
+      if (asset.state === "starter") throw new UnsettledError(`asset differs or is incomplete: ${asset.name}; refusing to clobber`);
       if (seen.has(asset.name) || asset.state !== "uploaded" || asset.size !== local.size || asset.digest !== local.digest) throw new ReleaseError(`asset differs or is incomplete: ${asset.name}; refusing to clobber`);
       seen.add(asset.name);
     }
     const missing = [...expected.assets.keys()].filter((name) => !seen.has(name));
-    if (!release.draft && (!release.immutable || missing.length)) throw new ReleaseError("published release is not immutable or has missing assets");
+    if (!release.draft && (!release.immutable || missing.length)) throw new UnsettledError("published release is not immutable or has missing assets");
     return observed({ phase: release.draft ? "draft" : "published", release, missing });
   }
   let snapshot = await inspect();
@@ -74,10 +84,20 @@ export async function reconcileGithubRelease({ candidate, api, publisher, execut
     try { await action(); }
     catch (error) { failure = error; }
     // A timeout is an unknown outcome, never evidence that the mutation did not land.
-    snapshot = await inspect();
+    for (let tries = 0; ; tries += 1) {
+      const last = !api.wait || tries === SETTLE_TRIES;
+      try {
+        snapshot = await inspect();
+        if (last || observed(snapshot)) break;
+      } catch (error) { if (last || !(error instanceof UnsettledError)) throw error; }
+      await api.wait(SETTLE_MS);
+    }
     if (!observed(snapshot)) throw new ReleaseError(`${label} success was not observed${failure ? `: ${String(failure)}` : ""}; inspect and resume this identity`);
   }
-  if (snapshot.phase === "missing") await apply("create draft", () => api.createDraft(repo, { tag: expected.tag, title: expected.title, notes: expected.notes }), (state) => state.phase !== "missing");
+  if (snapshot.phase === "missing") await apply("create draft", async () => {
+    const created = await api.createDraft(repo, { tag: expected.tag, title: expected.title, notes: expected.notes });
+    if (Number.isSafeInteger(created?.id) && created.id > 0) releaseId = created.id;
+  }, (state) => state.phase !== "missing");
   for (const name of snapshot.missing) {
     if (snapshot.phase === "published") break;
     if (!snapshot.missing.includes(name)) continue;

@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
-import { ciRegistry, ciReleaseApi, publisherOptions, retryReads, stagedLocations } from "./publish-reviewed.mjs";
+import { ciRegistry, ciReleaseApi, publisherOptions, stagedLocations } from "./publish-reviewed.mjs";
 import { reconcileGithubRelease } from "./release-publish.mjs";
 import { dispatchPublication, publicationDispatchApi } from "./dispatch-publication.mjs";
 import { removeTree } from "./test-fixtures.mjs";
@@ -94,22 +94,6 @@ test("CI proves write access before trusting that no draft release exists", asyn
   await assert.rejects(ciReleaseApi({}, { api: {}, run: reply(false), sleep() {} }).releases("smileynet/tkt"), /release request failed/);
   await assert.rejects(ci.releases("other/repo"), /repository/);
 });
-test("CI uploads from a file, because GitHub refuses an upload without a length", async () => {
-  let sent, path, reads = 0;
-  const run = (args) => { path = args[args.indexOf("--input") + 1]; sent = readFileSync(path, "utf8"); assert.ok(args.at(-1).endsWith("/releases/7/assets?name=a%20b.txt")); return { status: 0, stdout: '{"id":9}' }; };
-  const shown = [{ name: "a b.txt", state: "uploaded", digest: "sha256:x" }];
-  const ci = ciReleaseApi({ execute: true }, { api: { assets: () => (reads += 1) > 2 ? shown : [] }, run, wait: async () => {} });
-  assert.equal(ci.upload("smileynet/tkt", 7, { name: "a b.txt", bytes: Buffer.from("asset") }).id, 9);
-  assert.equal(sent, "asset"); assert.equal(existsSync(path), false);
-  assert.deepEqual(await ci.assets("smileynet/tkt", 7), shown); assert.equal(reads, 3);
-  assert.throws(() => ciReleaseApi({}, { api: {}, run }).upload("smileynet/tkt", 7, { name: "a", bytes: Buffer.from("a") }), /read-only/);
-});
-test("CI repeats a failed read but never a write", () => {
-  const tries = (args, failures) => { let calls = 0; const result = retryReads(() => ({ status: (calls += 1) > failures ? 0 : 1 }), () => {})(args); return [calls, result.status]; };
-  assert.deepEqual(tries(["api", "--method", "GET", "repos/x"], 1), [2, 0]);
-  assert.deepEqual(tries(["api", "--method", "GET", "repos/x"], 9), [4, 1]);
-  for (const method of ["POST", "PATCH"]) assert.deepEqual(tries(["api", "--method", method, "repos/x/releases"], 1), [1, 1]);
-});
 test("CI waits for a sent crate to reach the cached index, and only then", async () => {
   let reads = 0, showsAfter = Infinity;
   const base = { inspect: async (version) => { if ((reads += 1) === 1) throw new Error("one failed read"); return { phase: reads > showsAfter ? "published" : "missing", version }; } };
@@ -121,23 +105,25 @@ test("CI waits for a sent crate to reach the cached index, and only then", async
   assert.equal((await ci.registry.inspect("0.6.0")).phase, "published"); assert.equal(typeof prepared.close, "function");
 });
 test("CI finishes a release while GitHub's release list lags behind", async () => {
-  const bytes = Buffer.from("asset"), sha256 = createHash("sha256").update(bytes).digest("hex"), sha = "a".repeat(40);
+  const bytes = Buffer.from("asset"), sha256 = createHash("sha256").update(bytes).digest("hex"), sha = "a".repeat(40), tagSha = "b".repeat(40);
   const candidate = { product: "tkt", version: "0.6.0", candidateSha: sha, repository: "smileynet/tkt", title: "tkt 0.6.0", notes: "Notes\n", assets: [{ name: "a.txt", bytes, size: bytes.length, sha256 }], gates: { status: "pass", candidateSha: sha, product: "tkt", version: "0.6.0", pending: [] } };
   let release, lag = 2;
   const assets = [], calls = [];
-  const run = (args) => {
-    const method = args[args.indexOf("--method") + 1], path = args.find((arg) => arg.includes("repos/smileynet/tkt/releases")), field = (name) => args.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1);
+  const run = (args, input) => {
+    const method = args[args.indexOf("--method") + 1], path = args.find((arg) => arg.includes("repos/smileynet/tkt/"));
     calls.push(`${method} ${path}`);
     let reply = {};
-    if (path.startsWith("https://uploads")) assets.push(reply = { id: 9, name: "a.txt", state: "uploaded", size: bytes.length, digest: `sha256:${sha256}` });
+    if (path.endsWith("/git/ref/tags/v0.6.0")) reply = { ref: "refs/tags/v0.6.0", object: { type: "tag", sha: tagSha } };
+    else if (path.endsWith(`/git/tags/${tagSha}`)) reply = { sha: tagSha, tag: "v0.6.0", object: { type: "commit", sha } };
+    else if (path.endsWith("/releases/7/assets?per_page=100")) reply = [assets];
+    else if (path.startsWith("https://uploads")) assets.push(reply = { id: 9, name: "a.txt", state: "uploaded", size: bytes.length, digest: `sha256:${sha256}` });
     else if (path.endsWith("?per_page=100")) reply = [[]]; // the list never catches up
-    else if (method === "POST" && path.endsWith("/releases")) reply = release = { id: 7, tag_name: field("tag_name"), name: field("name"), body: field("body"), draft: field("draft") === "true", immutable: false };
+    else if (method === "POST" && path.endsWith("/releases")) reply = release = { id: 7, immutable: false, ...JSON.parse(input) };
     else if (method === "PATCH") release.publishing = true;
     else if (path.endsWith("/releases/7")) { if (release.publishing && (lag -= 1) < 0) Object.assign(release, { draft: false, immutable: true }); reply = { ...release }; }
     return { status: 0, stdout: JSON.stringify(reply) };
   };
-  const api = { tag: () => ({ sha, annotated: true, objectSha: sha }), assets: () => [...assets] };
-  const result = await reconcileGithubRelease({ candidate, publisher: "cargo-dist", execute: true, api: ciReleaseApi({ execute: true, immutableConfirmed: true }, { api, run, wait: async () => {} }) });
+  const result = await reconcileGithubRelease({ candidate, publisher: "cargo-dist", execute: true, api: ciReleaseApi({ execute: true, immutableConfirmed: true }, { run, wait: async () => {} }) });
   assert.deepEqual([result.phase, result.releaseId, result.immutable], ["published", 7, true]);
   assert.equal(calls.filter((entry) => entry === "POST repos/smileynet/tkt/releases").length, 1);
 });

@@ -5,8 +5,27 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ReleaseError } from "./release-version.mjs";
 
-export function githubReleaseApi({ execute = false, run = (args, input) => spawnSync("gh", args, { input, encoding: "utf8", maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } }) } = {}) {
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const pauseSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// One failed read must not stop a publication after main and the tag are public. A write is
+// never repeated: its outcome is unknown. generate-notes is a POST that changes nothing.
+export function retryReads(run, sleep = pauseSync) {
+  return (args, input) => {
+    const read = args[args.indexOf("--method") + 1] === "GET" || args.some((arg) => arg.endsWith("/releases/generate-notes"));
+    let result = run(args, input);
+    for (const delay of read ? [2000, 5000, 15000] : []) {
+      if (!result.error && result.status === 0) break;
+      sleep(delay);
+      result = run(args, input);
+    }
+    return result;
+  };
+}
+
+export function githubReleaseApi({ execute = false, sleep, wait = pause, run = (args, input) => spawnSync("gh", args, { input, encoding: "utf8", maxBuffer: 32 * 1024 * 1024, env: { ...process.env, GH_HOST: "github.com", GH_PROMPT_DISABLED: "1" } }) } = {}) {
   if (typeof execute !== "boolean") throw new ReleaseError("GitHub execution mode must be boolean");
+  run = retryReads(run, sleep);
   const repository = (repo) => {
     if (typeof repo !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(repo)) throw new ReleaseError("invalid GitHub repository");
     return `repos/${repo}`;
@@ -42,6 +61,7 @@ export function githubReleaseApi({ execute = false, run = (args, input) => spawn
     if (result?.full_name?.toLowerCase() !== repo.toLowerCase() || result.permissions?.push !== true) throw new ReleaseError("authenticated repository push access is required to discover drafts");
   }
   return {
+    wait,
     tag(repo, tag) {
       const base = repository(repo);
       if (typeof tag !== "string" || !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(tag)) throw new ReleaseError("invalid release tag");
@@ -52,6 +72,7 @@ export function githubReleaseApi({ execute = false, run = (args, input) => spawn
       return { sha: object.object.sha, annotated: true, objectSha: ref.object.sha };
     },
     releases(repo) { writable(repo); return request(`${repository(repo)}/releases?per_page=100`, { pages: true }); },
+    release(repo, releaseId) { return request(`${repository(repo)}/releases/${id(releaseId)}`); },
     assets(repo, releaseId) { return request(`${repository(repo)}/releases/${id(releaseId)}/assets?per_page=100`, { pages: true }); },
     immutableEnabled(repo) {
       const result = request(`${repository(repo)}/immutable-releases`);
@@ -59,10 +80,11 @@ export function githubReleaseApi({ execute = false, run = (args, input) => spawn
       return result.enabled;
     },
     createDraft(repo, { tag, title, notes }) {
-      if (!execute) throw new ReleaseError("GitHub adapter is read-only");
-      repository(repo);
+      const base = repository(repo);
       if (typeof tag !== "string" || !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(tag) || typeof title !== "string" || !title.trim() || typeof notes !== "string" || !notes.trim()) throw new ReleaseError("invalid draft identity");
-      invoke(["release", "create", tag, "--repo", repo, "--verify-tag", "--draft", "--title", title, "--notes-file", "-"], notes);
+      const created = request(`${base}/releases`, { method: "POST", body: { tag_name: tag, name: title, body: notes, draft: true } });
+      if (!Number.isSafeInteger(created?.id) || created.id <= 0 || created.draft !== true || created.tag_name !== tag) throw new ReleaseError("draft creation was not confirmed");
+      return created;
     },
     upload(repo, releaseId, { name, bytes }) {
       const base = repository(repo);
