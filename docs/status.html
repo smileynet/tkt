@@ -786,6 +786,33 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     "date": "2027-01-01",
     "kind": "shipped",
     "fidelity": "live",
+    "id": "2027-01-01-qwen-hooks-windows",
+    "tickets": [
+      "352"
+    ],
+    "title": "Qwen blocks closing tickets by hand from any Windows terminal",
+    "summary": "The check that stops a ticket being marked done by hand, and the ticket summary at the start of a chat, now work from PowerShell and Command Prompt as well as Git Bash.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Open any terminal"
+        },
+        {
+          "label": "Start Qwen"
+        },
+        {
+          "label": "Hand-closing is refused"
+        }
+      ]
+    },
+    "details": "Replaces the earlier advice to start Qwen from Git Bash. Checked on Windows with Qwen Code 0.32.0 for the release archive, a repository install and a linked checkout, with and without a space in the path. macOS and Linux not run. Nothing is published."
+  },
+  {
+    "date": "2027-01-01",
+    "kind": "shipped",
+    "fidelity": "live",
     "id": "2027-01-01-qwen-release-archive",
     "tickets": [
       "350",
