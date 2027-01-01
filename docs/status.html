@@ -783,6 +783,35 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <script type="application/json" id="gm-entries">
 [
   {
+    "date": "2027-01-01",
+    "kind": "shipped",
+    "fidelity": "live",
+    "id": "2027-01-01-qwen-release-archive",
+    "tickets": [
+      "350",
+      "351",
+      "352"
+    ],
+    "title": "tkt gets its own Qwen Code download in the next release",
+    "summary": "One file installs all four skills and the ticket rule. On Windows, start Qwen from Git Bash for now: from cmd or PowerShell, the check that blocks closing a ticket by hand does not run.",
+    "visual": {
+      "type": "steps",
+      "mode": "sequence",
+      "items": [
+        {
+          "label": "Download the Qwen file"
+        },
+        {
+          "label": "Install it in Qwen"
+        },
+        {
+          "label": "Open a ticket"
+        }
+      ]
+    },
+    "details": "Windows, Qwen Code 0.32.0: the archive installed in a disposable home, four skills were listed, and the ticket rule reached a scripted local model. Under Git Bash both direct writes of status: done were refused. From cmd they went through, and the session-start summary was missing; #352 tracks the fix. macOS and Linux not run. Nothing is published."
+  },
+  {
     "date": "2026-12-27",
     "kind": "progress",
     "id": "2026-12-27-linked-work-344",
@@ -5833,8 +5862,8 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
 <!-- Ticket snapshot for the Plan tab. Generated: run scripts/snapshot-tickets.mjs; do not edit by hand. -->
 <script type="application/json" id="gm-tickets">
 {
-  "generated": "2026-12-27T23:23:38.221Z",
-  "frontier": ["345","346","347"],
+  "generated": "2027-01-01T17:44:06.857Z",
+  "frontier": ["352","345","346","347"],
   "executionOrder": ["298","299","303","304","305","300","301","302","306","327","328","329","330","331","332","333","334","335","315","316","317","318","319","320","321","322","323","291","289","290","292","293","294","242","138","127","153","140","143","144","145","151","163","164","165","190","236","237","238","176","177","226","245","246","247","228","229","230","231","232","233","234","235","239","240","241","193","194","195","196","197","198","199","200","227","66","159","69","79","83","86","88","89","90","93","99","125","147","148","157","158","168","173","175","184","186","187","191","202","87","94","115","142","161","208","133","134","135","136","137","139","141","146","150","152","156","160","181","182","185","188","189","192","201","203","204","205","206","207","221","222","223","224","225","243","244","248","249","250","251","252","253","254","255"],
   "tickets": [
     {"id":"01","title":"Set up cargo-dist and publish v0.1.0","status":"done","blocked_by":["02","03","04","06","07","08","09","10","11","12","13","14","15","16","17","64"],"tags":[],"body_id":"1e29c5190557d262c824c4655fb1f66f6b7e0f46"},
@@ -6120,7 +6149,11 @@ h3.group{font-size:13px;margin:16px 0 8px;color:var(--muted);letter-spacing:.07e
     {"id":"346","title":"T05 - Preview structured completion evidence per criterion","status":"open","blocked_by":["342"],"tags":["studio-workflow"],"body_id":"3268ee94fb69b7639ce77344fbc1745fd3ab3916"},
     {"id":"347","title":"T06 - Ship lightweight work templates for investigations and delivery","status":"open","blocked_by":["342"],"tags":["studio-workflow"],"body_id":"da97c690860a82d05ceb4a4d4b8315b8afe426fe"},
     {"id":"348","title":"T07 - Compute milestone readiness from live dependencies and evidence","status":"open","blocked_by":["345","346"],"tags":["studio-workflow"],"body_id":"0c2073d28f8421a739c7b1fa3f44c8ac7d16296c"},
+    {"id":"349","title":"Qwen extension loads tkt's contributor guide into every session","status":"done","priority":"medium","blocked_by":[],"tags":["stream:tooling","kind:bug"],"body_id":"ffd414066dd69982a2600297d86492554d54c985"},
     {"id":"35","title":"Streamline tkt close workflow (--resolution, --check-all flags)","status":"done","priority":"high","blocked_by":[],"tags":[],"body_id":"650313b2d64ba954cef184d8a451a5e4fb563940"},
+    {"id":"350","title":"Releases also build and check a Qwen Code archive","status":"done","priority":"medium","blocked_by":[],"tags":["stream:tooling","kind:enhancement"],"body_id":"a00bfb26eecf2da788758afa1827b34b9c092577"},
+    {"id":"351","title":"Qwen release archive carries the conditional ticket rule","status":"done","priority":"medium","blocked_by":[],"tags":["stream:tooling","kind:bug"],"body_id":"dc6cec995d69c8fe91c1ea64f3975117c0410daa"},
+    {"id":"352","title":"tkt hooks do nothing when Qwen Code is started from cmd or PowerShell on Windows","status":"open","priority":"high","blocked_by":[],"tags":["stream:tooling","kind:bug"],"body_id":"dd8310b3733379baafa1b7e1dd64b6672584cdd0"},
     {"id":"36","title":"agent command discovery: guidance for projects adopting tkt","status":"done","blocked_by":[],"tags":[],"body_id":"500c78e7b2c598b4726378e38e60ef07554c9733"},
     {"id":"37","title":"research skill distribution: reference copies vs deployment source","status":"done","blocked_by":[],"tags":[],"body_id":"ec20a1d517cc00015d2762550157416e79418881"},
     {"id":"38","title":"investigate godot-helper crashes (6 exit-2 on read commands)","status":"done","priority":"high","blocked_by":[],"tags":[],"body_id":"35cf613b6d2619e37577df7da8ac3975fdfa5346"},
