@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Releases include a Qwen Code extension archive, `tkt-<version>-qwen.tar.gz`, with the same skills, hooks and ticket rule as the GitHub install.
 
 ### Changed
-- Kiro, Crush and OpenCode are no longer actively tested. Setup for them is still included.
+- Kiro and OpenCode are no longer actively tested. Setup for them is still included.
 
 ### Fixed
 - `--blocked-by 1` is stored as the real ticket ID, such as `01`, so the ticket becomes ready when that one closes.

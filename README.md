@@ -535,8 +535,8 @@ install workflow skills.
 
 Works with **Kiro**, **OpenCode**, **Claude Code**, **Codex**, **Kimi Work**, **Cursor**, **Copilot**, and **Windsurf**.
 
-**No longer actively tested:** Kiro, Crush and OpenCode, since January 2027. Setup for them is
-still included, but new releases are not checked against them.
+**No longer actively tested:** Kiro and OpenCode, since January 2027. Setup for them is still
+included, but new releases are not checked against them.
 
 `tkt init --write` puts a short block (under 1,500 characters) in AGENTS.md. It
 points to `tkt manual`, which prints the full rules when an agent needs them. To keep
